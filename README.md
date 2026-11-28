@@ -1832,7 +1832,9 @@ version numbers for boundaries such as "fixed in"), and **every top-level area
 declaring which gates cover it**, because enforcement density is uneven and an ungated area
 looks exactly like a covered one (the *Coverage by area* table in
 [docs/CONVENTIONS-LEDGER.md](docs/CONVENTIONS-LEDGER.md)) — plus gitleaks
-(full-history scan in CI; per-commit via the pre-commit hook).
+(full-history scan in CI; per-commit via the pre-commit hook) and zizmor (workflows,
+`dependabot.yml` and `.pre-commit-config.yaml`, offline, in CI and as a pre-commit hook;
+`sota-devsecops` rules/05 §5.9).
 
 **What the invariants deliberately do not check is whether a rule is *true*.** They are
 structural; an external audit found 19 wrong statements with all of them green. The

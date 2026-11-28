@@ -426,7 +426,7 @@ detected=""
 [ "$USE_SH" -eq 1 ]   && detected="$detected shell(shellcheck,shfmt)"
 
 if [ -z "$detected" ]; then
-  warn "no supported languages detected (python/go/rust/js-ts/shell) — only the gitleaks secret-scan gate will be written"
+  warn "no supported languages detected (python/go/rust/js-ts/shell) — only the gitleaks (secrets) and zizmor (CI/CD config) gates will be written"
 fi
 
 log "detected:$detected gitleaks zizmor$([ "$DOCS_GATE" -eq 1 ] && echo ' +docs-gate')"
