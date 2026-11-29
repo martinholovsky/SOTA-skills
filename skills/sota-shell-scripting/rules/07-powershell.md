@@ -5,7 +5,9 @@ recipes ([`rules/04`](04-ci-and-operational.md)). On a Windows runner — and in
 PowerShell, and **none of `set -euo pipefail`, `${PIPESTATUS[0]}` or ShellCheck exists
 there**. The failure classes are the same; the mechanisms are not. Read this together with
 [`rules/01`](01-safety-baseline.md) §3 (the safety baseline it replaces) and [`rules/06`](06-ad-hoc-commands.md) (ad-hoc commands, where the
-exit-status traps below bite hardest).
+exit-status traps below bite hardest). A command sent over `ssh` to a Windows host runs in
+**cmd.exe**, the default shell of Windows OpenSSH, unless it names `powershell` or `pwsh`; cmd's
+own status trap is the last bullet of §2.
 
 Two dialects, and they are different products: **PowerShell 7.x** (`pwsh`, cross-platform,
 MIT-licensed, ships separately) and **Windows PowerShell 5.1** (`powershell.exe`, a Windows
@@ -80,6 +82,17 @@ differs, the false green is identical.
 - **A pipeline has no `PIPESTATUS`.** PowerShell pipelines pass objects, not exit codes; there
   is nothing to index. If you need the producer's status, do not pipe it — capture output and
   check `$LASTEXITCODE` on its own line, the same conclusion [`rules/01`](01-safety-baseline.md) §3 reaches for zsh.
+- **On a Windows SSH line, cmd.exe runs first, and it reads `%ERRORLEVEL%` before the line runs.**
+  `ssh host 'powershell -File x.ps1 & echo EXIT=%ERRORLEVEL%'` is a cmd line. cmd substitutes
+  `%VAR%` when it reads the line, and `&` does not start a new read, so the label prints the status
+  from *before* the line ran. The trailing `echo` then becomes the line's exit status, and ssh's:
+  both channels read success under a failure. Reproduced 2026-11-29 on Windows 10.0.26100:
+  `cmd /c exit 3 & echo EXIT=%ERRORLEVEL%` printed `EXIT=0` with ssh rc 0, while `cmd /c exit 3`
+  alone gave rc 3 (field-reported the same week: `EXIT=0` printed under PowerShell's "argument to the
+  -File parameter does not exist"). Microsoft's `cmd` page says only that `!VAR!` under `/v:on` is
+  substituted "at run time". Put the command you are checking last on the line, so ssh carries its
+  status (`echo before & cmd /c exit 3` gave rc 3), gate with `&&`, or read `!ERRORLEVEL!` under
+  `cmd /v:on /c "…"`, which printed 3.
 - Audit: `if ($?)` after anything other than the immediately preceding native command =
   **Medium**; a wrapper function whose only failure signal is `Write-Error` = **High**.
 
@@ -231,7 +244,8 @@ with `Invoke-Formatter` as the `shfmt` analogue.
       no `Stop` preference)? (§1)
 - [ ] Does a wrapper function signal failure only through `Write-Error`, which does not set
       `$?` for its caller? (§2)
-- [ ] Is `$?` read anywhere other than immediately after the command it describes? (§2)
+- [ ] Is `$?` read anywhere other than immediately after the command it describes, or cmd's
+      `%ERRORLEVEL%` read on the same line as that command (`a & echo %ERRORLEVEL%`)? (§2)
 - [ ] Is `$LASTEXITCODE` read where no native command has necessarily run, so it is stale or
       unset? (§2)
 - [ ] Under `pwsh -Command`, does the script end with a convenience call (logging, cleanup)
