@@ -296,6 +296,12 @@ default branch went red on the merge commit.
   green as final. It is the first run on the shape most future commits will have.
 - **Name the branch condition beside the check** ("skipped when ≥ N files change") so a
   reviewer can see that a PR only reached one side.
+- **A step appended to an existing hook inherits the hook's early exits.** A pre-commit hook that
+  ends with `exit 0` when no `.go` file is staged never reaches a step added below it on a commit
+  that changes only workflows, and that includes the commit adding the step (field-reported
+  2026-11-29: the gate's own commit went through without it, noticed because the gate's output
+  lines were missing). Read the hook for every early `exit` before appending, put the step above
+  them, and prove it with a commit that touches only the step's own inputs.
 
 ## 3. A gate only gates if failing it makes the artifact unconsumable
 
@@ -391,5 +397,7 @@ release tag directly is the finding.
 - [ ] **Does any check branch on the shape of the diff?** (§2c) Sweep versus small edit,
       release versus not. If so, was the other arm run before merge, and was the default
       branch's run on the merge commit read, not just the PR's?
+- [ ] Does any step of a hook sit after an early `exit` that skips it for the changes it exists to
+      check, and was each new step proved on a commit that touches only its own inputs? (§2c)
 - [ ] **No required gate is skippable to Success (§1), Medium-High:** no required check's job carries an `if:` that PR-controlled input (labels, paths, actor, branch name) can make false, since a job skipped by `if:` reports Success; and the ruleset's required-check names diff clean against the current job names (a renamed job is silently un-required)
 - [ ] Every gate prints the **number of units it enumerated** and the build fails when that number drops — a refactor that moves code into a nested module, a second manifest, a submodule or a sidecar image silently shrinks the gate's scope while the negative control keeps passing (§2, [`rules/11`](11-after-the-gate-fails.md) §5)

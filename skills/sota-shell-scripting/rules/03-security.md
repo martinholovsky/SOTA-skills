@@ -191,6 +191,28 @@ to prevent a repeat of this bug contained `${a#@}`; the template was rendered wi
 it fails identically inside a `#` comment, because the outer layer has no idea what a shell
 comment is). Double the braces or use a templating step that does not scan comments.
 
+### 3b. The wrapper whose switch is a variable the callee reads
+
+§3a's collision is in command names. The same collision happens in the environment: **a wrapper
+that takes its own switch from a variable the program it wraps also reads.** The wrapper tests one
+value; the callee accepts others, and acts on the variable whatever the wrapper decided.
+Field-reported 2026-11-29 and reproduced on zizmor 1.33.1: a gate tested
+`[[ ${ZIZMOR_OFFLINE:-0} != "1" ]]` to choose its online branch, and zizmor reads `ZIZMOR_OFFLINE`
+too. Under `ZIZMOR_OFFLINE=true`, a value zizmor accepts, the gate printed "offline + online
+audits" while zizmor skipped its four online audits, with nothing in its default output and the same
+exit code ([`sota-devsecops` rules/05](../../sota-devsecops/rules/05-analysis-gates.md) §5.9). The gate had been copied into about 21
+repositories.
+
+**Rule: name a wrapper's own switches in its own namespace, and run the callee in the mode you
+chose, not the one it inherits.**
+
+- Give the switch the wrapper's prefix (`MYGATE_SKIP_ONLINE`), never the callee's.
+- Remove what you did not mean to pass, and pass the mode as a flag: `env -u ZIZMOR_OFFLINE zizmor …`.
+- Read which mode ran from the callee's own output, not from the wrapper's message.
+
+**The review question:** *for every variable this wrapper reads, does the program it calls read
+the same name?* Its documented environment variables are the list to compare against.
+
 ## 4. sudo discipline
 
 - Scripts should not contain blanket `sudo`. If elevation is needed, either (a) require
@@ -381,6 +403,8 @@ substitution in help text** rather than literal characters. `--severity=error` s
 - [ ] **Interceptor recursion** (§3a): does any wrapper, shim, alias or shell-function
       override invoke a command name that its **own namespace shadows**? For each wrapper,
       list the commands it calls and check each against the wrapper's own directory.
+- [ ] **Shared variable names** (§3b): does any wrapper choose its mode from an environment
+      variable the program it calls also reads? Compare against the callee's documented variables.
 - [ ] If a wrapper must call out (§3), does it use an **absolute path** resolved at generation
       time, a `PATH` with the shim directory removed, or `command`/`builtin` in a function —
       never a bare name? Note the function form is bounded (bash `FUNCNEST`, **unset by
