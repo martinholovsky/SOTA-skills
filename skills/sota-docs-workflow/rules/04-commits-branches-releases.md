@@ -36,6 +36,16 @@ for those four operations.
 - **Body**: explains *why* and what the alternatives were — the diff already
   shows the what. Wrap at 72. Link issues/incidents. A one-line `fix typo` body
   is fine; a one-line body on a 300-line behavioral change is a finding.
+- **Reusing a message reuses the author.** `git commit -C <rev>` and `-c <rev>` take the message
+  *and* "the authorship information (including the timestamp)" (`git help commit`), and `--amend`
+  keeps whatever author the commit already has. So a commit retried after a hook rewrote a file
+  can go out carrying another commit's date. To retry with a message you wrote, keep it in a file
+  and commit with `-F <file>`. `--reset-author` with `-C`, `-c` or `--amend` takes the authorship
+  back and renews the date. After a push, the fix is a force-push, so read
+  `git log -1 --format='%an %aI'` before pushing a retried commit. Reproduced 2026-11-29 on
+  git 2.55.0: `-C`, `-c` and `--amend` (with `-m` or `-F`) all kept a 2020 author date, and
+  `--reset-author` set the current time. Field-reported the same day: a commit landed on `main`
+  with the previous commit's author date, three days older, found 33 hours after the push.
 - **Conventional Commits** (conventionalcommits.org, spec v1.0.0 — check the
   site for a newer spec version): `type(scope)!: description` with `feat`, `fix`,
   and friends; `!` or a `BREAKING CHANGE:` footer marks breaking changes.
@@ -162,6 +172,7 @@ you're actually running.
 - [ ] History bisects: sampled main-branch commits build and pass tests; no WIP/broken commits on main (§1).
 - [ ] Commits are atomic — one logical change with its tests; mechanical changes isolated (and in `.git-blame-ignore-revs` where repo-wide); no build artifacts, `.env` or editor droppings tracked, kept out by `.gitignore` + pre-commit secret scanning; staged by path, not `git add -A`, while a background job writes into the tree (§1).
 - [ ] Subjects imperative, ≤72 chars, no trailing period; bodies on non-trivial commits explain why and link issues/incidents; sampled `git log` is readable as a narrative (§2).
+- [ ] A commit retried with `-C`, `-c` or `--amend` carries the author date of when it was written (`git log -1 --format='%aI'` before the push). Do not flag an author date that differs from the committer date by itself: a rebase or a rebase-merge keeps the author date, so the two differ routinely (§2).
 - [ ] If Conventional Commits: enforced by commitlint/PR-title check, types honest, and an automation pipeline actually consumes them; if not adopted, no half-applied `feat:` cargo-culting (§2).
 - [ ] Branches are short-lived (check age of open branches); no zombie long-lived feature branches; flags used for incomplete work (§3).
 - [ ] Branch model matches release reality (no gitflow on a continuous-deploy service); hotfix path documented and lands back on main; any branch-cleanup script or runbook takes its list from PR state intersected with a fresh `git ls-remote --heads origin`, never from `git branch --merged` (§3).

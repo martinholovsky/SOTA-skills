@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Three field-reported traps, each reproduced before it landed.** `sota-shell-scripting` rules/07 §2: on a
+  Windows SSH line cmd.exe runs first and reads `%ERRORLEVEL%` before the line runs, so `cmd & echo %ERRORLEVEL%`
+  prints the earlier status and ssh exits 0 (reproduced on Windows 10.0.26100). `sota-docs-workflow` rules/04 §2:
+  `git commit -C`/`-c` reuse the author date and `--amend` keeps it, so check `%aI` before pushing a retried
+  commit (reproduced on git 2.55.0). rules/09 §5a: a grep for candidate values returns their declarations, not
+  the call that picks one.
+
 - **zizmor is the workflow-SAST gate in every CI/CD build and audit.** `sota-devsecops` rules/05 §5.9: a
   required check over the repository root (workflows, `action.yml`, `dependabot.yml`, pre-commit config),
   `--format=github` or `plain` for the verdict, because SARIF mode exits 0 on findings and the official
