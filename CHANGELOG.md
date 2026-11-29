@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Four field-reported gaps from a CTI-platform session, each reproduced.** `sota-shell-scripting` rules/03 §3b: a
+  wrapper whose switch is a variable the tool it wraps also reads; `sota-devsecops` rules/05 §5.9: `ZIZMOR_OFFLINE=true`
+  silently drops the four online audits under a token (zizmor 1.33.1). `sota-architecture` rules/08: a work-queue subject
+  that no consumer filter matches is stored and never delivered, and consumer lag cannot see it (nats-server v2.15.3).
+  `sota-kubernetes` rules/03: test admission live in both directions after a `failurePolicy` or scoping change; Kyverno
+  CLI 1.19.2 panics on `matchConditions`, and kyverno#18042 is fixed in v1.20.0 only. `sota-devsecops` rules/09 §2c: a
+  step appended to a hook inherits its early exits.
+
 - **Three field-reported traps, each reproduced before it landed.** `sota-shell-scripting` rules/07 §2: on a
   Windows SSH line cmd.exe runs first and reads `%ERRORLEVEL%` before the line runs, so `cmd & echo %ERRORLEVEL%`
   prints the earlier status and ssh exits 0 (reproduced on Windows 10.0.26100). `sota-docs-workflow` rules/04 §2:

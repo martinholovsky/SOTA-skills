@@ -66,9 +66,9 @@ You need a general engine for everything PSA can't express. The 2026 options:
 Guidance: **use VAP for what it cleanly covers** (it's the lowest-risk, in-tree option),
 and one of **Kyverno / Gatekeeper** for the rest (image verification, mutation, generation,
 cross-resource logic). Don't run all three doing overlapping things. Whatever you pick:
-policies live in git, are GitOps-deployed ([`rules/04`](04-gitops-controllers.md)), and have **CI-tested deny cases**
-(kyverno CLI `kyverno test`, gatekeeper-library tests, VAP unit tests) so an "improvement"
-can't silently stop blocking.
+policies live in git, are GitOps-deployed ([`rules/04`](04-gitops-controllers.md)), and have **CI-tested deny and admit
+cases** (kyverno CLI `kyverno test`, gatekeeper-library tests, VAP unit tests) so an "improvement"
+can't silently stop blocking, or start blocking everything (§3).
 
 **Policy objects are an escalation primitive — never delegate their creation to tenants.**
 Policies execute inside the engine's privileged pod: CVE-2026-4789 (GHSA-rggm-jjmc-3394,
@@ -122,6 +122,21 @@ New policies break workloads if you enforce blind. The discipline:
    add a *scoped* exception, §5).
 3. **Flip to enforce** once the violation rate is zero/known (`validationActions: [Deny]`,
    `failureAction: Enforce`, `enforcementAction: deny`). Then enforce stays on.
+
+**After any change to `failurePolicy` or webhook scoping, test admission live, in both
+directions.** Straight after the rollout, server-side dry-run a known-good object (`kubectl apply
+--dry-run=server` of a pod whose signed image is already running) and require it admitted, then a
+known-bad one and require it denied. Asserting the generated webhook configuration is not an
+admission test, and the offline CLI may not be testing the policy you deployed: Kyverno CLI 1.19.2
+panics on a `ClusterPolicy` with `webhookConfiguration.matchConditions` (reproduced 2026-11-29:
+`kyverno test` exits 2 on a nil pointer dereference, and the same policy without the field passes),
+so a suite that strips the field to get a result is testing a different policy. Say so, and make the
+live pair the gate. Field-reported 2026-11-29: three image policies made fail-closed and scoped with
+`matchConditions` passed 121 offline rows and a live check of the webhook configuration, then denied
+every signed internal image. Only the live admit control caught it, within a minute. The cause was
+kyverno#18042: a legacy `verifyImages` rule never runs on the fine-grained webhook that
+`matchConditions` creates, so validation denies. The fix (kyverno PR #18045) is in v1.20.0 and not
+in v1.19.2.
 
 **The trap (a real, recurring audit finding):** policies left in **Audit/dryrun forever**.
 Audit-only is not a control — it produces a dashboard nobody reads while violations sail
@@ -260,5 +275,5 @@ discipline these become permanent holes:
 - [ ] All security policies in `Enforce`, not parked in `Audit`/`dryrun` indefinitely? (the §3 hunt — a bare `grep -rE 'Audit|dryrun'` misses Gatekeeper `warn` and a `[Warn]`-only binding) Each Audit-mode policy has a flip-date + owner?
 - [ ] Image verification ENFORCED for controlled registries (§4): exact signer issuer+subject, provenance required, tag→digest mutation, `failurePolicy: Fail` so a verification error rejects, full image inventory covered before enforce, images outside the controlled registries allowlisted explicitly with an expiry rather than enforcement disabled? (not Audit-only — High)
 - [ ] Where an approved base set exists (§4): admission requires signed provenance whose `pkg:docker/` dependencies are all approved digests (empty list rejected), and a scheduled job re-checks every running image's base? **Medium** if base approval rests only on a signature or on the self-declared base annotation. (`grep -rnE 'org\.opencontainers\.image\.base\.(name|digest)' <policies>` — each hit is a policy trusting a build-typed label; `grep -rnE 'resolvedDependencies' <policies>` — no hit means provenance bases are never checked)
-- [ ] Policies in git, GitOps-deployed, with CI-tested deny cases (§2) (`kyverno test` / gatekeeper tests / VAP units)?
+- [ ] Policies in git, GitOps-deployed, with CI-tested deny and admit cases (§2) (`kyverno test` / gatekeeper tests / VAP units)? After any `failurePolicy` or webhook-scoping change, was a live server-side dry-run admit/deny pair run, and does the offline CLI evaluate every field the policy uses (§3)?
 - [ ] Exceptions scoped, owned, time-bound, PR-reviewed, inventoried, expiry-alerted? (`kubectl get policyexceptions.policies.kyverno.io -A` for the CEL types; `polex` is the short name of the legacy `kyverno.io` kind only; list Gatekeeper excludedNamespaces; a cluster-wide "skip this policy" exception is a finding) (§5)

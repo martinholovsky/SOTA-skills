@@ -306,7 +306,14 @@ read. Facts below were read in zizmor 1.33.1's docs and measured on 1.32.0 and 1
   explicitly. Offline costs four of the 42 audits: `impostor-commit`, `known-vulnerable-actions`,
   `ref-confusion` and `stale-action-refs`. Online needs a `contents: read` token and makes the gate
   depend on the GitHub API. `ZIZMOR_OFFLINE` accepts only `true`/`false`; `ZIZMOR_OFFLINE=1` is a
-  usage error (exit `2`), although the docs say "if set".
+  usage error (exit `2`), although the docs say "if set". `ZIZMOR_OFFLINE=true` overrides a
+  token without a word: measured on 1.33.1 with `GH_TOKEN` set, the four online audits were
+  skipped, the default output did not mention it, and the exit code was still the findings code.
+  Only `-v` logs `skipping impostor-commit: can't run without a GitHub API token`. So a wrapper
+  that takes its own switch from `ZIZMOR_OFFLINE` can report online while running offline
+  (field-reported 2026-11-29). Give the wrapper's switch its own name, run the online branch
+  under `env -u ZIZMOR_OFFLINE`, and check `-v` for a `scheduling` line per online audit
+  ([`sota-shell-scripting` rules/03](../../sota-shell-scripting/rules/03-security.md) §3b).
 - **Persona:** the gate runs the default (`regular`). `--persona=auditor` is for an audit you
   read, not a gate you keep; triage its findings once and record the accepted ones.
 - **Pin it like any other tool** ([rules/03](03-dependencies.md) §3.1): install from PyPI with
@@ -341,4 +348,5 @@ read. Facts below were read in zizmor 1.33.1's docs and measured on 1.32.0 and 1
 - [ ] License gate covers transitive deps (SBOM-based) and license *changes* on upgrades; unknown licenses block (§5.5)
 - [ ] All gates are required checks by exact name, each layer of the PR gate stack (lint+unit, SAST diff, dependency review + license, secret diff scan, IaC, workflow SAST, build + image scan) its own check (§5.8); no `continue-on-error`/`|| true`/soft-fail on gate steps; path-filtered required checks have no-op fallbacks; rulesets apply to admins; merge queue (or equivalent) re-validates merge results
 - [ ] **Workflow SAST gates (§5.9), High where workflows handle secrets or write tokens, else Medium:** zizmor runs as a required check over the repository root, offline or online by a recorded choice, with a known-bad per input type; and `grep --null -rlE 'zizmorcore/zizmor-action@' .github/workflows/ | xargs -0 -r grep -L -E 'advanced-security:[[:space:]]*["'\'']?false'` prints nothing (a file listed uses the action's SARIF default, which exits 0 on findings)
+- [ ] Does a wrapper around zizmor, or any scanner, choose its mode from a variable the tool also reads, such as `ZIZMOR_OFFLINE`? (§5.9)
 - [ ] Flaky tests quarantined with owner+issue+deadline and a capped quarantine size; at most one automatic retry, recorded (a blanket `retry: 3` is High); skipped tests linked to issues; PR gate latency within budget (§5.7)
