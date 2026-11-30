@@ -199,7 +199,7 @@ value; the callee accepts others, and acts on the variable whatever the wrapper 
 Field-reported 2026-11-29 and reproduced on zizmor 1.33.1: a gate tested
 `[[ ${ZIZMOR_OFFLINE:-0} != "1" ]]` to choose its online branch, and zizmor reads `ZIZMOR_OFFLINE`
 too. Under `ZIZMOR_OFFLINE=true`, a value zizmor accepts, the gate printed "offline + online
-audits" while zizmor skipped its four online audits, with nothing in its default output and the same
+audits" while zizmor skipped its five online audits, with nothing in its default output and the same
 exit code ([`sota-devsecops` rules/05](../../sota-devsecops/rules/05-analysis-gates.md) §5.9). The gate had been copied into about 21
 repositories.
 
@@ -207,7 +207,7 @@ repositories.
 chose, not the one it inherits.**
 
 - Give the switch the wrapper's prefix (`MYGATE_SKIP_ONLINE`), never the callee's.
-- Remove what you did not mean to pass, and pass the mode as a flag: `env -u ZIZMOR_OFFLINE zizmor …`.
+- Remove what you did not mean to pass, and pass the mode as a flag: `env -u ZIZMOR_OFFLINE -u ZIZMOR_NO_ONLINE_AUDITS zizmor …`.
 - Read which mode ran from the callee's own output, not from the wrapper's message.
 
 **The review question:** *for every variable this wrapper reads, does the program it calls read
