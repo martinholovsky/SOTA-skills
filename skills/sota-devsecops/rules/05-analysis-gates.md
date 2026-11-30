@@ -303,16 +303,19 @@ read. Facts below were read in zizmor 1.33.1's docs and measured on 1.32.0 and 1
 - **Choose online or offline deliberately, and write the choice down.** zizmor goes online by
   itself when `GH_TOKEN`, `GITHUB_TOKEN` or `ZIZMOR_GITHUB_TOKEN` is set, so the same command
   behaves differently per runner and per laptop. Pass `--offline` (or `--no-online-audits`)
-  explicitly. Offline costs four of the 42 audits: `impostor-commit`, `known-vulnerable-actions`,
-  `ref-confusion` and `stale-action-refs`. Online needs a `contents: read` token and makes the gate
+  explicitly. Offline costs five of the 42 audits on 1.33.1: `impostor-commit`,
+  `known-vulnerable-actions`, `ref-confusion`, `ref-version-mismatch` and `stale-action-refs`. The
+  docs' "Works offline" column marks `ref-version-mismatch` as offline, but 1.33.1 skips it without a
+  token (`-v`: `skipping ref-version-mismatch: can't run without a GitHub API token`; measured
+  2026-11-30), so count from the `-v` log, not the column. Online needs a `contents: read` token and makes the gate
   depend on the GitHub API. `ZIZMOR_OFFLINE` accepts only `true`/`false`; `ZIZMOR_OFFLINE=1` is a
   usage error (exit `2`), although the docs say "if set". `ZIZMOR_OFFLINE=true` overrides a
-  token without a word: measured on 1.33.1 with `GH_TOKEN` set, the four online audits were
+  token without a word: measured on 1.33.1 with `GH_TOKEN` set, the five online audits were
   skipped, the default output did not mention it, and the exit code was still the findings code.
   Only `-v` logs `skipping impostor-commit: can't run without a GitHub API token`. So a wrapper
   that takes its own switch from `ZIZMOR_OFFLINE` can report online while running offline
   (field-reported 2026-11-29). Give the wrapper's switch its own name, run the online branch
-  under `env -u ZIZMOR_OFFLINE`, and check `-v` for a `scheduling` line per online audit
+  under `env -u ZIZMOR_OFFLINE -u ZIZMOR_NO_ONLINE_AUDITS` (zizmor reads both), and check `-v` for a `scheduling` line per online audit
   ([`sota-shell-scripting` rules/03](../../sota-shell-scripting/rules/03-security.md) §3b).
 - **Persona:** the gate runs the default (`regular`). `--persona=auditor` is for an audit you
   read, not a gate you keep; triage its findings once and record the accepted ones.

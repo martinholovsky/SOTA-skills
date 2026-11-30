@@ -7,9 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **zizmor has five online-only audits, not four.** `sota-devsecops` rules/05 §5.9 and `sota-shell-scripting`
+  rules/03 §3b said four. On zizmor 1.33.1 `ref-version-mismatch` is skipped without a token too, though the docs'
+  "Works offline" column marks it offline; the rule now says to count from the `-v` log. A wrapper's online run
+  also clears `ZIZMOR_NO_ONLINE_AUDITS`, which zizmor reads from the environment as well.
+
 - **Four field-reported gaps from a CTI-platform session, each reproduced.** `sota-shell-scripting` rules/03 §3b: a
   wrapper whose switch is a variable the tool it wraps also reads; `sota-devsecops` rules/05 §5.9: `ZIZMOR_OFFLINE=true`
-  silently drops the four online audits under a token (zizmor 1.33.1). `sota-architecture` rules/08: a work-queue subject
+  silently drops the five online audits under a token (zizmor 1.33.1). `sota-architecture` rules/08: a work-queue subject
   that no consumer filter matches is stored and never delivered, and consumer lag cannot see it (nats-server v2.15.3).
   `sota-kubernetes` rules/03: test admission live in both directions after a `failurePolicy` or scoping change; Kyverno
   CLI 1.19.2 panics on `matchConditions`, and kyverno#18042 is fixed in v1.20.0 only. `sota-devsecops` rules/09 §2c: a
