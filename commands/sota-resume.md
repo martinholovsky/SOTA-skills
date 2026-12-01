@@ -18,7 +18,9 @@ sweeps with this command's paraphrase alone, and two of its defects were ones ru
 
 ## 1. Inventory — and prove the search works before trusting it
 
-Search widely before concluding anything:
+Search widely before concluding anything, **in a checkout that is current**: `git fetch origin &&
+git rev-list --left-right --count origin/HEAD...HEAD` first. Behind > 0 means trackers updated since
+are invisible here; fast-forward, or read them at `origin/HEAD`.
 
 - files named `TODO*`, `BACKLOG*`, `ROADMAP*`, `NEXT*`, `next-steps*`, `PLAN*`, `*.local.md`;
 - unchecked `- [ ]` boxes in docs;

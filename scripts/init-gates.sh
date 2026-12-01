@@ -60,6 +60,7 @@ readonly ZIZMOR_TAG="v1.33.1"
 
 DRY_RUN=0
 DO_INSTALL=1
+INSTALL_FAILED=0
 DOCS_GATE=0
 readonly DOCS_GATE_HELPER=".sota/docs-gate.sh"
 
@@ -453,9 +454,20 @@ if [ "$DO_INSTALL" -eq 1 ]; then
   if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     # pre-commit install needs a git repo; the config was still written.
     warn "not a git repository — after 'git init', run: pre-commit install --hook-type pre-commit --hook-type pre-push"
+  elif hookspath=$(git config --get core.hooksPath 2>/dev/null) && [ -n "$hookspath" ]; then
+    # pre-commit refuses to install beside core.hooksPath, and says so on STDOUT: with that
+    # discarded, the script used to end at exit 1 with no reason (field report 2026-12-01).
+    warn "core.hooksPath is set ($hookspath): this repository already runs its git hooks from there, and pre-commit refuses to install beside it. Hooks NOT installed."
+    warn "extend the scripts in $hookspath to call 'pre-commit run' (add '--hook-stage pre-push' in the pre-push one), or, only if the repository's owner agrees, run 'git config --unset core.hooksPath' and re-run this script."
+    INSTALL_FAILED=1
   elif command -v pre-commit >/dev/null 2>&1; then
-    pre-commit install --hook-type pre-commit --hook-type pre-push >/dev/null
-    log "installed git hooks (pre-commit + pre-push)"
+    if install_out=$(pre-commit install --hook-type pre-commit --hook-type pre-push 2>&1); then
+      log "installed git hooks (pre-commit + pre-push)"
+    else
+      warn "pre-commit install failed; its output:"
+      printf '%s\n' "$install_out" >&2
+      INSTALL_FAILED=1
+    fi
   else
     warn "pre-commit not found — install it (pipx install pre-commit) then run: pre-commit install --hook-type pre-commit --hook-type pre-push"
   fi
@@ -500,3 +512,6 @@ Pin both actions by full commit SHA; the action's `version: latest` is a
 hash-locked zizmor inside the action's own tree, so its SHA pins zizmor too.
 CI
 fi
+
+# The config was written either way; a hook install that did not happen is still a failure.
+exit "$INSTALL_FAILED"

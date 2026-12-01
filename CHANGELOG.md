@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Setup and audit tools now see what they missed, from a field report.** `init-gates.sh` explains a
+  `core.hooksPath` repository instead of exiting 1 silently, and shows `pre-commit install`'s own error.
+  `verify-setup.sh` check 8 finds a scanner wired through `core.hooksPath` (and the scripts its hooks call),
+  agreeing with check 9; checks 10a/10b read each failed run's steps, so a billing-refused run no longer
+  counts as executed or as a rejection (a new part-B probe). `session-load-audit.py` counts a hook's
+  **ask** and links a re-sent `secret_read` refusal. `/sota-init`, `/sota-resume` and `/sota-audit` check
+  that the checkout is current before inventorying it. `sota-devsecops` rules/13 §13.1: an advisory's
+  `affected[]` range applies only to its own package. `sota-docs-workflow` rules/06 §3: `git add <folder>`
+  skips a file-type-ignored file silently.
+
 - **zizmor has five online-only audits, not four.** `sota-devsecops` rules/05 §5.9 and `sota-shell-scripting`
   rules/03 §3b said four. On zizmor 1.33.1 `ref-version-mismatch` is skipped without a token too, though the docs'
   "Works offline" column marks it offline; the rule now says to count from the `-v` log. A wrapper's online run

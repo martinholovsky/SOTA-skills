@@ -45,10 +45,11 @@ positive control in the same command as each absence search: a file you know exi
 
 | Item | How to look |
 |---|---|
+| Checkout is current | `git fetch origin && git rev-list --left-right --count origin/HEAD...HEAD`: the first number is commits behind. Behind > 0: fast-forward, or inventory `origin/HEAD`, before anything else; a decision committed since this checkout was updated is otherwise invisible (field-reported 2026-12-01: one commit behind hid the repository's own hook mechanism). No `origin/HEAD` (a repo made by `git init` + `remote add`): `git remote set-head origin --auto` |
 | Git history | `git rev-list --count HEAD` (a few commits = day zero; a long history means the repo may have decided against some items: ask rather than add) |
 | Licence | `LICENSE*`, `COPYING*`, `COPYRIGHT*`, never the bare name |
 | `.gitignore` | present, and whether it ignores `.env` and the language's build output |
-| Secret scanning | a hook manager (`.pre-commit-config.yaml`, `lefthook.yml`, `.husky/`) or a CI job running gitleaks, trufflehog or similar |
+| Secret scanning | a hook manager (`.pre-commit-config.yaml`, `lefthook.yml`, `.husky/`), a hooks folder the repo set with `git config core.hooksPath` (and the scripts its hooks call), or a CI job running gitleaks, trufflehog or similar |
 | Gates | lint, format, type check, tests, dependency audit: in a hook config or CI |
 | Agent file | `AGENTS.md`, `CLAUDE.md`, `CLAUDE.local.md`, and what each actually contains |
 | Where project data lives | a section with that title in the agent file (`sota-docs-workflow` rules/06 §2) |
@@ -100,6 +101,10 @@ the agent file, shown to the user first.
    always including gitleaks and zizmor (SHA-pinned). Install the tools it names as missing only
    with the user's agreement; a missing tool fails its hook rather than being skipped. Where it
    prints the zizmor CI job, offer it as a required check (`sota-devsecops` rules/05 §5.9).
+   **If `git config core.hooksPath` is set, the repository already chose how it runs hooks.**
+   `init-gates.sh` still writes the config but cannot install beside it, and says so. Extend those
+   hook scripts to call `pre-commit run` (with `--hook-stage pre-push` in the pre-push one) rather
+   than unsetting `core.hooksPath`, and ask before either.
 3. **Licence**: the text the user chose, as `LICENSE` at the root.
 4. **Agent file**: `<library>/scripts/gen-agents-md.sh` writes the library's managed block.
    Add `--siblings` for a `CLAUDE.md` pointer. In a shared repository, pass a `--skills-dir`
@@ -250,7 +255,10 @@ because then class-2 and agent files change gate results.
    arm landed under: a `cd` through a symlinked parent gives a headless session the resolved path. Remove the scratch folder afterwards.
 6. **A guard.** If a hook that asks before `rm`, `mv`, `rmdir`, `unlink` or `ln` on the memory
    folder is installed, prove it is wired: run `rmdir -- <memory-folder>/sota-guard-probe` (a
-   folder that does not exist, so nothing is lost if no guard asks), see it ask, and answer no. If
+   folder that does not exist, so nothing is lost if no guard asks), see it ask, and answer no.
+   The agent sees only that the hook answered "ask", never whether a prompt reached the person: in
+   a permission mode that may resolve asks itself (`auto`), ask the person whether a prompt
+   appeared. `session-load-audit.py` lists each such answer in its Asked column. If
    none is installed, say so in the report and name the library's (`<library>/scripts/install.sh
    --routing` offers it): the incident behind rules/06 §4 happened with the warning already
    written down.

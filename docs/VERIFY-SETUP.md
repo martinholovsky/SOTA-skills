@@ -194,7 +194,8 @@ check for `docker` misses podman, `LICENSE` misses `LICENSE-MPL`,
    it actually runs.
 8. Secret scanning specifically: is any gate running gitleaks/trufflehog/
    detect-secrets, at commit time or in CI? Confirm with a repo-wide search, not
-   by assuming from a filename.
+   by assuming from a filename. Include the hooks folder `git config core.hooksPath`
+   names, and the scripts its hooks call: a scanner wired there is a gate too.
 9. Are the gates INSTALLED, not merely configured? Check `.git/hooks/` for
    non-sample hooks and `core.hooksPath`. Distinguish three states: installed /
    configured-but-not-installed (a file, not a control) / nothing configured at
@@ -209,8 +210,12 @@ check for `docker` misses podman, `LICENSE` misses `LICENSE-MPL`,
     conclusions:
     (a) Has it ever EXECUTED? A workflow whose runs are all "skipped" has a
         trigger condition that never fires — that is a control on paper only.
+        A `failure` is not evidence either: a run the platform refused (billing)
+        or that never got a runner concludes `failure` with zero steps. Read each
+        failure's steps (`gh run view <id> --json jobs`).
     (b) Has it ever REJECTED anything? A gate with only successes has never
-        been observed doing its job.
+        been observed doing its job, and only a failure with a FAILED step is a
+        rejection.
     Mark each UNVERIFIED where history doesn't show it, and state your sample
     size — "not in the last 60 runs" is not "never".
 
