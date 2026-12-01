@@ -184,7 +184,9 @@ runnable probe at all. Paste the diff section verbatim beside the session table.
 go in the private report, and the hit locations (`--show-hits`) stay on your machine.
 
 E3. **Did the hooks act, and did you act on them?** The same audit ends with "Hooks that acted":
-every refusal, context note and Stop block a library hook produced, by `tool_use` id and time. For a
+every refusal, ask, context note and Stop block a library hook produced, by `tool_use` id and time.
+For an **ask**, the transcript records the hook's answer and never how it was resolved: say whether a
+prompt reached the person, and if you do not know, say that (a permission mode may resolve it). For a
 note that names rules files it says whether each was **read after the note**, only before it, or
 never; for a signing refusal, whether you read the PIN counter or the signing config, or asked the
 person, before the retry. Paste it with E's appendix, then for **every note marked `followed no` or

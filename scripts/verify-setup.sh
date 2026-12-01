@@ -915,15 +915,36 @@ fi
 # untracked. Measured 2026-08-02 — an untracked .pre-commit-config.yaml
 # configuring gitleaks was reported as "no secret scanning", a false FAIL on
 # exactly the repo the check exists for.
+#
+# Checks 8 and 9 must agree on where the gates are, so both ask git (field report 2026-12-01: gitleaks
+# in a tracked .githooks/pre-commit read FAIL here and PASS in check 9). The resolved hooks directory
+# is scanned too, and so is each repository script a hook file names (one level: a hook that runs
+# `scripts/gates.sh` is a gate whose scanner lives in that script).
+# Ask git where hooks live: in a linked worktree `.git` is a file, and core.hooksPath may be relative.
+# `find -L` counts a hook that is a symlink (sibling sweep 2026-11-21: `ln -s ../../tools/pre-commit`
+# read as "no hook installed"; 2026-10-21 field report: find skips a link it meets while traversing).
+hookdir=$(git rev-parse --git-path hooks 2>/dev/null || true)
+hookspath=$(git config --get core.hooksPath 2>/dev/null || true)
+[ -n "$hookspath" ] && hookdir="$hookspath"
+hookdir="${hookdir:-.git/hooks}"
 scan_paths=""
-for p in .pre-commit-config.yaml .github .husky lefthook.yml lefthook.yaml .lefthook.yml; do
+for p in .pre-commit-config.yaml .github .husky lefthook.yml lefthook.yaml .lefthook.yml "$hookdir"; do
   [ -e "$p" ] && scan_paths="$scan_paths $p"
 done
+if [ -d "$hookdir" ]; then
+  for called in $(find -L "$hookdir/" -maxdepth 1 -type f ! -name '*.sample' -exec grep -h -o -E '[A-Za-z0-9_./-]+[.](sh|bash|py)' {} + 2>/dev/null | sort -u); do
+    called="${called#./}"
+    [ -f "$called" ] && scan_paths="$scan_paths $called"
+  done
+fi
 scan_hits=""
 if [ -n "$scan_paths" ]; then
   for pat in gitleaks trufflehog detect-secrets ggshield gitguardian; do
+    # find -L so a hook that is a symlink is read, not skipped (grep -r does not follow one).
     # shellcheck disable=SC2086  # word splitting is how the path list is passed
-    if grep -r -l -i -- "$pat" $scan_paths >/dev/null 2>&1; then
+    # Captured, not piped into `grep -q`: under pipefail an early-exiting reader can fail the pipe.
+    pat_files=$(find -L $scan_paths -type f -exec grep -l -i -- "$pat" {} + 2>/dev/null || true)
+    if [ -n "$pat_files" ]; then
       scan_hits="$scan_hits $pat"
     fi
   done
@@ -935,13 +956,7 @@ else
 fi
 
 # INSTALLED vs merely configured — three distinct states, not two.
-# Ask git where hooks live: in a linked worktree `.git` is a file, and core.hooksPath may be relative.
-# `find -L` counts a hook that is a symlink (sibling sweep 2026-11-21: `ln -s ../../tools/pre-commit`
-# read as "no hook installed"; 2026-10-21 field report: find skips a link it meets while traversing).
-hookdir=$(git rev-parse --git-path hooks 2>/dev/null || true)
-hookspath=$(git config --get core.hooksPath 2>/dev/null || true)
-[ -n "$hookspath" ] && hookdir="$hookspath"
-hookdir="${hookdir:-.git/hooks}"
+# (hookdir is resolved above, before check 8, which scans it too.)
 installed=0
 if [ -d "$hookdir" ]; then
   installed=$(find -L "$hookdir/" -maxdepth 1 -type f ! -name '*.sample' 2>/dev/null | wc -l | tr -d ' ')
@@ -1010,20 +1025,49 @@ elif ! gh auth status >/dev/null 2>&1; then
 else
   # gh's own jq (-q), not a hand-rolled grep over the JSON: a miscounting parser
   # is the failure this repo keeps finding in its own instruments.
-  runs=$(gh run list --limit "$RUN_SAMPLE" --json conclusion -q '.[].conclusion' 2>/dev/null || true)
+  # One line per run, "<id> <conclusion>". A `failure` is NOT evidence that anything ran: a run the
+  # platform refused (billing, spending limit) or that never got a runner concludes `failure` with
+  # zero steps (sota-devsecops rules/01 §1.11). So each sampled failure's steps are read: one that
+  # ran a step executed; one with a FAILED step is a rejection (field report 2026-12-01: 6 of the 7
+  # failures behind a "rejected" PASS had run zero steps).
+  runs=$(gh run list --limit "$RUN_SAMPLE" --json databaseId,conclusion -q '.[] | "\(.databaseId) \(.conclusion)"' 2>/dev/null || true)
   if [ -z "$runs" ]; then
     row "UNVERIFIED" "10. CI run history" "gh returned no runs (none yet, or no access); sample size 0"
   else
     n_runs=$(printf '%s\n' "$runs" | grep -c . || true)
-    n_exec=$(printf '%s\n' "$runs" | grep -cE '^(success|failure)$' || true)
-    n_rej=$(printf '%s\n' "$runs" | grep -c '^failure$' || true)
-    if [ "$n_exec" -eq 0 ]; then
-      row "FAIL" "10a. CI has executed" "$n_runs run(s) sampled, NONE concluded success/failure — an all-skipped history is a control on paper (rules/10 §2.13)"
+    n_succ=$(printf '%s\n' "$runs" | grep -c ' success$' || true)
+    fail_ids=$(printf '%s\n' "$runs" | awk '$2 == "failure" { print $1 }')
+    n_cifail=$(printf '%s\n' "$fail_ids" | grep -c . || true)
+    fail_cap=30     # each failure costs one API call; the denominator below says how many were read
+    n_read=0; n_fail_exec=0; n_rej=0; n_zero=0; n_unread=0; n_over_cap=0
+    for id in $fail_ids; do
+      if [ "$n_read" -ge "$fail_cap" ]; then n_over_cap=$((n_over_cap + 1)); continue; fi
+      n_read=$((n_read + 1))
+      steps=$(gh run view "$id" --json jobs -q '[([.jobs[].steps[]? | select(.conclusion == "success" or .conclusion == "failure")] | length), ([.jobs[].steps[]? | select(.conclusion == "failure")] | length)] | @tsv' 2>/dev/null || true)
+      ran=$(printf '%s\n' "$steps" | awk 'NR == 1 { print $1 + 0 }')
+      bad=$(printf '%s\n' "$steps" | awk 'NR == 1 { print $2 + 0 }')
+      if [ -z "$steps" ]; then n_unread=$((n_unread + 1))
+      elif [ "${ran:-0}" -eq 0 ]; then n_zero=$((n_zero + 1))
+      else
+        n_fail_exec=$((n_fail_exec + 1))
+        [ "${bad:-0}" -gt 0 ] && n_rej=$((n_rej + 1))
+      fi
+    done
+    n_exec=$((n_succ + n_fail_exec))
+    fail_note="$n_cifail failure(s): $n_rej with a failing step, $n_zero ran zero steps (refused or never started)"
+    [ "$n_unread" -gt 0 ] && fail_note="$fail_note, $n_unread whose steps could not be read"
+    [ "$n_over_cap" -gt 0 ] && fail_note="$fail_note, $n_over_cap beyond the read cap of $fail_cap"
+    if [ "$n_exec" -eq 0 ] && [ "$n_unread" -eq 0 ]; then
+      row "FAIL" "10a. CI has executed" "$n_runs run(s) sampled, NONE executed a step ($n_succ succeeded; $fail_note) — an all-skipped or all-refused history is a control on paper (rules/10 §2.13)"
+    elif [ "$n_exec" -eq 0 ]; then
+      row "UNVERIFIED" "10a. CI has executed" "$n_runs run(s) sampled, none shown to execute a step; $fail_note. Widen with --runs N"
     else
-      row "PASS" "10a. CI has executed" "$n_exec of $n_runs sampled run(s) actually concluded"
+      row "PASS" "10a. CI has executed" "$n_exec of $n_runs sampled run(s) executed a step ($n_succ succeeded; $fail_note)"
     fi
     if [ "$n_rej" -gt 0 ]; then
-      row "PASS" "10b. CI has rejected" "$n_rej failure(s) in $n_runs sampled — observed doing its job"
+      row "PASS" "10b. CI has rejected" "$n_rej of $n_cifail failure(s) in $n_runs sampled had a failing step — observed doing its job ($n_zero ran zero steps)"
+    elif [ "$n_cifail" -gt 0 ]; then
+      row "UNVERIFIED" "10b. CI has rejected" "$fail_note — a refused or never-started run is not a rejection. Widen with --runs N"
     else
       # No hardcoded sample here. This script runs against ANY repo, and a number
       # measured on one is both wrong for the reader and rot-prone: the note used

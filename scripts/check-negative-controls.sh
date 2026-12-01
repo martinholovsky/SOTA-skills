@@ -1873,7 +1873,7 @@ build_fixture() {  # a machine+repo where every check passes
 #!/bin/sh
 case "$1 $2" in
   "auth status") exit 0 ;;
-  "run list")    i=0; while [ $i -lt 60 ]; do echo success; i=$((i+1)); done; exit 0 ;;
+  "run list")    i=0; while [ $i -lt 60 ]; do echo "$((1000 + i)) success"; i=$((i+1)); done; exit 0 ;;
 esac
 exit 0
 GH
@@ -2174,11 +2174,24 @@ cat > "$VS/bin/gh" <<'GH'
 #!/bin/sh
 case "$1 $2" in
   "auth status") exit 0 ;;
-  "run list")    i=0; while [ $i -lt 60 ]; do echo skipped; i=$((i+1)); done; exit 0 ;;
+  "run list")    i=0; while [ $i -lt 60 ]; do echo "$((1000 + i)) skipped"; i=$((i+1)); done; exit 0 ;;
 esac
 exit 0
 GH
 chmod +x "$VS/bin/gh";                          vs_probe "CI history is all-skipped"      "10a. CI has executed"
+# Every sampled run "failed", and every one ran ZERO steps: a platform refusal (billing) or a run
+# that never got a runner. Before 2026-12-01 10a read that as "60 of 60 concluded" and 10b as
+# "observed doing its job" (field report: 6 of the 7 failures behind such a PASS ran no step).
+cat > "$VS/bin/gh" <<'GH'
+#!/bin/sh
+case "$1 $2" in
+  "auth status") exit 0 ;;
+  "run list")    i=0; while [ $i -lt 60 ]; do echo "$((1000 + i)) failure"; i=$((i+1)); done; exit 0 ;;
+  "run view")    printf '0\t0\n'; exit 0 ;;
+esac
+exit 0
+GH
+chmod +x "$VS/bin/gh";                          vs_probe "every failure ran zero steps"  "10a. CI has executed"
 
 # Section F's ONE failing branch: the positive control. Every other row there is INFO
 # by design — `rg` skipping .gitignore'd files is a feature, not a defect — so the only
