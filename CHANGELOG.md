@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **`install.sh` no longer prints a syntax error on a stock Mac.** macOS's `/bin/bash` is 3.2, and it read
+  `$(case … in pat) … esac)` in the listing-budget line as a closed substitution, so a fresh install
+  printed `syntax error near unexpected token 'newline'` and raw code where the context-window note
+  belonged; the budget itself was set correctly. `bash -n` passes that code, so CI's macOS leg of
+  *Executable claims* now **runs** `install.sh --yes` under `/bin/bash` in a throwaway HOME and fails on
+  any shell error (watched fail against the previous `install.sh`). The *MCP server (optional)* section
+  now always says why it did nothing, instead of printing a bare heading.
+
 - **Setup and audit tools now see what they missed, from a field report.** `init-gates.sh` explains a
   `core.hooksPath` repository instead of exiting 1 silently, and shows `pre-commit install`'s own error.
   `verify-setup.sh` check 8 finds a scanner wired through `core.hooksPath` (and the scripts its hooks call),

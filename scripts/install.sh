@@ -665,7 +665,7 @@ setup_listing_budget() {
   # 2026-09-29 this summed "$TARGET"/*/SKILL.md alone, so a plugin copy of the same library,
   # the synced claude.ai skills and every other plugin cost nothing here; field-reported
   # the day it was fixed, on a machine where the listing held the library twice.
-  local lister="$REPO/scripts/skill-listing-sources.sh" sum n_sk window wsrc budget cur_eff fracw
+  local lister="$REPO/scripts/skill-listing-sources.sh" sum n_sk window wsrc wnote budget cur_eff fracw
   [ -x "$lister" ] || return 0
   sum="$("$lister" 2>/dev/null || true)"
   need="$(printf '%s\n' "$sum" | sed -n 's/^total=//p' | head -1)"
@@ -687,10 +687,19 @@ setup_listing_budget() {
   frac="$(jq -n --argjson n "$need" '($n / 800000 * 100 | ceil) / 100 | if . < 0.02 then 0.02 elif . > 0.10 then 0.10 else . end')"
   fracw="$(jq -n --argjson n "$need" --argjson w "$window" '($n / ($w * 4) * 100 | ceil) / 100 | if . < 0.01 then 0.01 elif . > 0.10 then 0.10 else . end')"
 
+  # A plain `case` statement, never `$(case … in pat) … esac)`: macOS's /bin/bash 3.2 reads
+  # the first pattern's `)` as the end of the substitution and prints a syntax error plus the
+  # raw code (fresh-Mac install, 2026-12-02). `bash -n` does not catch it — 3.2 parses a
+  # substitution only when it runs — so CI's macOS leg runs this script under /bin/bash.
+  case "$wsrc" in
+    observed) wnote='as your status line last observed it' ;;
+    disabled) wnote='CLAUDE_CODE_DISABLE_1M_CONTEXT=1' ;;
+    model) wnote='your model setting carries [1m]' ;;
+    *) wnote='window unknown, so 200K is assumed' ;;
+  esac
   printf '  %s%s %s%s\n' "$C_DIM" "$G_INFO" \
     "$(printf '%s skills need ~%s chars of listing; your budget is %s at a %s-token context (%s)' \
-       "${n_sk:-?}" "$need" "$budget" "$window" \
-       "$(case "$wsrc" in observed) echo 'as your status line last observed it' ;; disabled) echo 'CLAUDE_CODE_DISABLE_1M_CONTEXT=1' ;; model) echo 'your model setting carries [1m]' ;; *) echo 'window unknown, so 200K is assumed' ;; esac)")" "$C_RESET"
+       "${n_sk:-?}" "$need" "$budget" "$window" "$wnote")" "$C_RESET"
 
   if [ "$need" -le "$budget" ]; then
     if [ "$wsrc" = unknown ]; then
@@ -971,11 +980,14 @@ maybe_setup_mcp() {
   # Personal installs only, and never a deliberate --copy snapshot (its server path would be
   # this checkout anyway). --mcp forces, --no-mcp skips; otherwise offered when interactive or
   # under --yes, on install AND on --update, until every detected agent has it.
-  [ "$TARGET" = "$HOME/.claude/skills" ] || return 0
-  [ "$DO_MCP" -eq 0 ] && return 0
-  local line label f kind todo="" n=0
+  # Every path prints a line: the section heading is printed before this runs, and a bare
+  # heading reads as a step that silently did nothing (fresh-Mac install, 2026-12-02).
+  [ "$TARGET" = "$HOME/.claude/skills" ] || { log "project install — the MCP server is offered on a personal install only"; return 0; }
+  [ "$DO_MCP" -eq 0 ] && { log "skipped (--no-mcp)"; return 0; }
+  local line label f kind todo="" n=0 seen=0
   while IFS= read -r line; do
     [ -n "$line" ] || continue
+    seen=$((seen + 1))
     IFS='|' read -r label f kind <<EOF_MCP
 $line
 EOF_MCP
@@ -984,6 +996,7 @@ EOF_MCP
   done <<EOF_T
 $(mcp_targets)
 EOF_T
+  [ "$seen" -gt 0 ] || { log "no Copilot / Codex / Gemini CLI / Antigravity / Cursor home found — Claude Code reads the skills natively, nothing to register"; return 0; }
   [ "$n" -gt 0 ] || return 0
   if ! command -v jq >/dev/null 2>&1; then
     warn "jq not found — skipping MCP registration; docs/MULTI-AGENT.md has each agent's snippet"; return 0
