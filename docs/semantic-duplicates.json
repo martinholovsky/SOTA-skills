@@ -865,13 +865,15 @@
   },
   {
    "verdict": "deliberate",
-   "note": "Argument injection: a general rule, Python's one-line pointer, Rust R9.2 linking sandboxing §5 for the gadget list, and sandboxing's canonical list.",
+   "note": "Argument injection: a general rule, Python's one-line pointer, Rust R9.2 linking sandboxing §5 for the gadget list, and sandboxing's canonical list. Updated at the v1.62.0 cut: code-security's block was edited (new id), and PHP and Swift joined with their own 2026-11-26 measurements (escapeshellarg plus the Windows proc_open CVE; Process), each naming its language's mechanism; Swift points to the owner.",
    "sample": "- Argv arrays stop shell metacharacters but NOT argument injection (CWE-88): a filename of `--output=/etc/cron.d/x` or `",
    "members": [
-    "sota-code-security/rules/01-input-injection.md#0d39f84f691b",
+    "sota-code-security/rules/01-input-injection.md#290d6584fdb4",
+    "sota-php/rules/02-injection.md#ac3342d4b2ca",
     "sota-python/rules/05-security.md#07e6c6474ca1",
     "sota-rust/rules/08-external-programs.md#ca162f941e1d",
-    "sota-sandboxing/rules/04-process-app-sandboxing.md#73ea2a75d4c8"
+    "sota-sandboxing/rules/04-process-app-sandboxing.md#73ea2a75d4c8",
+    "sota-swift/rules/05-security.md#bbc8bc0ce6b2"
    ]
   },
   {
@@ -1802,11 +1804,12 @@
   },
   {
    "verdict": "distinct",
-   "note": "Admission-policy (Kyverno/OPA) tests in CI vs authorization-model (Rego/Cedar/FGA) tests: different policy layers.",
+   "note": "Admission-policy (Kyverno/OPA) tests in CI vs authorization-model (Rego/Cedar/FGA) tests: different policy layers. v1.62.0 cut: k8s rules/03's audit-checklist line joined; it is that skill's own audit question for its §2 admission-policy tests (checklist lines are per skill by design), not a copy of the devsecops CI-gate bullet.",
    "sample": "- **Policies have tests**: `kyverno test` fixtures / OPA `opa test` + conftest unit tests with good/bad manifests, run a",
    "members": [
     "sota-devsecops/rules/07-runtime-ops.md#159b4504c1b0",
-    "sota-identity-access/rules/03-authorization-models.md#168348a73ec0"
+    "sota-identity-access/rules/03-authorization-models.md#168348a73ec0",
+    "sota-kubernetes/rules/03-admission-policy.md#d60ef5d8c6b3"
    ]
   },
   {
