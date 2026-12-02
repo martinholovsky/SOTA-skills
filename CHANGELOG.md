@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **`verify-setup.sh` says when it is auditing the library itself.** Its sections B–E check the repo it is
+  run from, and the installer's closing hint gave no directory, so a user who only installed ran it in the
+  library checkout and saw checks 9 and 9a FAIL on the library's own contributor hooks. The installer and
+  the `--reach-only` summary now say to run it from inside your project, with the full path, and a run in
+  the library checkout prints a note above section B. It is a note, not a row, so counts and part B's
+  probes are unchanged; the FAILs themselves stay, being true of that checkout.
+
 - **`/sota-report` runs on a stock Mac's Python.** `session-load-audit.py` needed 3.10 for
   `dataclass(slots=True)` alone, so on macOS's `/usr/bin/python3` (3.9.6 on macOS 26 and 27) it crashed
   at import, and the installer warned every Mac user to install a newer Python. It drops `slots` and runs
