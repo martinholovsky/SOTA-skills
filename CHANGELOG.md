@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **`sota-shell-scripting` rules/05 §5a: a `case` inside `$( )` breaks on macOS's bash 3.2.** A new table
+  row, measured 2026-12-02 on seven shells: only bash 3.2 (`/bin/bash` and `/bin/sh` on a stock Mac) closes
+  the substitution at the first pattern's `)`, prints a syntax error and keeps the leftover code as the value,
+  at rc 0 when it is a command's argument. `bash -n` passes it. Fix: a plain `case` statement first, or
+  `(`-led patterns. A new checklist probe, proven by fixtures, with its known miss (a pattern on the next
+  line) recorded as a `todo-bad/` case.
+
 - **`install.sh` no longer prints a syntax error on a stock Mac.** macOS's `/bin/bash` is 3.2, and it read
   `$(case … in pat) … esac)` in the listing-budget line as a closed substitution, so a fresh install
   printed `syntax error near unexpected token 'newline'` and raw code where the context-window note

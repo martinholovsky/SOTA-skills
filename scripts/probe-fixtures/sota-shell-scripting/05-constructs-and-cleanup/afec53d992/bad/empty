@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+printf "%s\n" "$(case "$wsrc" in observed) echo seen ;; *) echo unknown ;; esac)"
