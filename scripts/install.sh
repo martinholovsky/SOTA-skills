@@ -376,7 +376,7 @@ setup_directive() {
       return 0
     fi
     if [ "$(extract_block "$f")" = "$(emit_routing_block)" ]; then
-      log "routing directive in $name — up to date"; return 0
+      ok "routing directive in $name — set up and current"; return 0
     fi
     if ask_yn "The managed SOTA routing directive in $where is out of date — refresh it in place?" y; then
       backup "$f"; refresh_block "$f"; ok "refreshed routing directive in $name"
@@ -453,16 +453,100 @@ EOF_AG
 # symlinked skills update the moment you `git pull`, but nothing ever told you to
 # pull, and the plugin's first-run notice fires once ever so it is onboarding,
 # not a version channel.
+# --- is a hook really set up? -------------------------------------------------
+# "Some hook mentioning code-rules-hook.py exists" is not "set up": a moved checkout leaves
+# every hook pointing at a file that is gone, and a hook exits 0 on any error, so it would sit
+# in settings.json doing nothing while the installer said "already present — up to date". The
+# state is CURRENT only when a command equals what this installer writes AND the file it runs
+# exists; STALE when a hook names the script but differs; MISSING when none names it.
+# $1 event (PreToolUse…), $2 signature, $3 exact command, $4 file it runs ("" = none) -> stdout
+hook_state() {
+  local s="$HOME/.claude/settings.json"
+  [ -f "$s" ] || { echo missing; return; }
+  if jq -e --arg ev "$1" --arg c "$3" '[.hooks[$ev][]?.hooks[]?.command // ""] | any(. == $c)' "$s" >/dev/null 2>&1 \
+     && { [ -z "$4" ] || [ -f "$4" ]; }; then
+    echo current
+  elif jq -e --arg ev "$1" --arg sig "$2" '[.hooks[$ev][]?.hooks[]?.command // ""] | any(contains($sig))' "$s" >/dev/null 2>&1; then
+    echo stale
+  else
+    echo missing
+  fi
+}
+
+# Repoint every hook of $1 whose command contains $2 at the exact command $3, keeping its matcher.
+# $4 is the label for the question and the result line.
+refresh_hook() {
+  local s="$HOME/.claude/settings.json" tmp
+  ask_yn "The $4 in ~/.claude/settings.json does not point at this checkout's script ($REPO) — repoint it?" y \
+    || { log "left the $4 unchanged"; return 0; }
+  tmp="$(mktemp)"; track "$tmp"; backup "$s"
+  if jq --arg ev "$1" --arg sig "$2" --arg c "$3" \
+      '.hooks[$ev] |= map(.hooks |= map(if ((.command // "") | contains($sig)) then .command = $c else . end))' \
+      "$s" >"$tmp" 2>/dev/null; then
+    cat "$tmp" >"$s"; ok "repointed the $4 at $REPO"   # cat (not mv): keep a symlinked settings.json
+  else
+    warn "could not parse $s as JSON — left unchanged"
+  fi
+  rm -f "$tmp"
+}
+
+# 0 when the managed routing block in $1 is present, well-formed and identical to this checkout's.
+directive_current() {
+  [ -f "$1" ] && grep -qxF "$RT_BEGIN" "$1" 2>/dev/null && grep -qxF "$RT_END" "$1" 2>/dev/null \
+    && [ "$(extract_block "$1" | tail -n 1)" = "$RT_END" ] \
+    && [ "$(extract_block "$1")" = "$(emit_routing_block)" ]
+}
+
+# Verify every piece maybe_setup_routing would set up, with the checks the pieces themselves use.
+# Prints one line per piece; returns 0 only when ALL are current, so the routing question can be
+# skipped (operator request 2026-12-03: ask only when something needs doing, and say clearly
+# when everything is fine).
+routing_status() {
+  local bad=0 st label ev sig cmd file d
+  command -v jq >/dev/null 2>&1 || { echo "jq missing: the hooks cannot be checked"; return 1; }
+  if directive_current "$HOME/.claude/CLAUDE.md"; then echo "routing directive in ~/.claude/CLAUDE.md — current"
+  else echo "routing directive in ~/.claude/CLAUDE.md — needs setup"; bad=1; fi
+  for d in "$COPILOT_DIR/copilot-instructions.md" "$CODEX_DIR/AGENTS.md" "$GEMINI_DIR/GEMINI.md"; do
+    [ -d "$(dirname "$d")" ] || continue
+    if directive_current "$d"; then echo "routing directive in $d — current"
+    else echo "routing directive in $d — needs setup"; bad=1; fi
+  done
+  # The prompt hook: ours and current, or a sota hook in the user's own wording, which the
+  # installer deliberately leaves alone, so that is a settled state too.
+  if [ "$(hook_state UserPromptSubmit "$HOOK_SIG" "$HOOK_CMD" "")" = current ]; then
+    echo "UserPromptSubmit standing-rules hook — current"
+  elif [ -f "$HOME/.claude/settings.json" ] \
+       && ! jq -e --arg sig "$HOOK_SIG" '[.hooks.UserPromptSubmit[]?.hooks[]?.command // ""] | any(contains($sig))' "$HOME/.claude/settings.json" >/dev/null 2>&1 \
+       && jq -e '[.hooks.UserPromptSubmit[]?.hooks[]?.command // ""] | any(test("sota";"i"))' "$HOME/.claude/settings.json" >/dev/null 2>&1; then
+    echo "UserPromptSubmit sota hook — your own wording, left as is"
+  else
+    echo "UserPromptSubmit standing-rules hook — needs setup"; bad=1
+  fi
+  if ! py_at_least "$PY_MIN"; then echo "python3 >= $PY_MIN missing: the Python hooks cannot run"; return 1; fi
+  while IFS='|' read -r label ev sig cmd file; do
+    [ -n "$label" ] || continue
+    st="$(hook_state "$ev" "$sig" "$cmd" "$file")"
+    if [ "$st" = current ]; then echo "$label — current"; else echo "$label — $st"; bad=1; fi
+  done <<EOF_HOOKS
+update-reminder hook|SessionStart|update-reminder.sh|"$REPO/scripts/update-reminder.sh"|$REPO/scripts/update-reminder.sh
+code-rules hook|PostToolUse|code-rules-hook.py|python3 "$REPO/scripts/code-rules-hook.py"|$REPO/scripts/code-rules-hook.py
+zsh EQUALS hook|PreToolUse|zsh-equals-hook.py|python3 "$REPO/scripts/zsh-equals-hook.py"|$REPO/scripts/zsh-equals-hook.py
+action-rules hook|PreToolUse|action-rules-hook.py|python3 "$REPO/scripts/action-rules-hook.py"|$REPO/scripts/action-rules-hook.py
+memory guard|PreToolUse|memory-guard-hook.py|python3 "$REPO/scripts/memory-guard-hook.py"|$REPO/scripts/memory-guard-hook.py
+EOF_HOOKS
+  return "$bad"
+}
+
 setup_update_reminder() {
   local s="$HOME/.claude/settings.json" tmp cmd
   cmd="\"$REPO/scripts/update-reminder.sh\""
   if ! command -v jq >/dev/null 2>&1; then
     warn "jq not found — skipping update-reminder hook"; return
   fi
-  if [ -f "$s" ] && jq -e --arg sig "update-reminder.sh" \
-      '[.hooks.SessionStart[]?.hooks[]?.command // ""] | any(contains($sig))' "$s" >/dev/null 2>&1; then
-    log "sota update-reminder hook already present — up to date"; return
-  fi
+  case "$(hook_state SessionStart "update-reminder.sh" "$cmd" "$REPO/scripts/update-reminder.sh")" in
+    current) ok "sota update-reminder hook — set up and current"; return ;;
+    stale)   refresh_hook SessionStart "update-reminder.sh" "$cmd" "sota update-reminder hook"; return ;;
+  esac
   ask_yn "Add a SessionStart hook that reminds you to check for updates every ~14 days (no network calls)?" y || return
   tmp="$(mktemp)"; track "$tmp"
   if [ -e "$s" ]; then
@@ -499,10 +583,10 @@ setup_code_rules_hook() {
   if ! py_at_least "$PY_MIN"; then
     warn "python3 is older than $PY_MIN — skipping the code-rules hook (it would fail silently on every call)"; return
   fi
-  if [ -f "$s" ] && jq -e --arg sig "code-rules-hook.py" \
-      '[.hooks.PostToolUse[]?.hooks[]?.command // ""] | any(contains($sig))' "$s" >/dev/null 2>&1; then
-    log "sota code-rules hook already present — up to date"; return
-  fi
+  case "$(hook_state PostToolUse "code-rules-hook.py" "$cmd" "$REPO/scripts/code-rules-hook.py")" in
+    current) ok "sota code-rules hook — set up and current"; return ;;
+    stale)   refresh_hook PostToolUse "code-rules-hook.py" "$cmd" "sota code-rules hook"; return ;;
+  esac
   ask_yn "Add a hook that names the rules file for what the code you just edited does (about +68% cost per agent task)?" y || return
   tmp="$(mktemp)"; track "$tmp"
   if [ -e "$s" ]; then
@@ -538,10 +622,10 @@ setup_zsh_equals_hook() {
   if ! py_at_least "$PY_MIN"; then
     warn "python3 is older than $PY_MIN — skipping the zsh EQUALS hook (it would fail silently on every call)"; return
   fi
-  if [ -f "$s" ] && jq -e --arg sig "zsh-equals-hook.py" \
-      '[.hooks.PreToolUse[]?.hooks[]?.command // ""] | any(contains($sig))' "$s" >/dev/null 2>&1; then
-    log "sota zsh EQUALS hook already present — up to date"; return
-  fi
+  case "$(hook_state PreToolUse "zsh-equals-hook.py" "$cmd" "$REPO/scripts/zsh-equals-hook.py")" in
+    current) ok "sota zsh EQUALS hook — set up and current"; return ;;
+    stale)   refresh_hook PreToolUse "zsh-equals-hook.py" "$cmd" "sota zsh EQUALS hook"; return ;;
+  esac
   ask_yn "Add a hook that refuses a zsh command with an unquoted =word (echo ===) before it runs (~85 ms per command, zsh only)?" y || return
   tmp="$(mktemp)"; track "$tmp"
   if [ -e "$s" ]; then
@@ -580,10 +664,10 @@ setup_action_rules_hook() {
   if ! py_at_least "$PY_MIN"; then
     warn "python3 is older than $PY_MIN — skipping the action-rules hook (it would fail silently on every call)"; return
   fi
-  if [ -f "$s" ] && jq -e --arg sig "action-rules-hook.py" \
-      '[.hooks.PreToolUse[]?.hooks[]?.command // ""] | any(contains($sig))' "$s" >/dev/null 2>&1; then
-    log "sota action-rules hook already present — up to date"; return
-  fi
+  case "$(hook_state PreToolUse "action-rules-hook.py" "$cmd" "$REPO/scripts/action-rules-hook.py")" in
+    current) ok "sota action-rules hook — set up and current"; return ;;
+    stale)   refresh_hook PreToolUse "action-rules-hook.py" "$cmd" "sota action-rules hook"; return ;;
+  esac
   ask_yn "Add a hook that stops the first signing command of each session (git commit -S, gpg --sign) until the agent has checked the PIN counter and told you every prompt; issued again, it runs. It also names the rules files for CI, image-push and scan commands (~60 ms per command)?" y || return
   tmp="$(mktemp)"; track "$tmp"
   if [ -e "$s" ]; then
@@ -633,10 +717,10 @@ setup_memory_guard_hook() {
   if ! py_at_least "$PY_MIN"; then
     warn "python3 is older than $PY_MIN — skipping the memory guard (it would fail silently on every call)"; return
   fi
-  if [ -f "$s" ] && jq -e --arg sig "memory-guard-hook.py" \
-      '[.hooks.PreToolUse[]?.hooks[]?.command // ""] | any(contains($sig))' "$s" >/dev/null 2>&1; then
-    log "sota memory guard already present — up to date"; return
-  fi
+  case "$(hook_state PreToolUse "memory-guard-hook.py" "$cmd" "$REPO/scripts/memory-guard-hook.py")" in
+    current) ok "sota memory guard — set up and current"; return ;;
+    stale)   refresh_hook PreToolUse "memory-guard-hook.py" "$cmd" "sota memory guard"; return ;;
+  esac
   ask_yn "Add a hook that asks you before any rm, mv, rmdir, unlink or ln touches an agent memory folder (it never blocks; ~60 ms per command)?" y || return
   tmp="$(mktemp)"; track "$tmp"
   if [ -e "$s" ]; then
@@ -799,7 +883,7 @@ setup_hook() {
     # A hook we manage (identified by a stable signature) already present?
     if jq -e --arg sig "$HOOK_SIG" '[.hooks.UserPromptSubmit[]?.hooks[]?.command // ""] | any(contains($sig))' "$s" >/dev/null 2>&1; then
       if jq -e --arg c "$HOOK_CMD" '[.hooks.UserPromptSubmit[]?.hooks[]?.command // ""] | any(. == $c)' "$s" >/dev/null 2>&1; then
-        log "sota UserPromptSubmit hook already current — up to date"; return
+        ok "sota UserPromptSubmit hook — set up and current"; return
       fi
       ask_yn "The sota UserPromptSubmit reminder hook is out of date — refresh its wording?" y \
         || { log "left existing hook unchanged"; return; }
@@ -1033,6 +1117,16 @@ maybe_setup_routing() {
     *) if [ "$INTERACTIVE" -eq 1 ] || [ "$ASSUME_YES" -eq 1 ]; then
          # Header first: the question and everything it prints belong under it.
          section '🧭' 'Always-on routing'
+         # Ask only when something needs doing. routing_status verifies every piece with the
+         # same checks the pieces use (exact command, file present), not mere presence.
+         local status line n=0
+         if status="$(routing_status)"; then
+           while IFS= read -r line; do [ -n "$line" ] && { ok "$line"; n=$((n + 1)); }; done <<EOF_RS
+$status
+EOF_RS
+           ok "always-on routing: all $n pieces verified — nothing to change"
+           return 0
+         fi
          ask_yn "Set up always-on routing (global directive + prompt hook) so skills apply without trigger words?" y && go=1
        fi ;;
   esac
