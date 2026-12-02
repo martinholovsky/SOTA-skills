@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **The installer asks about always-on routing only when something needs doing, and verifies before it
+  says so.** On every update it asked "Set up always-on routing?" and then reported each piece up to date.
+  Now `routing_status` checks every piece first: the directive (in each detected agent's file) is identical
+  to this checkout's, and each of the six hooks runs exactly the command the installer writes, pointing at
+  a file that exists. When all of them hold, the question is skipped and each piece prints a ✓ line, then
+  "all N pieces verified — nothing to change". "Already present" used to mean only that some hook named
+  the script, so a moved checkout left hooks pointing at missing files reported as up to date. A hook like
+  that is now STALE and the installer offers to repoint it (`refresh_hook`). Tested under `/bin/bash` 3.2:
+  fresh, second run, stale path, deleted hook and a prompt hook in your own wording (left as is, counted as
+  settled).
+
 - **`update.sh` (`install.sh --update`) now runs the installer it just pulled.** `git pull` replaces a changed
   `install.sh` with a new file while bash keeps reading the one it opened, so the rest of the run was the
   pre-pull installer and every installer change took effect only on the second update: on a fresh Mac
