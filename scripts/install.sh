@@ -496,8 +496,8 @@ setup_code_rules_hook() {
   if ! command -v python3 >/dev/null 2>&1; then
     warn "python3 not found — skipping the code-rules hook"; return
   fi
-  if ! py_at_least "$PY_HOOK_MIN"; then
-    warn "python3 is older than $PY_HOOK_MIN — skipping the code-rules hook (it would fail silently on every call)"; return
+  if ! py_at_least "$PY_MIN"; then
+    warn "python3 is older than $PY_MIN — skipping the code-rules hook (it would fail silently on every call)"; return
   fi
   if [ -f "$s" ] && jq -e --arg sig "code-rules-hook.py" \
       '[.hooks.PostToolUse[]?.hooks[]?.command // ""] | any(contains($sig))' "$s" >/dev/null 2>&1; then
@@ -535,8 +535,8 @@ setup_zsh_equals_hook() {
   if ! command -v python3 >/dev/null 2>&1; then
     warn "python3 not found — skipping the zsh EQUALS hook"; return
   fi
-  if ! py_at_least "$PY_HOOK_MIN"; then
-    warn "python3 is older than $PY_HOOK_MIN — skipping the zsh EQUALS hook (it would fail silently on every call)"; return
+  if ! py_at_least "$PY_MIN"; then
+    warn "python3 is older than $PY_MIN — skipping the zsh EQUALS hook (it would fail silently on every call)"; return
   fi
   if [ -f "$s" ] && jq -e --arg sig "zsh-equals-hook.py" \
       '[.hooks.PreToolUse[]?.hooks[]?.command // ""] | any(contains($sig))' "$s" >/dev/null 2>&1; then
@@ -577,8 +577,8 @@ setup_action_rules_hook() {
   if ! command -v python3 >/dev/null 2>&1; then
     warn "python3 not found — skipping the action-rules hook"; return
   fi
-  if ! py_at_least "$PY_HOOK_MIN"; then
-    warn "python3 is older than $PY_HOOK_MIN — skipping the action-rules hook (it would fail silently on every call)"; return
+  if ! py_at_least "$PY_MIN"; then
+    warn "python3 is older than $PY_MIN — skipping the action-rules hook (it would fail silently on every call)"; return
   fi
   if [ -f "$s" ] && jq -e --arg sig "action-rules-hook.py" \
       '[.hooks.PreToolUse[]?.hooks[]?.command // ""] | any(contains($sig))' "$s" >/dev/null 2>&1; then
@@ -630,8 +630,8 @@ setup_memory_guard_hook() {
   if ! command -v python3 >/dev/null 2>&1; then
     warn "python3 not found — skipping the memory guard"; return
   fi
-  if ! py_at_least "$PY_HOOK_MIN"; then
-    warn "python3 is older than $PY_HOOK_MIN — skipping the memory guard (it would fail silently on every call)"; return
+  if ! py_at_least "$PY_MIN"; then
+    warn "python3 is older than $PY_MIN — skipping the memory guard (it would fail silently on every call)"; return
   fi
   if [ -f "$s" ] && jq -e --arg sig "memory-guard-hook.py" \
       '[.hooks.PreToolUse[]?.hooks[]?.command // ""] | any(contains($sig))' "$s" >/dev/null 2>&1; then
@@ -1109,9 +1109,12 @@ fi
 # missing python3 meant three hooks never installed, and an old one is worse.
 # Python floor, measured 2026-11-21 in podman (python:3.8/3.9/3.10-slim): the hooks need
 # 3.9 (`str.removeprefix`; on 3.8 the action-rules self-test errors and code-rules fails 8 of
-# 160, and a hook catches every exception and exits 0, so it would install and do nothing);
-# the session-load audit `/sota-report` runs needs 3.10 (`dataclass(slots=True)`).
-readonly PY_MIN=3.10 PY_HOOK_MIN=3.9
+# 160, and a hook catches every exception and exits 0, so it would install and do nothing).
+# The session-load audit `/sota-report` runs needed 3.10 for `dataclass(slots=True)` alone, so
+# a stock Mac (`/usr/bin/python3` is 3.9.6 on macOS 26 and 27) could not run it; it dropped
+# `slots` on 2026-12-02 and now runs on 3.9 too. One floor; CI's macOS leg runs the audit's
+# self-tests under /usr/bin/python3 so it stays there.
+readonly PY_MIN=3.9
 
 py_at_least() {  # $1 = "3.N" -> 0 when python3 is at least that
   python3 -c "import sys; sys.exit(0 if sys.version_info[:2] >= tuple(map(int, '$1'.split('.'))) else 1)" 2>/dev/null
@@ -1153,12 +1156,9 @@ check_tools() {
   if command -v python3 >/dev/null 2>&1; then
     local pyv
     pyv="$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null || true)"
-    if ! py_at_least "$PY_HOOK_MIN"; then
-      warn "python3 is ${pyv:-unknown}, below $PY_HOOK_MIN — the hooks would fail on every call and, exiting 0" \
-        "on any error, say nothing, so they will not be installed. Install a newer one: $(pkg_hint python python3)"
-      TOOLS_MISSING="${TOOLS_MISSING:+$TOOLS_MISSING, }python3>=$PY_MIN"
-    elif ! py_at_least "$PY_MIN"; then
-      warn "python3 is ${pyv:-unknown}: the hooks work, the session-load audit (/sota-report) needs $PY_MIN." \
+    if ! py_at_least "$PY_MIN"; then
+      warn "python3 is ${pyv:-unknown}, below $PY_MIN — the hooks would fail on every call and, exiting 0" \
+        "on any error, say nothing, so they will not be installed, and /sota-report's audit cannot run." \
         "Install a newer one: $(pkg_hint python python3)"
       TOOLS_MISSING="${TOOLS_MISSING:+$TOOLS_MISSING, }python3>=$PY_MIN"
     fi

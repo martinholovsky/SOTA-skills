@@ -55,7 +55,7 @@ The plugin data dir is `$CLAUDE_PLUGIN_DATA`, which Claude Code sets. Set the va
 - `scripts/statusline.sh`, `scripts/init-gates.sh`, `scripts/gen-agents-md.sh`: optional
   extras the first-run notice offers (a status line showing which skills ran, pre-commit gates
   for a repository, an `AGENTS.md` for other agents). Nothing runs them unless you do.
-- `scripts/session-load-audit.py` (needs `python3` 3.10+), with the two modules it imports
+- `scripts/session-load-audit.py` (needs `python3` 3.9+, which macOS's `/usr/bin/python3` meets), with the two modules it imports
   (`check-checklist-probes.py`, `check-probe-fixtures.py`): `/sota-report` (and `/sota-audit`, to back its coverage table) runs it to list
   what the session loaded from the library, read from your local transcript, and with `--diff`
   to run the checklist probes over what the session changed. It writes nothing but a temporary
