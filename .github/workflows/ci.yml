@@ -396,6 +396,32 @@ jobs:
         # the same reason as the step above: BSD and GNU grep disagree (measured 2026-10-26: BSD
         # grep with --include exits 1, silent, on a missing directory, where GNU and ugrep exit 2).
         run: python3 scripts/check-probe-fixtures.py --self-test && python3 scripts/check-probe-fixtures.py
+      - name: install.sh runs clean under macOS's /bin/bash 3.2
+        # A stock Mac runs `#!/usr/bin/env bash` as /bin/bash 3.2 (zsh is only the LOGIN shell),
+        # while CI and every maintainer machine had a newer bash -- so nothing ran the installer
+        # as its users do. 2026-12-02, fresh Mac: `$(case ... in pat) ... esac)` made 3.2 print a
+        # syntax error and raw code mid-install. `bash -n` passes that code (3.2 parses a command
+        # substitution only when it runs), so the gate has to RUN the script: in a throwaway HOME,
+        # PATH with /bin first so nested `env bash` scripts get 3.2 too. Fails if /bin/bash stops
+        # being 3.x, since the step would then no longer test what a stock Mac runs.
+        # Watched fail first: against a399d2f8's install.sh it prints the line-690 error and exits 1.
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          v="$(/bin/bash -c 'echo "${BASH_VERSINFO[0]}.${BASH_VERSINFO[1]}"')"
+          echo "/bin/bash is $v"
+          case "$v" in 3.*) ;; *) echo "::error::/bin/bash is $v, not 3.x -- this step no longer tests the bash a stock Mac runs; revisit it"; exit 1 ;; esac
+          home="$(mktemp -d)"
+          rc=0
+          env -i HOME="$home" PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH" TERM=dumb \
+            /bin/bash scripts/install.sh --yes --no-color >"$home/out" 2>"$home/err" || rc=$?
+          cat "$home/out"; echo "--- stderr:"; cat "$home/err"
+          [ "$rc" -eq 0 ] || { echo "::error::install.sh exited $rc under /bin/bash $v"; exit 1; }
+          if grep -nE 'syntax error|command substitution:|unbound variable|command not found|bad substitution' "$home/out" "$home/err"; then
+            echo "::error::install.sh printed a shell error under /bin/bash $v (above)"; exit 1
+          fi
+          grep -q 'PASS' "$home/out" || { echo "::error::no reachability PASS row -- the install did not complete"; exit 1; }
+          echo "install.sh ran clean under /bin/bash $v"
 
   shellcheck:
     name: Shell lint (shellcheck)
