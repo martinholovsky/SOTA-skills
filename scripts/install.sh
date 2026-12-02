@@ -1051,6 +1051,7 @@ maybe_setup_routing() {
   return 0
 }
 
+ORIG_ARGS=("$@")   # kept for the post-pull restart under --update (see the Update section)
 while [ $# -gt 0 ]; do
   case "$1" in
     --update)     DO_UPDATE=1 ;;
@@ -1188,15 +1189,31 @@ if [ "$DO_UPDATE" -eq 1 ]; then
   section '📥' 'Update'
   if git -C "$REPO" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     was="$(read_version "$REPO")"
+    head_was="$(git -C "$REPO" rev-parse HEAD)"
     chg "updating $(basename "$REPO") (git pull --ff-only)…"
     git -C "$REPO" pull --ff-only || die "pull failed — resolve manually, then re-run"
     now="$(read_version "$REPO")"
+    head_now="$(git -C "$REPO" rev-parse HEAD)"
     # Report the delta explicitly: symlinked skills change under you on a pull,
     # so "nothing to do" and "you just moved three releases" looked identical.
     if [ "$was" != "$now" ]; then
       ok "version:  $was → $now — see CHANGELOG.md for what changed"
     else
       log "version:  $now (unchanged)"
+    fi
+    # THE RUNNING SCRIPT IS THE PRE-PULL COPY. git replaces a changed file with a new one, and
+    # bash keeps reading the old file it opened, so without this every installer change (a new
+    # hook, a new floor, a new hint) took effect only on the SECOND update (fresh Mac,
+    # 2026-12-02: the pulled install.sh's Python floor and closing hint did not appear;
+    # reproduced in a two-commit repo under /bin/bash 3.2). So restart with the pulled file,
+    # without --update; the tools check runs again on purpose, since a pull can move a floor.
+    # SOTA_INSTALL_RESTARTED stops a second restart.
+    if [ "$head_was" != "$head_now" ] && [ -z "${SOTA_INSTALL_RESTARTED:-}" ] \
+       && ! git -C "$REPO" diff --quiet "$head_was" "$head_now" -- scripts/install.sh; then
+      chg "install.sh itself changed in this pull — restarting with the new version"
+      rest=()
+      for a in ${ORIG_ARGS[@]+"${ORIG_ARGS[@]}"}; do [ "$a" = --update ] || rest+=("$a"); done
+      SOTA_INSTALL_RESTARTED=1 exec "$REPO/scripts/install.sh" ${rest[@]+"${rest[@]}"}
     fi
   else
     warn "$REPO is not a git checkout — skipping --update"
