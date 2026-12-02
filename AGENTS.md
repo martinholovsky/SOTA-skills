@@ -21,7 +21,7 @@ enforcement is on). Every change goes through a pull request:
    `pre-commit run --all-files`). `pre-commit install` sets up **both** stages —
    pre-push re-runs the invariants, the first moment the **diff-based** ones
    (11, 14) have a commit to read, and checks the pushed branch name and commit messages
-   against the internal-name denylist (`scripts/check-published-names.sh`), and mirrors CI's skill-map, shellcheck and concept-matrix steps
+   against the internal-name denylist (`scripts/check-published-names.sh`), and mirrors CI's skill-map, shellcheck, concept-matrix and stock-Mac (bash 3.2, python 3.9; macOS only) steps
    (`scripts/pre-push-ci-mirror.sh`; a local shellcheck can be older than CI's). **It runs none of CI's other steps** (probes, claims, the harness)
 3. push the branch and open a PR
 4. **every** required check must pass, then **rebase-merge** (`gh pr merge <N> --rebase`;

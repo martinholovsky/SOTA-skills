@@ -94,10 +94,10 @@ repos:
         always_run: true
         stages: [pre-push]
       # CI's skill-map, shellcheck and concept-matrix steps, mirrored: they went red after a local
-      # green on #608 (2026-10-25), #613 (2026-10-25) and #644 (2026-10-28). Skip one push on purpose
-      # with SKIP=ci-mirror.
+      # green on #608 (2026-10-25), #613 (2026-10-25) and #644 (2026-10-28). Since 2026-12-02 also the
+      # stock-Mac bash 3.2 / python 3.9 step (macOS only). Skip one push on purpose with SKIP=ci-mirror.
       - id: ci-mirror
-        name: CI mirror (skill map current, shellcheck -S style, concept matrix)
+        name: CI mirror (skill map current, shellcheck -S style, concept matrix, stock-Mac bash/python)
         entry: scripts/pre-push-ci-mirror.sh
         language: script
         pass_filenames: false
