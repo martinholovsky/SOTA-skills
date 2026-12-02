@@ -339,8 +339,10 @@ A one-liner learned or tested in zsh, which is macOS's interactive shell and a c
 shell, can change meaning in bash, which is the login and agent shell on most Linux hosts, and
 in `sh`, which is dash on Debian and Ubuntu and BusyBox ash on Alpine.
 [`rules/06`](06-ad-hoc-commands.md) §1 covers the other direction. Every row here except the
-last fails **silently**, at exit 0 with a plausible result. Measured 2026-10-21 on bash 5.3.15
-(macOS), 5.2.37 (Debian), 3.2.57 (macOS `/bin/bash`), zsh 5.9, dash 0.5.12 and BusyBox ash:
+last two fails **silently**, at exit 0 with a plausible result. Measured 2026-10-21 on bash 5.3.15
+(macOS), 5.2.37 (Debian), 3.2.57 (macOS `/bin/bash`), zsh 5.9, dash 0.5.12 and BusyBox ash; the
+`case` row 2026-12-02 on bash 3.2.57 (macOS `/bin/bash` and `/bin/sh`), 4.4.23, 5.2.37, 5.3.20,
+zsh 5.9, Debian's dash and BusyBox 1.36:
 
 | construct | zsh | bash | dash / BusyBox | write instead |
 |---|---|---|---|---|
@@ -350,10 +352,13 @@ last fails **silently**, at exit 0 with a plausible result. Measured 2026-10-21 
 | `echo 'a\tb'` | prints a tab | prints `\t` | dash: a tab; BusyBox: `\t` | `printf '%s\n' "$data"` for data, `printf 'a\tb\n'` for escapes (§4) |
 | `j=0; (( j++ ))` under `set -e` | **ends the script, rc 1, no message** | bash 5.2 and 5.3: **the same**; bash 3.2: carries on | `j++: not found` (127) | `(( ++j ))` or `j=$((j + 1))`. Test on the bash you deploy to: macOS `/bin/bash` hides this |
 | `m=08; echo "$((m + 1))"`: any zero-padded month, day, hour or minute | 9 | **`08: value too great for base`**, so a `date +%m` script fails in August and September only | dash: an error | `$(( ${m#0} + 1 ))` everywhere; `$(( 10#$m + 1 ))` in bash, zsh and BusyBox, but dash rejects it |
+| `"$(case "$v" in a) echo A ;; esac)"`: a `case` inside a command substitution | works | bash 4.4, 5.2, 5.3: works. **bash 3.2**, macOS's `/bin/bash` and `/bin/sh`: the first pattern's `)` closes the substitution, so stderr gets a `syntax error` and the value is the leftover code. As a command's argument the script **carries on at rc 0**; in an assignment under `set -e` it ends. **`bash -n` passes it**: 3.2 parses a substitution only when it runs it | works | set a variable with a plain `case` statement first, or open every pattern with `(`, `in (a) … ;; esac`, which all seven shells above accept. This library's `install.sh` shipped the bare form and printed raw code on every stock Mac |
 
 **The tell is a result that differs between shells, so a one-liner that passed in one shell is
 not tested for another.** Run it in the shell that will run it: `bash -c '…'` on a zsh machine
-reproduces a Linux agent, and `docker run --rm debian sh -c '…'` reproduces dash.
+reproduces a Linux agent, and `docker run --rm debian sh -c '…'` reproduces dash. A script whose
+users run `#!/usr/bin/env bash` on a stock Mac gets bash 3.2 whatever their login shell is, and a
+`bash -n` in a newer bash says nothing about it: **run** the script under `/bin/bash`.
 
 ## Audit checklist
 
@@ -409,3 +414,4 @@ reproduces a Linux agent, and `docker run --rm debian sh -c '…'` reproduces da
 - [ ] A pasteable command with an unquoted glob as a flag value (`--include=*.sh`, `-name *.py`), or an absence never positive-controlled (§5) — zsh `NOMATCH` aborts it and it reads as no-match.
 - [ ] **A bare `**` in a bash script or a pasteable command** (§5a): `grep -nE "(^|[[:space:]=])[^[:space:]'\"]*[*][*](/|\$|[[:space:]])" <file>` — bash matches one level unless `shopt -s globstar` (bash ≥ 4.0) is set; use `find`, `git ls-files` or `grep -r --include`.
 - [ ] **Zero-padded numbers in arithmetic** (§5a): `grep --null -lE 'date \+%[mdHMSj]' <file> | xargs -0 -r grep -LE '10#|#0[}]'` names a script that reads a zero-padded field and never strips (`${v#0}`) or bases (`10#$v`) one — file-level, so where it does, still check each value reaching `$(( ))`; it fails only on `08` and `09`.
+- [ ] **A `case` inside `$( )` in a script macOS's bash 3.2 may run** (§5a): `grep -nE '\$\(case[^)]*[[:space:]]in[[:space:]]+[^([:space:]]' <file>` names one whose first pattern has no leading `(` on the same line; a pattern on the next line is not caught, so also read every `$(case`. HIGH in an installer or anything a stock Mac runs: 3.2 prints a syntax error and the leftover code, and `bash -n` passes it.

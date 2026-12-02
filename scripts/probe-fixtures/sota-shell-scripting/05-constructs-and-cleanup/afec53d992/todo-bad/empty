@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+note="$(case "$wsrc" in
+  observed) echo seen ;;
+  *) echo unknown ;;
+esac)"
