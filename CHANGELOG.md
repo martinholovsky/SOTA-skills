@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **`/sota-report` runs on a stock Mac's Python.** `session-load-audit.py` needed 3.10 for
+  `dataclass(slots=True)` alone, so on macOS's `/usr/bin/python3` (3.9.6 on macOS 26 and 27) it crashed
+  at import, and the installer warned every Mac user to install a newer Python. It drops `slots` and runs
+  on 3.9: its self-test and those of the two modules it loads pass, and a real `--diff` run completes. The
+  installer's two floors become one, `PY_MIN=3.9`, and README and `plugin/README.md` say so. CI's macOS
+  leg runs the three self-tests under `/usr/bin/python3` and fails if that Python is 3.10 or newer
+  (watched fail against the previous script).
+
 - **`sota-shell-scripting` rules/05 §5a: a `case` inside `$( )` breaks on macOS's bash 3.2.** A new table
   row, measured 2026-12-02 on seven shells: only bash 3.2 (`/bin/bash` and `/bin/sh` on a stock Mac) closes
   the substitution at the first pattern's `)`, prints a syntax error and keeps the leftover code as the value,

@@ -916,9 +916,9 @@ registered with no matcher, again on resume, `/clear` and compaction (Claude Cod
 lists those as SessionStart sources). It does not re-check between compactions in a long session.
 
 **What does it need?** Every run starts with a required-tools list: `git`, `jq` (every hook
-installer and the status line) and `python3` 3.10 or newer (the hooks need 3.9: below it a
-hook would fail on every call and, since a hook exits 0 on any error, say nothing, so the
-installer skips it; the session-load audit needs 3.10). Each line names what the tool
+installer and the status line) and `python3` 3.9 or newer, which macOS's own
+`/usr/bin/python3` meets (below 3.9 a hook would fail on every call and, since a hook exits 0 on
+any error, say nothing, so the installer skips it; the session-load audit needs the same 3.9). Each line names what the tool
 enables and the install command for your package manager; `scripts/install.sh --check-tools`
 prints only that list and exits 1 when something required is missing or too old.
 

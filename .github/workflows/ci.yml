@@ -422,6 +422,25 @@ jobs:
           fi
           grep -q 'PASS' "$home/out" || { echo "::error::no reachability PASS row -- the install did not complete"; exit 1; }
           echo "install.sh ran clean under /bin/bash $v"
+      - name: /sota-report's session-load audit runs under macOS's /usr/bin/python3
+        # A stock Mac's python3 is Apple's 3.9.6 (macOS 26 and 27). The audit needed 3.10 for
+        # `dataclass(slots=True)` alone, so /sota-report could not run on one until 2026-12-02.
+        # This runs the audit's self-test and those of the two modules it loads under that python,
+        # and fails if it is 3.10 or newer: the step would then no longer test the 3.9 floor.
+        # Watched fail first: against 312c16fa's session-load-audit.py it raises
+        # "dataclass() got an unexpected keyword argument 'slots'".
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          py=/usr/bin/python3
+          v="$("$py" -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
+          echo "$py is $v"
+          "$py" -c 'import sys; sys.exit(0 if sys.version_info[:2] < (3, 10) else 1)' \
+            || { echo "::error::$py is $v, not below 3.10 -- this step no longer tests the 3.9 floor; revisit it"; exit 1; }
+          for s in scripts/session-load-audit.py scripts/check-checklist-probes.py scripts/check-probe-fixtures.py; do
+            "$py" "$s" --self-test >/dev/null || { echo "::error::$s --self-test failed under $py $v"; exit 1; }
+            echo "ok: $s --self-test under $py $v"
+          done
 
   shellcheck:
     name: Shell lint (shellcheck)

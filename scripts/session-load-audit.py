@@ -49,6 +49,11 @@ paths, file contents or the transcript's directory. It is meant to be pasted int
 
 Exit: 0 report written, 2 usage error or unreadable transcript.
 """
+# FLOOR: python3 3.9, the /usr/bin/python3 a stock Mac ships (3.9.6 on macOS 26 and 27), and so
+# the two modules this loads. No dataclass(slots=/kw_only=), `match`, zip(strict=) or other 3.10+
+# feature: `slots=True` alone kept /sota-report from running on every stock Mac until 2026-12-02.
+# `X | None` annotations are fine only because of the __future__ import below. CI's macOS leg
+# runs the self-tests under /usr/bin/python3.
 from __future__ import annotations
 
 import argparse
@@ -100,7 +105,7 @@ EXT_SKILL = {
 }
 
 
-@dataclass(slots=True)
+@dataclass
 class Call:
     """One unique tool_use, validated at the boundary: only the fields this script reads."""
     id: str
@@ -115,7 +120,7 @@ class Call:
     is_error: bool | None = None
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class Access:
     call_id: str
     ts: str
@@ -126,7 +131,7 @@ class Access:
     whole: bool = False
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class HookEvent:
     """One act of a library hook, read from the transcript (attachments and tool results)."""
     ts: str
@@ -136,7 +141,7 @@ class HookEvent:
     text: str          # what the hook said (refusal reason or context); never printed in full
 
 
-@dataclass(slots=True)
+@dataclass
 class Session:
     calls: list[Call] = field(default_factory=list)
     hooks: list[HookEvent] = field(default_factory=list)
