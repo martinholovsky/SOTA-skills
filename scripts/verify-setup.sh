@@ -56,6 +56,10 @@ case "$RUN_SAMPLE" in
   ''|*[!0-9]*) echo "--runs must be a positive integer, got: $RUN_SAMPLE" >&2; exit 2 ;;
 esac
 
+# This script's own checkout, resolved BEFORE the cd below: sections B-E audit whatever repo
+# you run it from, and run from the library checkout itself they describe the library as a repo
+# you contribute to (fresh Mac 2026-12-02: checks 9/9a FAILed for a user who only installed).
+LIB_ROOT=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd -P)
 REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
 cd "$REPO_ROOT"
 
@@ -836,12 +840,18 @@ fi
 # --- B. Is this repo's own context in place? ------------------------------
 if [ "$REACH_ONLY" -eq 1 ]; then
   printf '\n%s\n' "PASS $n_pass · FAIL $n_fail · PARTIAL $n_partial"
-  echo "Library reach only. Full check (repo context, gates, CI): scripts/verify-setup.sh"
+  echo "Library reach only. Full check of a project (repo context, gates, CI): run from inside it:"
+  echo "  cd <your project> && \"$LIB_ROOT/scripts/verify-setup.sh\""
   rc=0; [ "$n_fail" -eq 0 ] || rc=1
   exit "$rc"
 fi
 
 section "B. Repo context"
+# A note, not a row: the counts and part B's FAIL-line matching stay as they are.
+if [ -n "$LIB_ROOT" ] && [ "$(pwd -P)" = "$LIB_ROOT" ]; then
+  echo "  note: this is the SOTA-skills checkout itself, so B-E describe it as a repo you contribute"
+  echo "        to (9/9a want its pre-commit hooks). To check your own project, run this from inside it."
+fi
 
 agent_file=""
 for f in AGENTS.md CLAUDE.md GEMINI.md; do

@@ -1454,8 +1454,12 @@ printf '  %sOr in one step:%s  %s"%s/scripts/update.sh"%s\n' \
   "$C_DIM" "$C_RESET" "$C_CYAN" "$REPO" "$C_RESET"
 # Nothing here runs the verifier, and a pull that adds a skill creates no link —
 # so "installed" and "complete" look identical until something compares the two.
-printf '  %sFull check (repo context, gates, CI):%s  %s"%s/scripts/verify-setup.sh"%s\n' \
-  "$C_DIM" "$C_RESET" "$C_CYAN" "$REPO" "$C_RESET"
+# verify-setup's sections B-E audit the repo it is run FROM; run here, they audit this checkout's
+# contributor gates, which a user who only installed has no reason to have (fresh Mac, 2026-12-02).
+printf '  %sFull check of a project (repo context, gates, CI) — run it from inside the project:%s\n' \
+  "$C_DIM" "$C_RESET"
+printf '    %scd <your project> && "%s/scripts/verify-setup.sh"%s\n' \
+  "$C_CYAN" "$REPO" "$C_RESET"
 
 # --- did it actually take? ---------------------------------------------------
 # Read-only, section A only, and NEVER fatal: this reports on the install, it does
