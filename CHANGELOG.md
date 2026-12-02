@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **`update.sh` (`install.sh --update`) now runs the installer it just pulled.** `git pull` replaces a changed
+  `install.sh` with a new file while bash keeps reading the one it opened, so the rest of the run was the
+  pre-pull installer and every installer change took effect only on the second update: on a fresh Mac
+  (2026-12-02) the update pulled a new Python floor and closing hint and printed neither. Reproduced under
+  `/bin/bash` 3.2 in a two-commit repo. When a pull changes `install.sh`, the update now restarts once with
+  the pulled file (same arguments, minus `--update`; `SOTA_INSTALL_RESTARTED` prevents a second restart), so
+  the tools check runs again against any new floor. Tested: restart on, pulled change shown; restart off,
+  not shown; no restart on a no-op pull or one that leaves `install.sh` alone. The first update INTO this
+  release still runs the old installer once, since that copy has no restart yet.
+
 - **A stock Mac's bash 3.2 and python 3.9 are checked before a push, not only in CI.** New
   `scripts/check-stock-macos.sh` runs `install.sh --yes` under `/bin/bash` in a throwaway HOME and loads the
   session-load audit and its two modules under `/usr/bin/python3` (`--full`: their self-tests). It fails if
