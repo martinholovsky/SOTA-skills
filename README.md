@@ -948,7 +948,11 @@ never touches symlinks it didn't create (`--copy` snapshots don't auto-update �
 re-run to refresh). With always-on routing enabled, a re-run also **refreshes
 the managed routing directive and reminder hook in place** when their wording
 changes upstream — prompting first, backing up, touching only the managed
-block; a hook you customized is left untouched. A `git pull` alone never
+block; a hook you customized is left untouched. Before it asks anything, a re-run
+verifies every piece (the directive matches this checkout's, each hook runs the exact
+command it would write and that script exists): when all of them hold it asks nothing and
+prints one ✓ line per piece (`+` without colour), and a hook still pointing at a moved checkout is offered a
+repoint. A `git pull` alone never
 rewrites the block: `scripts/verify-setup.sh` check 2e reports one that is older
 than your checkout, and `scripts/install.sh --print-routing-block` prints the
 current text without changing anything.

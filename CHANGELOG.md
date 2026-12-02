@@ -5,7 +5,9 @@ All notable changes to SOTA-skills are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.62.0] - 2026-12-03
+
+**Front door checked:** check-stock-macos · SOTA_MEMORY_GUARD_PATHS · zizmor
 
 - **The installer asks about always-on routing only when something needs doing, and verifies before it
   says so.** On every update it asked "Set up always-on routing?" and then reported each piece up to date.
@@ -12663,6 +12665,7 @@ Releases **1.10.0 and earlier** are archived: 1.10.0–1.5.0 in
 [docs/CHANGELOG-archive.md](docs/CHANGELOG-archive.md), 1.4.0 and earlier in
 [docs/CHANGELOG-archive-2.md](docs/CHANGELOG-archive-2.md).
 
+[1.62.0]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.62.0
 [1.61.1]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.61.1
 [1.61.0]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.61.0
 [1.60.0]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.60.0
