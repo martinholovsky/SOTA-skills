@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **A stock Mac's bash 3.2 and python 3.9 are checked before a push, not only in CI.** New
+  `scripts/check-stock-macos.sh` runs `install.sh --yes` under `/bin/bash` in a throwaway HOME and loads the
+  session-load audit and its two modules under `/usr/bin/python3` (`--full`: their self-tests). It fails if
+  either interpreter stops being the old one, and skips off macOS. CI's macOS leg runs it with `--full
+  --require-macos`, replacing the two inline steps, and the pre-push mirror runs it without `--full` (~5 s).
+  Watched fail against the previous `install.sh` and audit. This Mac, like every maintainer's, has a bash 5
+  first on `PATH`, so neither defect showed locally. `sota-shell-scripting` rules/05 §5a records that a fresh
+  macOS 27.2.1 still has only `/bin/bash` 3.2.57.
+
 - **`verify-setup.sh` says when it is auditing the library itself.** Its sections B–E check the repo it is
   run from, and the installer's closing hint gave no directory, so a user who only installed ran it in the
   library checkout and saw checks 9 and 9a FAIL on the library's own contributor hooks. The installer and

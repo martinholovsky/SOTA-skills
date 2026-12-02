@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Pre-push mirror of three CI steps that pass locally only if someone remembers them.
+# Pre-push mirror of four CI steps that pass locally only if someone remembers them.
 #
 # WHY. Twice a branch passed every local gate and went red in CI on these steps: #608
 # (2026-10-25, a stale docs/skill-map.*) and #644 (2026-10-28, the skill map again, and shellcheck
@@ -53,6 +53,16 @@ if python3 scripts/gen-concept-matrix.py --min-coverage 0.65 --assert-universal 
   echo "ok: concept matrix (coverage floor, universal floor, triage ledger, format)"
 else
   echo "FAIL: concept matrix. Run: python3 scripts/gen-concept-matrix.py --min-coverage 0.65 --assert-universal --assert-format"
+  fail=1
+fi
+
+# --- 4. stock-Mac interpreters (ci.yml, "install.sh and /sota-report's audit run under a stock
+# Mac's bash 3.2 and python 3.9"). Without --full: python is import-checked, not self-tested
+# (~5 s, not ~35 s); CI runs --full. Prints a skip and passes on anything but macOS.
+if scripts/check-stock-macos.sh; then
+  echo "ok: stock-Mac interpreters (bash 3.2 install, python 3.9 imports)"
+else
+  echo "FAIL: scripts/check-stock-macos.sh (above): something a stock Mac runs breaks under its bash 3.2 or python 3.9"
   fail=1
 fi
 

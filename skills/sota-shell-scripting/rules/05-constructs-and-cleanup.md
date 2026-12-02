@@ -342,7 +342,8 @@ in `sh`, which is dash on Debian and Ubuntu and BusyBox ash on Alpine.
 last two fails **silently**, at exit 0 with a plausible result. Measured 2026-10-21 on bash 5.3.15
 (macOS), 5.2.37 (Debian), 3.2.57 (macOS `/bin/bash`), zsh 5.9, dash 0.5.12 and BusyBox ash; the
 `case` row 2026-12-02 on bash 3.2.57 (macOS `/bin/bash` and `/bin/sh`), 4.4.23, 5.2.37, 5.3.20,
-zsh 5.9, Debian's dash and BusyBox 1.36:
+zsh 5.9, Debian's dash and BusyBox 1.36. macOS's `/bin/bash` was still 3.2.57 on macOS 26.7.3 and on
+a fresh macOS 27.2.1 (2026-12-02), where it is the only bash:
 
 | construct | zsh | bash | dash / BusyBox | write instead |
 |---|---|---|---|---|
