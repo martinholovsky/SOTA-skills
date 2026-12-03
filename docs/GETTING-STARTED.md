@@ -185,6 +185,7 @@ library improves. See [README → Found a gap?](../README.md#found-a-gap-tell-us
 
 | If you want to… | Read |
 |---|---|
+| See everything it does for you, on one page: what is enforced, what is guided, what an audit finds | [What it does](WHAT-IT-DOES.md) |
 | See every install option | [README → Installation](../README.md#installation) |
 | See more example requests | [README → Using it](../README.md#using-it) |
 | Understand how a request is routed to skills | [README → How it works](../README.md#how-it-works) |

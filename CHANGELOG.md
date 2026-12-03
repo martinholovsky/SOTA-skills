@@ -5,6 +5,17 @@ All notable changes to SOTA-skills are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- **`docs/WHAT-IT-DOES.md`: everything the library does for a developer, on one page.** Until now that
+  answer was spread across the README's standards list, its skills table, the docs index and the
+  getting-started guide, each organised differently. The new page is organised by what you are trying
+  to do (build, set up a project, review code, keep a long session on track) and separates what is
+  **enforced** (hooks and gates that refuse an action), what is **guided** (rules the assistant applies,
+  with the measured completeness lift) and what an **audit finds**, plus what the library does not do.
+  Every row names its trigger and the file that does the work; the counts were taken from the tree.
+  Linked from the README, the getting-started guide and the docs index.
+
 ## [1.62.0] - 2026-12-03
 
 **Front door checked:** check-stock-macos · SOTA_MEMORY_GUARD_PATHS · zizmor
