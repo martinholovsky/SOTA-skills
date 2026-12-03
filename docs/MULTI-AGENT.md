@@ -92,9 +92,16 @@ default (gemini-cli `docs/cli/gemini-md.md`, fetched 2026-10-06).
   - **Untested: whether the library's scripts work under Copilot.** Copilot's camelCase events send
     `toolName` and `toolArgs` (a JSON string) with tool names such as `bash`; its PascalCase aliases
     send Claude-style `tool_name` and `tool_input`. VS Code warns that sharing a hook location "does
-    not establish runtime compatibility". No Copilot registration ships until a session where hooks
-    may run shows what the scripts receive and whether a deny and an added context take effect
-    (deferred in [ADOPTION-LOG.md](ADOPTION-LOG.md), 2026-12-03 entry).
+    not establish runtime compatibility". The library's scripts read only Claude's fields and answer
+    in Claude's format or by exit code 2, so under the camelCase events they do nothing at all.
+    **Measure it on your machine:** `python3 scripts/copilot-hook-check.py` builds a throwaway folder
+    with probe hooks in both formats and one real library hook (the zsh-equals hook), runs one
+    non-interactive Copilot CLI session there (`--trust-folder` for that folder and run only;
+    managed policy still applies), and reports which hooks ran, the fields they received, and
+    whether an exit-2 refusal, a Claude-format deny, a Copilot-format deny and added context each
+    took effect. For VS Code: `--prepare DIR`, then `--analyze DIR`. No Copilot registration ships
+    until that has been run where hooks may run (deferred in [ADOPTION-LOG.md](ADOPTION-LOG.md),
+    2026-12-03 entry).
   - **Antigravity has lifecycle hooks too** (`hooks.json`; its bundled
     `agy-customizations/docs/hooks.md`, read 2026-10-12): `PreInvocation` can inject an
     `ephemeralMessage`, but before **every model call**, not once per prompt; `PreToolUse` can

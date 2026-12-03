@@ -265,6 +265,15 @@ jobs:
         # non-library hook counted each fail it.
         run: python3 scripts/session-load-audit.py --self-test
 
+      - name: Prove the Copilot hook check tells a working hook from an ignored one
+        # scripts/copilot-hook-check.py measures whether the library's hooks act under GitHub Copilot
+        # (field report 2026-12-03: Copilot never reads ~/.claude/settings.json). Its self-test runs it
+        # against fake Copilot CLIs that honour hooks, ignore Claude-format answers, or ignore hooks,
+        # and with no copilot at all; every report row is asserted per case. Mutation-checked
+        # 2026-12-03: a refusal always read as taken, the probe never denying, an always-0 exit and
+        # added context always read as delivered each fail it (4 of 4).
+        run: python3 scripts/copilot-hook-check.py --self-test
+
       - name: Prove the code-rules hook names the rules file for what written code does
         # A PostToolUse hook on Edit|Write|MultiEdit (scripts/code-rules-hook.py, ROADMAP 73 option
         # h), on by default since option m: the plugin and install.sh --routing register it. The self-test drives it over stdin and checks that every file the trigger

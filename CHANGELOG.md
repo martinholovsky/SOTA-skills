@@ -17,6 +17,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   by an organization. Registering the hooks for Copilot waits for a test in a session where hooks may
   run. Row **1b** now says its listing budget is Claude Code's: Copilot in VS Code was seen giving
   descriptions for 30 of 43 skills. `docs/MULTI-AGENT.md` and `docs/WHAT-IT-DOES.md` are updated to match.
+- **`scripts/copilot-hook-check.py`: measure whether the hooks work under Copilot, on your machine.**
+  It builds a throwaway folder with probe hooks in Claude's and Copilot's formats plus one real library
+  hook, runs one non-interactive Copilot CLI session there (`--trust-folder` for that folder and run
+  only; managed policy still applies), and reports which hooks ran, the fields they received, and
+  whether an exit-2 refusal, a Claude-format deny, a Copilot-format deny and added context each took
+  effect. `--prepare DIR` and `--analyze DIR` do the same for VS Code by hand. Its self-test runs it
+  against fake Copilots that honour hooks, ignore Claude's answers, or ignore hooks, and runs in CI.
+- **Agent transcripts as a credential store now name Copilot's** (`sota-secrets-management` rules/04
+  §7): `~/.copilot/session-state/<session-id>/events.jsonl` held a viewed credentials file's keys 8
+  times in the reporting session. Show an agent key names, not the file.
+- **Mutation probes: never as one batch of parallel tool calls** (`sota-testing` rules/06). A harness
+  that runs a batch concurrently raced the edit against the backup, so the backup held the mutant;
+  with no git, `cmp` the backup before mutating and the file after reverting.
 
 ## [1.62.1] - 2026-12-03
 

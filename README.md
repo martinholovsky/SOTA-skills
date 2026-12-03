@@ -1408,6 +1408,13 @@ instructions file (table and sources: [docs/MULTI-AGENT.md](docs/MULTI-AGENT.md)
 route a project's agent through the library, generate an `AGENTS.md` (the cross-tool open standard
 read by Codex, Cursor, Copilot, Antigravity CLI, Windsurf, Zed, and more):
 
+**The hooks do not follow.** Every hook the installer registers is Claude Code's: Copilot does not
+read `~/.claude/settings.json`, and VS Code runs no hook while `chat.useHooks` is off, so under
+another agent the rules guide and nothing is enforced. `verify-setup.sh` row 2h reports it, and
+`python3 scripts/copilot-hook-check.py` measures on your machine whether the hook scripts would act
+under Copilot: one non-interactive Copilot CLI session in a throwaway folder (`--prepare DIR` for
+VS Code). Detail: [docs/MULTI-AGENT.md](docs/MULTI-AGENT.md).
+
 **Or over MCP.** `scripts/sota-mcp-server.py` serves the same files read-only as MCP tools (`list_skills`, `get_skill`, `get_rules_file`), resources and prompts, for an agent that would rather call tools than read a skills folder. `./scripts/install.sh --mcp` registers it for Copilot, Codex, Gemini CLI, Antigravity and Cursor where they are installed; `verify-setup.sh` shows where it is missing. It does not route: the agent's model picks from the descriptions, as it does with skills ([docs/MULTI-AGENT.md](docs/MULTI-AGENT.md#the-optional-mcp-server)).
 
 ```sh

@@ -264,12 +264,19 @@ hours):
   sensor's source for that long; every restore was checked and none was left behind. If the
   gate is that slow, mutate in a disposable `git worktree`, so the mutated tree is never
   the one you are working in.
+  **Never issue the steps as one batch of parallel tool calls either.** An agent harness that
+  runs a batch concurrently races the edit against the backup and the test run. Field-reported
+  2026-12-03: backup, mutate and test sent in one batch, the edit landed before the copy, so the
+  backup held the mutant and the run's verdict was unusable; only a `diff` of backup against file
+  showed it. Issue backup, mutate, test and revert as separate calls, each after the previous
+  result is back.
 - **A wrapper reporting on that shell will call it a pass.** The failure surfaced as a
   bare `Exit code 1`, with the real cause only in the error text; piped, it reads as
   "mutation applied, suite run, mutation reverted" ([`sota-shell-scripting` rules/06](../../sota-shell-scripting/rules/06-ad-hoc-commands.md)
   §1 — `cmd; echo` makes the shell's status the `echo`'s). So **verify the revert
   against the source of truth**, never against the exit status: `git status --short
-  <file>` empty, or grep the marker to 0. Give every mutation a greppable marker
+  <file>` empty, or grep the marker to 0. With no git, compare the backup to the original
+  before mutating and the file to the backup after reverting (`cmp`), byte for byte. Give every mutation a greppable marker
   (`# MUTATION-<id>`) so that check is one command and cannot be fooled by a
   formatter reflow.
 - **As an assertion probe — mutate the EXPECTATION, not the code.** The cheapest

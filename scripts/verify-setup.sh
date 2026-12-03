@@ -878,7 +878,7 @@ else
       && vc_reg="${vc_reg:+$vc_reg, }$f"
   done
   case "$vc_uh" in *false*) vc_off=1 ;; *) vc_off=0 ;; esac
-  vc_check="In Copilot Chat type /hooks: a hook marked \"Won't run\" says why, including a setting locked by your organization."
+  vc_check="In Copilot Chat type /hooks: a hook marked \"Won't run\" says why, including a setting locked by your organization. To measure whether the hooks work under Copilot: python3 ${LIB_ROOT:-<library>}/scripts/copilot-hook-check.py (Copilot CLI; --prepare DIR for VS Code)."
   vc_gap="the library's hooks are not registered where Copilot reads them (install.sh writes ~/.claude/settings.json, which Copilot does not read), so in Copilot the rules guide and nothing is enforced; known gap, no installer fix yet."
   vc_how="Settings, chat.useHooks; it lets every repository you open run its own hooks, and if your organization manages it, ask its administrator."
   if [ "$vc_off" -eq 1 ] && [ -z "$vc_reg" ]; then
