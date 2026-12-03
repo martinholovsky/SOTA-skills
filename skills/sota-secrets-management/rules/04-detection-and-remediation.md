@@ -320,8 +320,12 @@ Triage every hit per SKILL.md severity table; redact values in the report (prefi
 
 Coding-agent harnesses persist the full model context to disk — Claude Code writes
 `~/.claude/projects/<project>/<session>.jsonl`, and every comparable tool has an
-equivalent. **Assume that file holds every secret the agent was ever shown**, including
-files the harness loaded on its own initiative rather than because the repo asked it to.
+equivalent. GitHub Copilot's is `~/.copilot/session-state/<session-id>/events.jsonl`: field-reported
+2026-12-03, a credentials file viewed at a session's start left its four keys there 8 times (scan
+with a 4-of-4 control; no other file under `~/.copilot` held them). **Assume that file holds every
+secret the agent was ever shown**, including files the harness loaded on its own initiative rather
+than because the repo asked it to. Before showing an agent a credentials file, give it the key
+names instead (`cut -d= -f1 .env`), since a transcript cannot be un-written.
 
 Field-reported 2026-09-07 and verified clause by clause: a harness loaded a repo's `.env`
 into context under a header reading *"project instructions, checked into the codebase"*.
