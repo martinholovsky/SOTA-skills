@@ -283,8 +283,14 @@ if [ -z "$lister" ] || [ ! -x "$lister" ]; then
 elif [ "$listing_need" -eq 0 ]; then
   row "INFO" "1b. listing budget" "no SKILL.md descriptions found to measure — nothing to report"
 elif [ "$listing_est" -le "$listing_budget" ]; then
+  # The budget is Claude Code's. Copilot sets its own and documents none: in VS Code it gave
+  # descriptions for 30 of 43 skills (to sota-privacy-compliance, ~26,900 chars of ours) and names
+  # only for the rest, the same cut in two sessions (field report 2026-12-03). So say so where
+  # Copilot is installed, rather than let a PASS here stand for every agent.
+  lb_other=""
+  [ -d "${COPILOT_HOME:-$HOME/.copilot}" ] && lb_other=" This is Claude Code's budget only: Copilot in VS Code was measured listing 30 of 43 with descriptions (2026-12-03); ask a fresh Copilot session to list its skills to see yours."
   row "PASS" "1b. listing budget" \
-    "~${listing_est} chars incl. a 25% built-in allowance (on disk ${listing_need}: ${listing_breakdown}), within the ${listing_budget}-char budget (fraction ${eff_frac}; ${wnote})"
+    "~${listing_est} chars incl. a 25% built-in allowance (on disk ${listing_need}: ${listing_breakdown}), within Claude Code's ${listing_budget}-char budget (fraction ${eff_frac}; ${wnote}).${lb_other}"
 else
   # WHICH skills go dark, not just that some do. Measured 2026-10-08 in a fresh session (no usage
   # history): the cut was ALPHABETICAL -- 16 of 42, from sota-observability on, were name-only,
@@ -821,6 +827,72 @@ elif [ -n "$mb_badpath" ]; then
   row "PARTIAL" "2e. managed block current" "the router path it names does not exist: $mb_badpath — re-run scripts/install.sh --routing from your current checkout"
 else
   row "PASS" "2e. managed block current" "matches this checkout's block in: $mb_ok"
+fi
+
+# --- 2h. do the library's hooks reach Copilot in VS Code? --------------------
+# Rows 2c, 2d, 2f and 2g read ~/.claude/settings.json, which is where install.sh registers the
+# hooks, and Copilot does not read it. GitHub's hooks reference lists ~/.copilot/hooks/*.json,
+# the `hooks` key of ~/.copilot/settings.json, and a REPOSITORY's .github/hooks/*.json and
+# .claude/settings*.json, and no user-level ~/.claude/settings.json; VS Code's /hooks view on a
+# machine with the library installed showed 0 user hooks (field report 2026-12-03). On top of
+# that, VS Code runs no hook at all while `chat.useHooks` is off, and an organization can lock it
+# off. So under Copilot the rules guide and nothing is enforced: a known gap (docs/ROADMAP.md),
+# reported as PARTIAL so it stays visible. Read-only: it reads the user settings files and never
+# offers to change them, because turning hooks on lets every repository you open run its own.
+# Not visible here: a lock set by an organization (so the row points at /hooks), and a Copilot
+# Chat that ships inside VS Code rather than as an extension (detection assumes the extension
+# directory; unverified for builds that bundle it).
+vc_ext=""; vc_settings=""
+for d in "$HOME/.vscode/extensions" "$HOME/.vscode-insiders/extensions"; do
+  for e in "$d"/github.copilot-chat-*; do
+    [ -d "$e" ] && { vc_ext="$d"; break 2; }
+  done
+done
+for f in "$HOME/Library/Application Support/Code/User/settings.json" \
+         "$HOME/Library/Application Support/Code - Insiders/User/settings.json" \
+         "${XDG_CONFIG_HOME:-$HOME/.config}/Code/User/settings.json" \
+         "${XDG_CONFIG_HOME:-$HOME/.config}/Code - Insiders/User/settings.json" \
+         "${APPDATA:-/nonexistent}/Code/User/settings.json"; do
+  [ -f "$f" ] && vc_settings="${vc_settings:+$vc_settings|}$f"
+done
+if [ -z "$vc_ext" ]; then
+  row "N/A" "2h. hooks under VS Code Copilot" "no Copilot Chat extension found (~/.vscode/extensions/github.copilot-chat-*)"
+else
+  # chat.useHooks: the last uncommented value in each settings file (JSONC: a // line is a comment)
+  vc_uh=""
+  vc_old_ifs=$IFS; IFS='|'
+  for f in $vc_settings; do
+    v=$(grep -v '^[[:space:]]*//' "$f" 2>/dev/null \
+        | grep -oE '"chat\.useHooks"[[:space:]]*:[[:space:]]*(true|false)' | tail -n 1 \
+        | sed 's/.*:[[:space:]]*//' || true)
+    vc_uh="${vc_uh:+$vc_uh; }${v:-not set} in $(basename "$(dirname "$(dirname "$f")")")"
+  done
+  IFS=$vc_old_ifs
+  [ -n "$vc_uh" ] || vc_uh="no VS Code user settings file found"
+  # library hooks registered where Copilot reads user-level hooks
+  vc_reg=""
+  vc_home="${COPILOT_HOME:-$HOME/.copilot}"
+  for f in "$vc_home"/hooks/*.json "$vc_home/settings.json"; do
+    [ -f "$f" ] || continue
+    grep -qE '(code-rules|action-rules|memory-guard|zsh-equals)-hook\.py|plugin-routing-hook\.sh' "$f" 2>/dev/null \
+      && vc_reg="${vc_reg:+$vc_reg, }$f"
+  done
+  case "$vc_uh" in *false*) vc_off=1 ;; *) vc_off=0 ;; esac
+  vc_check="In Copilot Chat type /hooks: a hook marked \"Won't run\" says why, including a setting locked by your organization."
+  vc_gap="the library's hooks are not registered where Copilot reads them (install.sh writes ~/.claude/settings.json, which Copilot does not read), so in Copilot the rules guide and nothing is enforced; known gap, no installer fix yet."
+  vc_how="Settings, chat.useHooks; it lets every repository you open run its own hooks, and if your organization manages it, ask its administrator."
+  if [ "$vc_off" -eq 1 ] && [ -z "$vc_reg" ]; then
+    row "PARTIAL" "2h. hooks under VS Code Copilot" \
+      "chat.useHooks is off in your VS Code settings ($vc_uh), so Copilot runs no hook, and $vc_gap Turning the setting on alone would not change that. $vc_check See docs/MULTI-AGENT.md."
+  elif [ "$vc_off" -eq 1 ]; then
+    row "PARTIAL" "2h. hooks under VS Code Copilot" \
+      "chat.useHooks is off in your VS Code settings ($vc_uh), so the library hooks registered for Copilot in $vc_reg do not run. To turn it on: $vc_how $vc_check"
+  elif [ -z "$vc_reg" ]; then
+    row "PARTIAL" "2h. hooks under VS Code Copilot" "${vc_gap} chat.useHooks: $vc_uh. $vc_check See docs/MULTI-AGENT.md."
+  else
+    row "UNVERIFIED" "2h. hooks under VS Code Copilot" \
+      "library hooks registered for Copilot in $vc_reg (chat.useHooks: $vc_uh), but whether the scripts read Copilot's payload correctly is untested. $vc_check"
+  fi
 fi
 
 # Profile: report the FILENAME only. Its contents are the user's stack.
