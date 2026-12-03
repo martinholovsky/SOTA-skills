@@ -87,6 +87,13 @@ Each check below is location-agnostic. It holds whatever the declaration says.
   the audit writes into the section or the CHANGELOG comes from a file in its own scratchpad, so
   copy that file out before the commit (field-reported 2026-11-25: an audit's 42 inventory files,
   about 53 MB, sat only in its scratchpad while its CHANGELOG quoted counts taken from them).
+  **A copy into a tracked folder can still miss the commit**: the repository's file-type ignore
+  patterns (`*.out`, `*.log`, `*.json` in some language templates) apply to it, and `git add <folder>`
+  or `git add .` skips an ignored file with exit 0 and no message. Only naming the file makes git
+  refuse (measured 2026-12-01, git 2.55.0: 1 of 2 files staged, rc 0). Print "on disk N, staged M"
+  beside the `git add`, and rename a dropped file rather than `git add -f` it, since a force-added
+  file under an ignored pattern is still skipped by default `rg` (field-reported 2026-12-01: `*.out`
+  from a Go template dropped the two outputs the new agent-file section cited).
 - **Ignored folders `git status --ignored` does not show.** A folder holding only empty directories
   is hidden from the default listing; `git status --ignored=matching` lists it (measured
   2026-11-25, git 2.55.0). A fuzzer's `artifacts/` stays empty until the day it finds a crash.
@@ -177,7 +184,8 @@ following `rm -r` deleted the only real copy of a project's notes. It came back 
   `rm`/`mv`/`ln` naming the memory folder is the structural form of this section, for the same
   reason the reminder-style rule failed. The library ships one for Claude Code
   (`scripts/memory-guard-hook.py`, offered by `install.sh --routing`, registered by the plugin):
-  it guards the per-path keys, the real folders behind them and any `autoMemoryDirectory` folder.
+  it guards the per-path keys, the real folders behind them and any `autoMemoryDirectory` folder, and
+  `SOTA_MEMORY_GUARD_PATHS` adds folder names a project uses before any key links to them.
 
 ## Audit checklist
 
@@ -199,7 +207,8 @@ following `rm -r` deleted the only real copy of a project's notes. It came back 
       skips the files a doc cites.
 - [ ] **No cited result exists only in class 4** (§3): each number a tracked doc or the memory store states has its
       run output in class 1 or 2, copied, compared byte for byte and cited by name, including the
-      working files the audit session itself counted from.
+      working files the audit session itself counted from, and the staged count equals the copied count
+      (a file-type ignore pattern drops a copied file silently).
 - [ ] **The ignored-path inventory used `git status --ignored=matching`** (§3), so folders
       holding only empty directories were classified too, and fuzzer crash reproducers are
       class 2 (§1).

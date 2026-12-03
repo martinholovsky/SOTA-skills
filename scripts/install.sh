@@ -316,7 +316,7 @@ MD
   `ssh`/`bash -c`, whose argv carries the pattern; act on PIDs you recorded.
 - **zsh is not bash.** An unquoted `$var` is not word-split (`set -- $p` sets one
   argument; write `${=p}`), an unquoted word starting with `=` is rewritten or
-  aborts the list (`echo ===`; separate with `echo ---`), and an unquoted glob that
+  aborts the list (`echo ===`): quote it like every other word, `echo "=== $x"`, and an unquoted glob that
   matches nothing aborts the whole command, valid operands included, so
   `rg x tools corpus/*.py | wc -l` prints 0 (quote it, or check the path exists).
 
@@ -376,7 +376,7 @@ setup_directive() {
       return 0
     fi
     if [ "$(extract_block "$f")" = "$(emit_routing_block)" ]; then
-      log "routing directive in $name — up to date"; return 0
+      ok "routing directive in $name — set up and current"; return 0
     fi
     if ask_yn "The managed SOTA routing directive in $where is out of date — refresh it in place?" y; then
       backup "$f"; refresh_block "$f"; ok "refreshed routing directive in $name"
@@ -453,16 +453,100 @@ EOF_AG
 # symlinked skills update the moment you `git pull`, but nothing ever told you to
 # pull, and the plugin's first-run notice fires once ever so it is onboarding,
 # not a version channel.
+# --- is a hook really set up? -------------------------------------------------
+# "Some hook mentioning code-rules-hook.py exists" is not "set up": a moved checkout leaves
+# every hook pointing at a file that is gone, and a hook exits 0 on any error, so it would sit
+# in settings.json doing nothing while the installer said "already present — up to date". The
+# state is CURRENT only when a command equals what this installer writes AND the file it runs
+# exists; STALE when a hook names the script but differs; MISSING when none names it.
+# $1 event (PreToolUse…), $2 signature, $3 exact command, $4 file it runs ("" = none) -> stdout
+hook_state() {
+  local s="$HOME/.claude/settings.json"
+  [ -f "$s" ] || { echo missing; return; }
+  if jq -e --arg ev "$1" --arg c "$3" '[.hooks[$ev][]?.hooks[]?.command // ""] | any(. == $c)' "$s" >/dev/null 2>&1 \
+     && { [ -z "$4" ] || [ -f "$4" ]; }; then
+    echo current
+  elif jq -e --arg ev "$1" --arg sig "$2" '[.hooks[$ev][]?.hooks[]?.command // ""] | any(contains($sig))' "$s" >/dev/null 2>&1; then
+    echo stale
+  else
+    echo missing
+  fi
+}
+
+# Repoint every hook of $1 whose command contains $2 at the exact command $3, keeping its matcher.
+# $4 is the label for the question and the result line.
+refresh_hook() {
+  local s="$HOME/.claude/settings.json" tmp
+  ask_yn "The $4 in ~/.claude/settings.json does not point at this checkout's script ($REPO) — repoint it?" y \
+    || { log "left the $4 unchanged"; return 0; }
+  tmp="$(mktemp)"; track "$tmp"; backup "$s"
+  if jq --arg ev "$1" --arg sig "$2" --arg c "$3" \
+      '.hooks[$ev] |= map(.hooks |= map(if ((.command // "") | contains($sig)) then .command = $c else . end))' \
+      "$s" >"$tmp" 2>/dev/null; then
+    cat "$tmp" >"$s"; ok "repointed the $4 at $REPO"   # cat (not mv): keep a symlinked settings.json
+  else
+    warn "could not parse $s as JSON — left unchanged"
+  fi
+  rm -f "$tmp"
+}
+
+# 0 when the managed routing block in $1 is present, well-formed and identical to this checkout's.
+directive_current() {
+  [ -f "$1" ] && grep -qxF "$RT_BEGIN" "$1" 2>/dev/null && grep -qxF "$RT_END" "$1" 2>/dev/null \
+    && [ "$(extract_block "$1" | tail -n 1)" = "$RT_END" ] \
+    && [ "$(extract_block "$1")" = "$(emit_routing_block)" ]
+}
+
+# Verify every piece maybe_setup_routing would set up, with the checks the pieces themselves use.
+# Prints one line per piece; returns 0 only when ALL are current, so the routing question can be
+# skipped (operator request 2026-12-03: ask only when something needs doing, and say clearly
+# when everything is fine).
+routing_status() {
+  local bad=0 st label ev sig cmd file d
+  command -v jq >/dev/null 2>&1 || { echo "jq missing: the hooks cannot be checked"; return 1; }
+  if directive_current "$HOME/.claude/CLAUDE.md"; then echo "routing directive in ~/.claude/CLAUDE.md — current"
+  else echo "routing directive in ~/.claude/CLAUDE.md — needs setup"; bad=1; fi
+  for d in "$COPILOT_DIR/copilot-instructions.md" "$CODEX_DIR/AGENTS.md" "$GEMINI_DIR/GEMINI.md"; do
+    [ -d "$(dirname "$d")" ] || continue
+    if directive_current "$d"; then echo "routing directive in $d — current"
+    else echo "routing directive in $d — needs setup"; bad=1; fi
+  done
+  # The prompt hook: ours and current, or a sota hook in the user's own wording, which the
+  # installer deliberately leaves alone, so that is a settled state too.
+  if [ "$(hook_state UserPromptSubmit "$HOOK_SIG" "$HOOK_CMD" "")" = current ]; then
+    echo "UserPromptSubmit standing-rules hook — current"
+  elif [ -f "$HOME/.claude/settings.json" ] \
+       && ! jq -e --arg sig "$HOOK_SIG" '[.hooks.UserPromptSubmit[]?.hooks[]?.command // ""] | any(contains($sig))' "$HOME/.claude/settings.json" >/dev/null 2>&1 \
+       && jq -e '[.hooks.UserPromptSubmit[]?.hooks[]?.command // ""] | any(test("sota";"i"))' "$HOME/.claude/settings.json" >/dev/null 2>&1; then
+    echo "UserPromptSubmit sota hook — your own wording, left as is"
+  else
+    echo "UserPromptSubmit standing-rules hook — needs setup"; bad=1
+  fi
+  if ! py_at_least "$PY_MIN"; then echo "python3 >= $PY_MIN missing: the Python hooks cannot run"; return 1; fi
+  while IFS='|' read -r label ev sig cmd file; do
+    [ -n "$label" ] || continue
+    st="$(hook_state "$ev" "$sig" "$cmd" "$file")"
+    if [ "$st" = current ]; then echo "$label — current"; else echo "$label — $st"; bad=1; fi
+  done <<EOF_HOOKS
+update-reminder hook|SessionStart|update-reminder.sh|"$REPO/scripts/update-reminder.sh"|$REPO/scripts/update-reminder.sh
+code-rules hook|PostToolUse|code-rules-hook.py|python3 "$REPO/scripts/code-rules-hook.py"|$REPO/scripts/code-rules-hook.py
+zsh EQUALS hook|PreToolUse|zsh-equals-hook.py|python3 "$REPO/scripts/zsh-equals-hook.py"|$REPO/scripts/zsh-equals-hook.py
+action-rules hook|PreToolUse|action-rules-hook.py|python3 "$REPO/scripts/action-rules-hook.py"|$REPO/scripts/action-rules-hook.py
+memory guard|PreToolUse|memory-guard-hook.py|python3 "$REPO/scripts/memory-guard-hook.py"|$REPO/scripts/memory-guard-hook.py
+EOF_HOOKS
+  return "$bad"
+}
+
 setup_update_reminder() {
   local s="$HOME/.claude/settings.json" tmp cmd
   cmd="\"$REPO/scripts/update-reminder.sh\""
   if ! command -v jq >/dev/null 2>&1; then
     warn "jq not found — skipping update-reminder hook"; return
   fi
-  if [ -f "$s" ] && jq -e --arg sig "update-reminder.sh" \
-      '[.hooks.SessionStart[]?.hooks[]?.command // ""] | any(contains($sig))' "$s" >/dev/null 2>&1; then
-    log "sota update-reminder hook already present — up to date"; return
-  fi
+  case "$(hook_state SessionStart "update-reminder.sh" "$cmd" "$REPO/scripts/update-reminder.sh")" in
+    current) ok "sota update-reminder hook — set up and current"; return ;;
+    stale)   refresh_hook SessionStart "update-reminder.sh" "$cmd" "sota update-reminder hook"; return ;;
+  esac
   ask_yn "Add a SessionStart hook that reminds you to check for updates every ~14 days (no network calls)?" y || return
   tmp="$(mktemp)"; track "$tmp"
   if [ -e "$s" ]; then
@@ -496,13 +580,13 @@ setup_code_rules_hook() {
   if ! command -v python3 >/dev/null 2>&1; then
     warn "python3 not found — skipping the code-rules hook"; return
   fi
-  if ! py_at_least "$PY_HOOK_MIN"; then
-    warn "python3 is older than $PY_HOOK_MIN — skipping the code-rules hook (it would fail silently on every call)"; return
+  if ! py_at_least "$PY_MIN"; then
+    warn "python3 is older than $PY_MIN — skipping the code-rules hook (it would fail silently on every call)"; return
   fi
-  if [ -f "$s" ] && jq -e --arg sig "code-rules-hook.py" \
-      '[.hooks.PostToolUse[]?.hooks[]?.command // ""] | any(contains($sig))' "$s" >/dev/null 2>&1; then
-    log "sota code-rules hook already present — up to date"; return
-  fi
+  case "$(hook_state PostToolUse "code-rules-hook.py" "$cmd" "$REPO/scripts/code-rules-hook.py")" in
+    current) ok "sota code-rules hook — set up and current"; return ;;
+    stale)   refresh_hook PostToolUse "code-rules-hook.py" "$cmd" "sota code-rules hook"; return ;;
+  esac
   ask_yn "Add a hook that names the rules file for what the code you just edited does (about +68% cost per agent task)?" y || return
   tmp="$(mktemp)"; track "$tmp"
   if [ -e "$s" ]; then
@@ -535,13 +619,13 @@ setup_zsh_equals_hook() {
   if ! command -v python3 >/dev/null 2>&1; then
     warn "python3 not found — skipping the zsh EQUALS hook"; return
   fi
-  if ! py_at_least "$PY_HOOK_MIN"; then
-    warn "python3 is older than $PY_HOOK_MIN — skipping the zsh EQUALS hook (it would fail silently on every call)"; return
+  if ! py_at_least "$PY_MIN"; then
+    warn "python3 is older than $PY_MIN — skipping the zsh EQUALS hook (it would fail silently on every call)"; return
   fi
-  if [ -f "$s" ] && jq -e --arg sig "zsh-equals-hook.py" \
-      '[.hooks.PreToolUse[]?.hooks[]?.command // ""] | any(contains($sig))' "$s" >/dev/null 2>&1; then
-    log "sota zsh EQUALS hook already present — up to date"; return
-  fi
+  case "$(hook_state PreToolUse "zsh-equals-hook.py" "$cmd" "$REPO/scripts/zsh-equals-hook.py")" in
+    current) ok "sota zsh EQUALS hook — set up and current"; return ;;
+    stale)   refresh_hook PreToolUse "zsh-equals-hook.py" "$cmd" "sota zsh EQUALS hook"; return ;;
+  esac
   ask_yn "Add a hook that refuses a zsh command with an unquoted =word (echo ===) before it runs (~85 ms per command, zsh only)?" y || return
   tmp="$(mktemp)"; track "$tmp"
   if [ -e "$s" ]; then
@@ -577,13 +661,13 @@ setup_action_rules_hook() {
   if ! command -v python3 >/dev/null 2>&1; then
     warn "python3 not found — skipping the action-rules hook"; return
   fi
-  if ! py_at_least "$PY_HOOK_MIN"; then
-    warn "python3 is older than $PY_HOOK_MIN — skipping the action-rules hook (it would fail silently on every call)"; return
+  if ! py_at_least "$PY_MIN"; then
+    warn "python3 is older than $PY_MIN — skipping the action-rules hook (it would fail silently on every call)"; return
   fi
-  if [ -f "$s" ] && jq -e --arg sig "action-rules-hook.py" \
-      '[.hooks.PreToolUse[]?.hooks[]?.command // ""] | any(contains($sig))' "$s" >/dev/null 2>&1; then
-    log "sota action-rules hook already present — up to date"; return
-  fi
+  case "$(hook_state PreToolUse "action-rules-hook.py" "$cmd" "$REPO/scripts/action-rules-hook.py")" in
+    current) ok "sota action-rules hook — set up and current"; return ;;
+    stale)   refresh_hook PreToolUse "action-rules-hook.py" "$cmd" "sota action-rules hook"; return ;;
+  esac
   ask_yn "Add a hook that stops the first signing command of each session (git commit -S, gpg --sign) until the agent has checked the PIN counter and told you every prompt; issued again, it runs. It also names the rules files for CI, image-push and scan commands (~60 ms per command)?" y || return
   tmp="$(mktemp)"; track "$tmp"
   if [ -e "$s" ]; then
@@ -630,13 +714,13 @@ setup_memory_guard_hook() {
   if ! command -v python3 >/dev/null 2>&1; then
     warn "python3 not found — skipping the memory guard"; return
   fi
-  if ! py_at_least "$PY_HOOK_MIN"; then
-    warn "python3 is older than $PY_HOOK_MIN — skipping the memory guard (it would fail silently on every call)"; return
+  if ! py_at_least "$PY_MIN"; then
+    warn "python3 is older than $PY_MIN — skipping the memory guard (it would fail silently on every call)"; return
   fi
-  if [ -f "$s" ] && jq -e --arg sig "memory-guard-hook.py" \
-      '[.hooks.PreToolUse[]?.hooks[]?.command // ""] | any(contains($sig))' "$s" >/dev/null 2>&1; then
-    log "sota memory guard already present — up to date"; return
-  fi
+  case "$(hook_state PreToolUse "memory-guard-hook.py" "$cmd" "$REPO/scripts/memory-guard-hook.py")" in
+    current) ok "sota memory guard — set up and current"; return ;;
+    stale)   refresh_hook PreToolUse "memory-guard-hook.py" "$cmd" "sota memory guard"; return ;;
+  esac
   ask_yn "Add a hook that asks you before any rm, mv, rmdir, unlink or ln touches an agent memory folder (it never blocks; ~60 ms per command)?" y || return
   tmp="$(mktemp)"; track "$tmp"
   if [ -e "$s" ]; then
@@ -665,7 +749,7 @@ setup_listing_budget() {
   # 2026-09-29 this summed "$TARGET"/*/SKILL.md alone, so a plugin copy of the same library,
   # the synced claude.ai skills and every other plugin cost nothing here; field-reported
   # the day it was fixed, on a machine where the listing held the library twice.
-  local lister="$REPO/scripts/skill-listing-sources.sh" sum n_sk window wsrc budget cur_eff fracw
+  local lister="$REPO/scripts/skill-listing-sources.sh" sum n_sk window wsrc wnote budget cur_eff fracw
   [ -x "$lister" ] || return 0
   sum="$("$lister" 2>/dev/null || true)"
   need="$(printf '%s\n' "$sum" | sed -n 's/^total=//p' | head -1)"
@@ -687,10 +771,19 @@ setup_listing_budget() {
   frac="$(jq -n --argjson n "$need" '($n / 800000 * 100 | ceil) / 100 | if . < 0.02 then 0.02 elif . > 0.10 then 0.10 else . end')"
   fracw="$(jq -n --argjson n "$need" --argjson w "$window" '($n / ($w * 4) * 100 | ceil) / 100 | if . < 0.01 then 0.01 elif . > 0.10 then 0.10 else . end')"
 
+  # A plain `case` statement, never `$(case … in pat) … esac)`: macOS's /bin/bash 3.2 reads
+  # the first pattern's `)` as the end of the substitution and prints a syntax error plus the
+  # raw code (fresh-Mac install, 2026-12-02). `bash -n` does not catch it — 3.2 parses a
+  # substitution only when it runs — so CI's macOS leg runs this script under /bin/bash.
+  case "$wsrc" in
+    observed) wnote='as your status line last observed it' ;;
+    disabled) wnote='CLAUDE_CODE_DISABLE_1M_CONTEXT=1' ;;
+    model) wnote='your model setting carries [1m]' ;;
+    *) wnote='window unknown, so 200K is assumed' ;;
+  esac
   printf '  %s%s %s%s\n' "$C_DIM" "$G_INFO" \
     "$(printf '%s skills need ~%s chars of listing; your budget is %s at a %s-token context (%s)' \
-       "${n_sk:-?}" "$need" "$budget" "$window" \
-       "$(case "$wsrc" in observed) echo 'as your status line last observed it' ;; disabled) echo 'CLAUDE_CODE_DISABLE_1M_CONTEXT=1' ;; model) echo 'your model setting carries [1m]' ;; *) echo 'window unknown, so 200K is assumed' ;; esac)")" "$C_RESET"
+       "${n_sk:-?}" "$need" "$budget" "$window" "$wnote")" "$C_RESET"
 
   if [ "$need" -le "$budget" ]; then
     if [ "$wsrc" = unknown ]; then
@@ -790,7 +883,7 @@ setup_hook() {
     # A hook we manage (identified by a stable signature) already present?
     if jq -e --arg sig "$HOOK_SIG" '[.hooks.UserPromptSubmit[]?.hooks[]?.command // ""] | any(contains($sig))' "$s" >/dev/null 2>&1; then
       if jq -e --arg c "$HOOK_CMD" '[.hooks.UserPromptSubmit[]?.hooks[]?.command // ""] | any(. == $c)' "$s" >/dev/null 2>&1; then
-        log "sota UserPromptSubmit hook already current — up to date"; return
+        ok "sota UserPromptSubmit hook — set up and current"; return
       fi
       ask_yn "The sota UserPromptSubmit reminder hook is out of date — refresh its wording?" y \
         || { log "left existing hook unchanged"; return; }
@@ -971,11 +1064,14 @@ maybe_setup_mcp() {
   # Personal installs only, and never a deliberate --copy snapshot (its server path would be
   # this checkout anyway). --mcp forces, --no-mcp skips; otherwise offered when interactive or
   # under --yes, on install AND on --update, until every detected agent has it.
-  [ "$TARGET" = "$HOME/.claude/skills" ] || return 0
-  [ "$DO_MCP" -eq 0 ] && return 0
-  local line label f kind todo="" n=0
+  # Every path prints a line: the section heading is printed before this runs, and a bare
+  # heading reads as a step that silently did nothing (fresh-Mac install, 2026-12-02).
+  [ "$TARGET" = "$HOME/.claude/skills" ] || { log "project install — the MCP server is offered on a personal install only"; return 0; }
+  [ "$DO_MCP" -eq 0 ] && { log "skipped (--no-mcp)"; return 0; }
+  local line label f kind todo="" n=0 seen=0
   while IFS= read -r line; do
     [ -n "$line" ] || continue
+    seen=$((seen + 1))
     IFS='|' read -r label f kind <<EOF_MCP
 $line
 EOF_MCP
@@ -984,6 +1080,7 @@ EOF_MCP
   done <<EOF_T
 $(mcp_targets)
 EOF_T
+  [ "$seen" -gt 0 ] || { log "no Copilot / Codex / Gemini CLI / Antigravity / Cursor home found — Claude Code reads the skills natively, nothing to register"; return 0; }
   [ "$n" -gt 0 ] || return 0
   if ! command -v jq >/dev/null 2>&1; then
     warn "jq not found — skipping MCP registration; docs/MULTI-AGENT.md has each agent's snippet"; return 0
@@ -1020,6 +1117,16 @@ maybe_setup_routing() {
     *) if [ "$INTERACTIVE" -eq 1 ] || [ "$ASSUME_YES" -eq 1 ]; then
          # Header first: the question and everything it prints belong under it.
          section '🧭' 'Always-on routing'
+         # Ask only when something needs doing. routing_status verifies every piece with the
+         # same checks the pieces use (exact command, file present), not mere presence.
+         local status line n=0
+         if status="$(routing_status)"; then
+           while IFS= read -r line; do [ -n "$line" ] && { ok "$line"; n=$((n + 1)); }; done <<EOF_RS
+$status
+EOF_RS
+           ok "always-on routing: all $n pieces verified — nothing to change"
+           return 0
+         fi
          ask_yn "Set up always-on routing (global directive + prompt hook) so skills apply without trigger words?" y && go=1
        fi ;;
   esac
@@ -1038,6 +1145,7 @@ maybe_setup_routing() {
   return 0
 }
 
+ORIG_ARGS=("$@")   # kept for the post-pull restart under --update (see the Update section)
 while [ $# -gt 0 ]; do
   case "$1" in
     --update)     DO_UPDATE=1 ;;
@@ -1096,9 +1204,12 @@ fi
 # missing python3 meant three hooks never installed, and an old one is worse.
 # Python floor, measured 2026-11-21 in podman (python:3.8/3.9/3.10-slim): the hooks need
 # 3.9 (`str.removeprefix`; on 3.8 the action-rules self-test errors and code-rules fails 8 of
-# 160, and a hook catches every exception and exits 0, so it would install and do nothing);
-# the session-load audit `/sota-report` runs needs 3.10 (`dataclass(slots=True)`).
-readonly PY_MIN=3.10 PY_HOOK_MIN=3.9
+# 160, and a hook catches every exception and exits 0, so it would install and do nothing).
+# The session-load audit `/sota-report` runs needed 3.10 for `dataclass(slots=True)` alone, so
+# a stock Mac (`/usr/bin/python3` is 3.9.6 on macOS 26 and 27) could not run it; it dropped
+# `slots` on 2026-12-02 and now runs on 3.9 too. One floor; CI's macOS leg runs the audit's
+# self-tests under /usr/bin/python3 so it stays there.
+readonly PY_MIN=3.9
 
 py_at_least() {  # $1 = "3.N" -> 0 when python3 is at least that
   python3 -c "import sys; sys.exit(0 if sys.version_info[:2] >= tuple(map(int, '$1'.split('.'))) else 1)" 2>/dev/null
@@ -1140,12 +1251,9 @@ check_tools() {
   if command -v python3 >/dev/null 2>&1; then
     local pyv
     pyv="$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null || true)"
-    if ! py_at_least "$PY_HOOK_MIN"; then
-      warn "python3 is ${pyv:-unknown}, below $PY_HOOK_MIN — the hooks would fail on every call and, exiting 0" \
-        "on any error, say nothing, so they will not be installed. Install a newer one: $(pkg_hint python python3)"
-      TOOLS_MISSING="${TOOLS_MISSING:+$TOOLS_MISSING, }python3>=$PY_MIN"
-    elif ! py_at_least "$PY_MIN"; then
-      warn "python3 is ${pyv:-unknown}: the hooks work, the session-load audit (/sota-report) needs $PY_MIN." \
+    if ! py_at_least "$PY_MIN"; then
+      warn "python3 is ${pyv:-unknown}, below $PY_MIN — the hooks would fail on every call and, exiting 0" \
+        "on any error, say nothing, so they will not be installed, and /sota-report's audit cannot run." \
         "Install a newer one: $(pkg_hint python python3)"
       TOOLS_MISSING="${TOOLS_MISSING:+$TOOLS_MISSING, }python3>=$PY_MIN"
     fi
@@ -1175,15 +1283,31 @@ if [ "$DO_UPDATE" -eq 1 ]; then
   section '📥' 'Update'
   if git -C "$REPO" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     was="$(read_version "$REPO")"
+    head_was="$(git -C "$REPO" rev-parse HEAD)"
     chg "updating $(basename "$REPO") (git pull --ff-only)…"
     git -C "$REPO" pull --ff-only || die "pull failed — resolve manually, then re-run"
     now="$(read_version "$REPO")"
+    head_now="$(git -C "$REPO" rev-parse HEAD)"
     # Report the delta explicitly: symlinked skills change under you on a pull,
     # so "nothing to do" and "you just moved three releases" looked identical.
     if [ "$was" != "$now" ]; then
       ok "version:  $was → $now — see CHANGELOG.md for what changed"
     else
       log "version:  $now (unchanged)"
+    fi
+    # THE RUNNING SCRIPT IS THE PRE-PULL COPY. git replaces a changed file with a new one, and
+    # bash keeps reading the old file it opened, so without this every installer change (a new
+    # hook, a new floor, a new hint) took effect only on the SECOND update (fresh Mac,
+    # 2026-12-02: the pulled install.sh's Python floor and closing hint did not appear;
+    # reproduced in a two-commit repo under /bin/bash 3.2). So restart with the pulled file,
+    # without --update; the tools check runs again on purpose, since a pull can move a floor.
+    # SOTA_INSTALL_RESTARTED stops a second restart.
+    if [ "$head_was" != "$head_now" ] && [ -z "${SOTA_INSTALL_RESTARTED:-}" ] \
+       && ! git -C "$REPO" diff --quiet "$head_was" "$head_now" -- scripts/install.sh; then
+      chg "install.sh itself changed in this pull — restarting with the new version"
+      rest=()
+      for a in ${ORIG_ARGS[@]+"${ORIG_ARGS[@]}"}; do [ "$a" = --update ] || rest+=("$a"); done
+      SOTA_INSTALL_RESTARTED=1 exec "$REPO/scripts/install.sh" ${rest[@]+"${rest[@]}"}
     fi
   else
     warn "$REPO is not a git checkout — skipping --update"
@@ -1441,8 +1565,12 @@ printf '  %sOr in one step:%s  %s"%s/scripts/update.sh"%s\n' \
   "$C_DIM" "$C_RESET" "$C_CYAN" "$REPO" "$C_RESET"
 # Nothing here runs the verifier, and a pull that adds a skill creates no link —
 # so "installed" and "complete" look identical until something compares the two.
-printf '  %sFull check (repo context, gates, CI):%s  %s"%s/scripts/verify-setup.sh"%s\n' \
-  "$C_DIM" "$C_RESET" "$C_CYAN" "$REPO" "$C_RESET"
+# verify-setup's sections B-E audit the repo it is run FROM; run here, they audit this checkout's
+# contributor gates, which a user who only installed has no reason to have (fresh Mac, 2026-12-02).
+printf '  %sFull check of a project (repo context, gates, CI) — run it from inside the project:%s\n' \
+  "$C_DIM" "$C_RESET"
+printf '    %scd <your project> && "%s/scripts/verify-setup.sh"%s\n' \
+  "$C_CYAN" "$REPO" "$C_RESET"
 
 # --- did it actually take? ---------------------------------------------------
 # Read-only, section A only, and NEVER fatal: this reports on the install, it does

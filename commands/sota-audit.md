@@ -45,6 +45,7 @@ Enumerate the candidates that actually exist here, size each one, and stop:
 
 ```sh
 git rev-parse HEAD                              # the commit every finding is pinned to
+git fetch -q origin && git rev-list --left-right --count origin/HEAD...HEAD  # behind > 0: say so in the scope
 git status --porcelain | wc -l                  # uncommitted work (non-zero: pin HEAD + "dirty")
 git ls-files | wc -l                            # the whole repo
 
@@ -340,7 +341,7 @@ Then four things a findings table cannot carry, and which are the point of this 
   where its row says `Checklist read: yes`. `unknown` (an `awk`, or a read piped into anything but `head`) means read the
   checklist again, whole; a file with no row was not walked. Field-reported 2026-11-15: nine
   files reported "walked, item by item", four read, two of those cut at 40 lines.
-- **Hooks that acted** — the same audit output ends with this section: every refusal and note a
+- **Hooks that acted** — the same audit output ends with this section: every refusal, ask and note a
   library hook produced during the audit, with whether each rules file a note named was read after
   it. Paste it beside the coverage table. An audit mostly reads, so the edit hooks act only in the
   fix phase, while a scanner run (step 4) draws the action-rules note on remediation. For every note
@@ -356,7 +357,7 @@ Then four things a findings table cannot carry, and which are the point of this 
 Before a Critical or High ships, try to kill it: re-read the code at the pinned commit rather
 than your own write-up, default to REFUTED where the evidence is ambiguous (unless the adversary
 wrote the subject: then an ambiguous finding ships as "needs verification"), and **sweep the
-pattern elsewhere either way** — a refuted finding routinely closes somewhere else, and that
+pattern elsewhere either way**, once it matches the original and misses the fix — a refuted finding routinely closes somewhere else, and that
 sweep is where the strongest finding usually comes from (`sota` router `rules/03` §4).
 
 **Say in the report that this was the weaker form of that pass, because it is.** The standard

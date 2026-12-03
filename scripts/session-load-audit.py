@@ -49,6 +49,11 @@ paths, file contents or the transcript's directory. It is meant to be pasted int
 
 Exit: 0 report written, 2 usage error or unreadable transcript.
 """
+# FLOOR: python3 3.9, the /usr/bin/python3 a stock Mac ships (3.9.6 on macOS 26 and 27), and so
+# the two modules this loads. No dataclass(slots=/kw_only=), `match`, zip(strict=) or other 3.10+
+# feature: `slots=True` alone kept /sota-report from running on every stock Mac until 2026-12-02.
+# `X | None` annotations are fine only because of the __future__ import below. CI's macOS leg
+# runs the self-tests under /usr/bin/python3.
 from __future__ import annotations
 
 import argparse
@@ -100,7 +105,7 @@ EXT_SKILL = {
 }
 
 
-@dataclass(slots=True)
+@dataclass
 class Call:
     """One unique tool_use, validated at the boundary: only the fields this script reads."""
     id: str
@@ -115,7 +120,7 @@ class Call:
     is_error: bool | None = None
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class Access:
     call_id: str
     ts: str
@@ -126,7 +131,7 @@ class Access:
     whole: bool = False
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class HookEvent:
     """One act of a library hook, read from the transcript (attachments and tool results)."""
     ts: str
@@ -136,7 +141,7 @@ class HookEvent:
     text: str          # what the hook said (refusal reason or context); never printed in full
 
 
-@dataclass(slots=True)
+@dataclass
 class Session:
     calls: list[Call] = field(default_factory=list)
     hooks: list[HookEvent] = field(default_factory=list)
@@ -201,6 +206,11 @@ def _hook_attachment(e: dict, ts: str) -> list[HookEvent]:
         hso = o.get("hookSpecificOutput") if isinstance(o.get("hookSpecificOutput"), dict) else {}
         if hso.get("permissionDecision") == "deny":
             out.append(HookEvent(ts, hook, "refused", tid, str(hso.get("permissionDecisionReason") or "")))
+        # An "ask" hands the decision to the permission layer: the transcript records the hook's answer
+        # but not how it was resolved (a prompt the person answered, or a mode that resolved it). A guard
+        # whose only verb is ask (memory-guard-hook.py) read as zero acts before 2026-12-01.
+        if hso.get("permissionDecision") == "ask":
+            out.append(HookEvent(ts, hook, "asked", tid, str(hso.get("permissionDecisionReason") or "")))
         if isinstance(hso.get("additionalContext"), str) and hso["additionalContext"].strip():
             out.append(HookEvent(ts, hook, "context", tid, hso["additionalContext"]))
         if o.get("decision") == "block":
@@ -773,7 +783,8 @@ def diff_probes(repo: Path, base: str, lib: Path) -> tuple[dict, str]:
 NOTE_CLASS = (("sign", "signs or unlocks with a person's key"), ("registry", "pushes, copies or retags an image"),
               ("ci_edit", "writes a CI pipeline definition"), ("scan", "runs a vulnerability scan"),
               ("gate_chain", "is followed by a command that moves the checkout"),
-              ("cmdline_kill", "signals processes selected by their command line"))
+              ("cmdline_kill", "signals processes selected by their command line"),
+              ("secret_read", "reads a secret-looking file"))
 SIGN_CHECK = re.compile(r"card-status|fido2-token\s+-I|gpgsign", re.I)
 
 
@@ -795,12 +806,12 @@ def hook_report(s: Session, by_file: dict[str, list[Access]], edits: list[Call],
     session read the PIN counter or the signing config, or asked the person (AskUserQuestion).
     Follow-through is process, as everything here: a file read is not a rule applied.
     """
-    per: dict[str, dict] = {h: {"refused": 0, "context": 0, "block": 0, "error": 0} for h in LIB_HOOKS}
+    per: dict[str, dict] = {h: {"refused": 0, "asked": 0, "context": 0, "block": 0, "error": 0} for h in LIB_HOOKS}
     acts: list[dict] = []
     calls = {c.id: c for c in s.calls}
     for ev in s.hooks:
-        per.setdefault(ev.hook, {"refused": 0, "context": 0, "block": 0, "error": 0})[ev.kind] += 1
-        if ev.kind not in {"refused", "context", "block"}:
+        per.setdefault(ev.hook, {"refused": 0, "asked": 0, "context": 0, "block": 0, "error": 0})[ev.kind] += 1
+        if ev.kind not in {"refused", "asked", "context", "block"}:
             continue
         act: dict = {"ts": ev.ts, "hook": ev.hook, "kind": ev.kind, "tool_use_id": ev.tool_use_id}
         if ev.hook == "action-rules-hook.py":
@@ -827,6 +838,17 @@ def hook_report(s: Session, by_file: dict[str, list[Access]], edits: list[Call],
             again = bool(nxt) and shape[0] in arh.classify(nxt.command, None, lambda *_: False)
             act["retried"] = "yes" if nxt else "no"
             act["followed"] = ("no (re-sent with the same shape)" if again else "yes") if nxt else "n/a (not retried)"
+        elif ev.kind == "refused" and ev.hook == "action-rules-hook.py" and "sign" not in act.get("classes", ["sign"]):
+            # A refusal of another class (secret_read): the retry is the next command of the SAME class.
+            # Before 2026-12-01 every non-shape refusal was matched against "sign", so a re-issued `.env`
+            # read always read "retried no" (field report). The note permits one re-issue; the reason for
+            # it belongs in the report (check E3), which this cannot judge.
+            cls = act["classes"]
+            nxt = next((c for c in s.calls if c.ts > ev.ts and c.id != ev.tool_use_id and c.name == "Bash"
+                        and set(cls) & arh.classify(c.command, None, lambda *_: False)), None)
+            act["retried"] = "yes" if nxt else "no"
+            act["followed"] = "re-sent; the report must give the reason" if nxt else "n/a (not retried)"
+            act["retry_kind"] = "class"
         elif ev.kind == "refused" and ev.hook == "action-rules-hook.py":
             refused = calls.get(ev.tool_use_id)
             later = [c for c in s.calls if c.ts > ev.ts and c.id != ev.tool_use_id]
@@ -961,9 +983,9 @@ def markdown(r: dict) -> str:
 def hooks_markdown(h: dict) -> list[str]:
     per, acts = h.get("per_hook") or {}, h.get("acts") or []
     L = ["", "### Hooks that acted", "",
-         "| Library hook | Refused | Context notes | Stop blocks | Errors |", "|---|---|---|---|---|"]
+         "| Library hook | Refused | Asked | Context notes | Stop blocks | Errors |", "|---|---|---|---|---|---|"]
     for name, n in sorted(per.items()):
-        L.append(f"| `{name}` | {n['refused']} | {n['context']} | {n['block']} | {n['error']} |")
+        L.append(f"| `{name}` | {n['refused']} | {n.get('asked', 0)} | {n['context']} | {n['block']} | {n['error']} |")
     L += ["", "Each act (tool_use id; a note's named rules files and whether each was read afterwards):"]
     if not acts:
         L.append("- none")
@@ -980,13 +1002,18 @@ def hooks_markdown(h: dict) -> list[str]:
                                                    else " (not read; searched or mentioned only)"
                                                    if x in a.get("touched_only", [])
                                                    else " (never read)") for x in a["named"]))
-        if "retried" in a:
+        if "retried" in a and a.get("retry_kind") == "class":
+            bits.append(f"retried {a['retried']}: {a['followed']}")
+        elif "retried" in a:
             bits.append(f"retried {a['retried']}; checked the counter or config, or asked, before it: {a['followed']}")
+        if a["kind"] == "asked":
+            bits.append("resolution not in the transcript (a prompt answered, or a mode that resolved it): ask the person")
         if a.get("same_command_refused_again"):
             bits.append("the same command was refused again")
         L.append("- " + " · ".join(bits))
     L += ["", "A hook that ran and said nothing leaves no record, so a row of zeros cannot tell \"never "
-              "triggered\" from \"not registered\": check the settings for that. A note is followed when "
+              "triggered\" from \"not registered\": check the settings for that. An \"ask\" records the hook's "
+              "answer, never how it was resolved. A note is followed when "
               "every rules file it names was read after it; a signing refusal is followed when the counter "
               "or config was read, or the person asked, before the retry. Process, not compliance."]
     return L
@@ -1446,7 +1473,7 @@ def self_test() -> int:
         rh = build(parse([ph]), ROOT)
         hk = rh["hooks"]
         per = hk["per_hook"]
-        check(per["action-rules-hook.py"] == {"refused": 1, "context": 1, "block": 0, "error": 0},
+        check(per["action-rules-hook.py"] == {"refused": 1, "asked": 0, "context": 1, "block": 0, "error": 0},
               f"action-rules counts (a duplicate record counts once): {per['action-rules-hook.py']}")
         check(per["code-rules-hook.py"]["context"] == 1 and per["code-rules-hook.py"]["error"] == 1,
               f"code-rules note and error: {per['code-rules-hook.py']}")
@@ -1478,6 +1505,33 @@ def self_test() -> int:
         ph3.write_text("\n".join(json.dumps(x) for x in hl3) + "\n", encoding="utf-8")
         sg3 = next(a for a in build(parse([ph3]), ROOT)["hooks"]["acts"] if a["kind"] == "refused" and a["hook"] == "action-rules-hook.py")
         check(sg3.get("retried") == "no" and sg3.get("followed", "").startswith("n/a"), f"no retry is not a verdict: {sg3}")
+        # 2026-12-01 field report: a guard whose verb is "ask" counted zero acts, and a re-issued
+        # secret_read refusal read "retried no" because every non-shape refusal was matched as signing.
+        ask_out = json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "ask",
+                                                     "permissionDecisionReason": "This command changes an agent memory folder."}})
+        env_reason = ("PreToolUse:Bash hook error: [python3 /x/scripts/action-rules-hook.py]: sota action-rules: "
+                      "this command reads a secret-looking file (a `.env`, a key) with a tool that prints it.")
+        hl5 = hl[:1] + [
+            asst("2026-01-04T00:00:01Z", tu("m_rm", "Bash", {"command": "rmdir -- /h/.claude/projects/k/memory/x"})),
+            attach("2026-01-04T00:00:01Z", "hook_success", "PreToolUse:Bash", 'python3 "/x/scripts/memory-guard-hook.py"', ask_out, "m_rm"),
+            asst("2026-01-04T00:00:02Z", tu("e_1", "Bash", {"command": "cat .env"})),
+            refusal("2026-01-04T00:00:02Z", "e_1", env_reason),
+            asst("2026-01-04T00:00:03Z", tu("e_2", "Bash", {"command": "cat .env"})),
+        ]
+        ph5 = Path(d) / "hooks5.jsonl"
+        ph5.write_text("\n".join(json.dumps(x) for x in hl5) + "\n", encoding="utf-8")
+        h5 = build(parse([ph5]), ROOT)["hooks"]
+        check(h5["per_hook"]["memory-guard-hook.py"]["asked"] == 1, f"an ask is counted: {h5['per_hook']['memory-guard-hook.py']}")
+        check(any(a["kind"] == "asked" and a["hook"] == "memory-guard-hook.py" for a in h5["acts"]), "an ask is listed as an act")
+        er = next((a for a in h5["acts"] if a["kind"] == "refused" and a["hook"] == "action-rules-hook.py"), {})
+        check(er.get("classes") == ["secret_read"] and er.get("retried") == "yes",
+              f"a re-issued secret_read refusal is a retry of its own class: {er}")
+        check("Asked" in "\n".join(hooks_markdown(h5)), "the hooks table has an Asked column")
+        # known-bad: no re-issue of the same class is "not retried", whatever comes after
+        ph6 = Path(d) / "hooks6.jsonl"
+        ph6.write_text("\n".join(json.dumps(x) for x in hl5[:-1] + [asst("2026-01-04T00:00:03Z", tu("e_3", "Bash", {"command": "ls -l .env"}))]) + "\n", encoding="utf-8")
+        er6 = next((a for a in build(parse([ph6]), ROOT)["hooks"]["acts"] if a["kind"] == "refused" and a["hook"] == "action-rules-hook.py"), {})
+        check(er6.get("retried") == "no", f"metadata instead of the read is not a retry: {er6}")
         # ROADMAP 99: a language note names a SKILL.md; a later Skill call for it is the follow-through
         lang_note = json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext":
             "SOTA: this session writes python code (/x/a.py). Its index is /x/skills/sota-python/SKILL.md."}})

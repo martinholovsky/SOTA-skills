@@ -185,6 +185,18 @@ _ = ack.Sequence
 - **`FilterSubjects`** (multi-filter supported) narrows a consumer to the
   subjects it handles — essential for `WorkQueuePolicy` streams, where consumer
   filters must not overlap.
+- **On a work-queue stream, a subject that no consumer filter matches is stored and never
+  delivered.** The publish succeeds (`nats pub --jetstream` printed "Stored in Stream"), nothing reads it, and
+  consumer lag cannot show it, because `num_pending` counts only what that consumer's filter
+  matches. Reproduced 2026-11-29 on nats-server v2.15.3: a work-queue stream on `tasks.>` with one
+  consumer filtered to `tasks.import.known` held 4 messages while the consumer showed `num_pending`
+  1, and only `nats stream subjects` showed the 3 on `tasks.import.new`. Field-reported the same day:
+  five scheduled import tasks were added with a dispatch case but no filter entry, and never ran for
+  one to two days, under a code comment saying wildcards routed new subjects automatically. Where
+  consumers use explicit filter lists, test that every subject a publisher emits matches some
+  consumer's filter under NATS wildcard rules. Read both sets from the source or config, with a
+  positive control on each (a known subject present, a minimum count), so a parser that misses a
+  publisher form cannot pass by finding nothing.
 - **`DeliverPolicy`**: `DeliverAll` (replay from start), `DeliverNew` (only new),
   `DeliverByStartSequence`/`DeliverByStartTime` (replay from a point),
   `DeliverLastPerSubject` (latest per subject — current-state bootstrap).
@@ -287,6 +299,10 @@ defer cc.Stop()
   **`num_ack_pending`** (in-flight un-acked), **`redelivered`** count, and stream
   bytes vs `MaxBytes`. `num_pending` climbing monotonically = under-provisioned
   consumer or a poison loop ([rules/03](03-distributed-systems-and-events.md) §7). Alert on it.
+- **Lag is blind to a subject no consumer matches** (§5). On a work-queue stream, also compare the
+  stream's message count with the sum of its consumers' `num_pending` and `num_ack_pending`: they
+  should agree, and the difference is messages nobody will read. `nats stream subjects <s>` shows
+  which subjects hold them.
 - `nats stream report` and `nats consumer report` are the first-line operability
   tools; advisories on `$JS.EVENT.ADVISORY.>` surface max-deliveries, terminated
   messages, and leader elections. Export metrics vendor-neutrally (the server's
@@ -349,6 +365,10 @@ defer cc.Stop()
 - [ ] Is `MaxAckPending` set (not `-1`) and sized to handler throughput?
       (`nats consumer info` → Max Ack Pending.) Is `AckWait` above worst-case processing time,
       or does the handler send `InProgress()`? (§5)
+- [ ] On a work-queue stream with explicit consumer filters, does a test check that every
+      subject a publisher emits matches some consumer's filter, and does monitoring compare the
+      stream's message count with its consumers' `num_pending` + `num_ack_pending`?
+      (`nats stream subjects <s>`.) (§5, §9)
 - [ ] Is `MaxDeliver` bounded with a `BackOff`, and poison `Term`ed (not `Nak`ed
       to exhaustion)? (grep `MaxDeliver`; consumer config; advisory consumers.) (§5, §6)
 - [ ] Is there a **DLQ stream** fed by `MAX_DELIVERIES` advisories or a final-attempt

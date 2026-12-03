@@ -98,7 +98,12 @@ The mechanics that make everything above real:
 - **No `continue-on-error: true`, `|| true`, `set +e`, or `exit 0` tails on gate steps.**
   Audit grep across workflows; every hit on a security/test job is a finding (Medium-High).
   Same for tools invoked with their own "don't fail" flags (`--exit-code 0`, `--soft-fail`,
-  `npm audit || true`).
+  `npm audit || true`). **And for an output format that changes the exit code:** a scanner in
+  SARIF mode often exits 0 on findings by design, leaving the verdict to whoever reads the SARIF.
+  zizmor does (`--format=sarif`, measured on 1.33.1: five findings, exit 0), and its official
+  action defaults to SARIF, so a step that looks like a gate is a report ([rules/05](05-analysis-gates.md) §5.9). A SARIF
+  upload gates only if code-scanning results block the merge in the ruleset; otherwise run the
+  scanner a second time in a format that exits non-zero.
 - **On GitHub, a private repository on a free plan can have neither.** *"Protected branches are
   available in public repositories with GitHub Free and GitHub Free for organizations"*, and
   *"Rulesets are available in public repositories with GitHub Free and GitHub Free for
@@ -124,7 +129,8 @@ Audit greps for bypass patterns (run across `.github/workflows/`, CI config, Mak
 continue-on-error: true        # on gate jobs/steps
 || true     || exit 0     ; true
 set +e                         # without a matching set -e re-arm
---soft-fail   --exit-code 0   --no-fail   --exit-zero
+--soft-fail   --exit-code 0   --no-fail   --exit-zero   --no-exit-codes
+--format=sarif / --format sarif   # on the gating run, when nothing else fails the step
 npm audit || …    audit-level  none
 allow_failure: true            # GitLab equivalent
 failFast: false                # fine for matrices; check what consumes the result
@@ -290,6 +296,12 @@ default branch went red on the merge commit.
   green as final. It is the first run on the shape most future commits will have.
 - **Name the branch condition beside the check** ("skipped when ≥ N files change") so a
   reviewer can see that a PR only reached one side.
+- **A step appended to an existing hook inherits the hook's early exits.** A pre-commit hook that
+  ends with `exit 0` when no `.go` file is staged never reaches a step added below it on a commit
+  that changes only workflows, and that includes the commit adding the step (field-reported
+  2026-11-29: the gate's own commit went through without it, noticed because the gate's output
+  lines were missing). Read the hook for every early `exit` before appending, put the step above
+  them, and prove it with a commit that touches only the step's own inputs.
 
 ## 3. A gate only gates if failing it makes the artifact unconsumable
 
@@ -385,5 +397,7 @@ release tag directly is the finding.
 - [ ] **Does any check branch on the shape of the diff?** (§2c) Sweep versus small edit,
       release versus not. If so, was the other arm run before merge, and was the default
       branch's run on the merge commit read, not just the PR's?
+- [ ] Does any step of a hook sit after an early `exit` that skips it for the changes it exists to
+      check, and was each new step proved on a commit that touches only its own inputs? (§2c)
 - [ ] **No required gate is skippable to Success (§1), Medium-High:** no required check's job carries an `if:` that PR-controlled input (labels, paths, actor, branch name) can make false, since a job skipped by `if:` reports Success; and the ruleset's required-check names diff clean against the current job names (a renamed job is silently un-required)
 - [ ] Every gate prints the **number of units it enumerated** and the build fails when that number drops — a refactor that moves code into a nested module, a second manifest, a submodule or a sidecar image silently shrinks the gate's scope while the negative control keeps passing (§2, [`rules/11`](11-after-the-gate-fails.md) §5)
