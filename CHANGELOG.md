@@ -5,6 +5,19 @@ All notable changes to SOTA-skills are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- **Under Copilot, the library's hooks do not run, and the setup check now says so.** A field report
+  from a VS Code Copilot session, confirmed in VS Code's `/hooks` view on the same machine: Copilot
+  reads hooks from `~/.copilot/hooks`, `~/.copilot/settings.json` and a repository's own files, never
+  from the user-level `~/.claude/settings.json` where the installer registers them, and VS Code runs
+  no hook at all while `chat.useHooks` is off. So under Copilot the rules guide and nothing is
+  enforced. `verify-setup.sh` row **2h** reports this wherever Copilot Chat is installed (PARTIAL),
+  with the `chat.useHooks` value it finds and a pointer to `/hooks`, which also shows a setting locked
+  by an organization. Registering the hooks for Copilot waits for a test in a session where hooks may
+  run. Row **1b** now says its listing budget is Claude Code's: Copilot in VS Code was seen giving
+  descriptions for 30 of 43 skills. `docs/MULTI-AGENT.md` and `docs/WHAT-IT-DOES.md` are updated to match.
+
 ## [1.62.1] - 2026-12-03
 
 **Front door checked:** WHAT-IT-DOES.md

@@ -75,21 +75,50 @@ default (gemini-cli `docs/cli/gemini-md.md`, fetched 2026-10-06).
     Rules.
   - It warns if a directive names the `sota` skill while `~/.agents/skills` — or a detected
     Antigravity skills directory — is empty, because such an instruction cannot be followed.
-- **Hooks.** The `UserPromptSubmit` re-injection is Claude Code's, and it is the only hook the
-  installer writes. **Antigravity has lifecycle hooks too** (`hooks.json`; its bundled
-  `agy-customizations/docs/hooks.md`, read 2026-10-12): `PreInvocation` can inject an
-  `ephemeralMessage`, but before **every model call**, not once per prompt; `PreToolUse` can
-  allow, deny or rewrite a tool call; `PostToolUse`, `PostInvocation` and `Stop` also exist. Its
-  documented `PostToolUse` receives no tool name or arguments and returns `{}`, so the
-  code-rules hook cannot be ported to it as written. None is installed yet, so for every agent
-  but Claude Code the directive is the only always-on layer the installer sets up.
-- **Check it:** `scripts/verify-setup.sh` reports three rows:
+- **Hooks: Claude Code only, so under any other agent the rules guide and nothing is enforced.**
+  The installer registers its hooks (the routing reminder, code-rules, action-rules, the memory
+  guard and the zsh-equals hook) in `~/.claude/settings.json`, which only Claude Code reads.
+  - **Copilot (CLI and VS Code) has hooks of its own and does not read that file.** GitHub's hooks
+    reference lists `~/.copilot/hooks/*.json`, the `hooks` key of `~/.copilot/settings.json`, and in
+    a repository `.github/hooks/*.json` and `.claude/settings*.json`, never the user-level
+    `~/.claude/settings.json`. Seen 2026-12-03 in VS Code's `/hooks` view, on a machine with the
+    library installed: **0 user hooks**, while a test folder's own `.claude/settings.json` and
+    `.github/hooks/probe.json` were both listed.
+  - **VS Code also runs no hook at all while `chat.useHooks` is off**, and an organization can lock
+    it off; `/hooks` then marks every hook "Won't run". Turning it on lets every repository you open
+    run its own hooks, so it is your decision, not the installer's. `chat.useClaudeHooks` is no way
+    around a lock: it configures the deprecated Local harness, not the Copilot one (VS Code's hooks
+    page, read through a summary, so treat that detail as unverified).
+  - **Untested: whether the library's scripts work under Copilot.** Copilot's camelCase events send
+    `toolName` and `toolArgs` (a JSON string) with tool names such as `bash`; its PascalCase aliases
+    send Claude-style `tool_name` and `tool_input`. VS Code warns that sharing a hook location "does
+    not establish runtime compatibility". No Copilot registration ships until a session where hooks
+    may run shows what the scripts receive and whether a deny and an added context take effect
+    (deferred in [ADOPTION-LOG.md](ADOPTION-LOG.md), 2026-12-03 entry).
+  - **Antigravity has lifecycle hooks too** (`hooks.json`; its bundled
+    `agy-customizations/docs/hooks.md`, read 2026-10-12): `PreInvocation` can inject an
+    `ephemeralMessage`, but before **every model call**, not once per prompt; `PreToolUse` can
+    allow, deny or rewrite a tool call; `PostToolUse`, `PostInvocation` and `Stop` also exist. Its
+    documented `PostToolUse` receives no tool name or arguments and returns `{}`, so the
+    code-rules hook cannot be ported to it as written.
+  - None is installed for any agent but Claude Code, so for them the directive is the only
+    always-on layer the installer sets up.
+- **Skill descriptions may not all reach another agent.** Row 1b measures Claude Code's listing
+  budget. Copilot in VS Code documents no overall limit, yet in two sessions on 2026-12-03 it gave
+  descriptions for the first 30 skills (up to `sota-privacy-compliance`) and names only for the
+  other 13, `sota-python`, `sota-testing` and `sota-secrets-management` among them. A name-only
+  skill is still reachable through the router's table, which is one more reason to load the router.
+  To see your own: ask a fresh session to list its skills, and say which came with a description.
+- **Check it:** `scripts/verify-setup.sh` reports four rows:
   - **1e** — skills are live links, not copies.
   - **1f** — each detected agent reaches `~/.agents/skills`, compared against the checkout's
     count, and each detected Antigravity surface finds the router under its own path.
   - **2b** — each detected agent's global file carries the directive.
+  - **2h** — where Copilot Chat is installed in VS Code: whether the library's hooks are
+    registered where Copilot reads them, and the value of `chat.useHooks` in your settings. A lock
+    set by your organization is not visible in those files, so it points you at `/hooks`.
 
-  All three report PARTIAL, never FAIL. Another agent being installed is not evidence that
+  All four report PARTIAL, never FAIL. Another agent being installed is not evidence that
   you want the library in it.
 
 ## The optional MCP server

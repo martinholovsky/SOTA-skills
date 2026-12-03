@@ -2138,6 +2138,14 @@ unset SOTA_MEMORY_GUARD
 printf '{"skillListingBudgetFraction":0.0002,"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"python3 \\"%s\\""}]}]}}\n' \
   "$VS/repo/scripts/gone/memory-guard-hook.py" > "$VS/home/settings.json"
 vs_probe_partial "a memory guard registration whose script is gone" "2g. memory guard"
+# 2h: Copilot Chat in VS Code. The fixture has no VS Code, so 2h reads N/A there and neither probe
+# can catch for free; each asserts its own branch's wording, not just the row label. (1) the
+# library's hooks registered only where Claude Code reads them; (2) chat.useHooks turned off.
+mkdir -p "$VS/uhome/.vscode/extensions/github.copilot-chat-0.0.0"
+vs_probe_partial "Copilot Chat in VS Code, library hooks registered only for Claude Code" "not registered where Copilot reads them"
+mkdir -p "$VS/uhome/.vscode/extensions/github.copilot-chat-0.0.0" "$VS/uhome/Library/Application Support/Code/User"
+printf '{\n  // "chat.useHooks": true,\n  "chat.useHooks": false\n}\n' > "$VS/uhome/Library/Application Support/Code/User/settings.json"
+vs_probe_partial "chat.useHooks turned off in VS Code" "chat.useHooks is off in your VS Code settings"
 # 2e: the managed block exists and still says `sota`, so checks 2 and 2b PASS; what aged is its
 # content. A block written by an older release, with a paragraph the checkout has since added
 # missing (the 2026-10-25 shell habits): what a `git pull` without install.sh --routing leaves.
@@ -2271,5 +2279,5 @@ echo "      check-invariants.sh COVERED: 1, 2, 3, 4, 6, 7, 8, 10, 11, 13, 14, 15
 echo "      NOT COVERED, and why — every remaining one needs state a worktree lacks:"
 echo "        5, 9        — a version/CHANGELOG-shaped fixture (VERSION vs tag vs top entry)."
 echo "        12          — mtime-based: needs a rendered asset older than its source."
-echo "      verify-setup.sh: checks 1, 1b, 1c, 1d, 1e, 1f, 1g, 1h, 2, 2b, 2c, 2d, 2e, 2f, 2g, 3, 4, 6a, 6b, 7, 8, 9, 9a, 10a, 13. Checks 5"
+echo "      verify-setup.sh: checks 1, 1b, 1c, 1d, 1e, 1f, 1g, 1h, 2, 2b, 2c, 2d, 2e, 2f, 2g, 2h, 3, 4, 6a, 6b, 7, 8, 9, 9a, 10a, 13. Checks 5"
 echo "      and 11 are judgement (N/A by design) and 10b/12 need a different fixture."

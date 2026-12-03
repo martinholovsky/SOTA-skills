@@ -124,7 +124,10 @@ decisions that stopped being right. The full list:
   [WHY-COMPLETENESS-RESIDUAL](WHY-COMPLETENESS-RESIDUAL.md) for why a cross-cutting rule is still
   dropped now and then.
 - **The hooks are Claude Code's.** Other agents get the skills, the directive and your repo's git
-  gates, which hold whatever wrote the commit, but not the Claude Code hooks.
+  gates, which hold whatever wrote the commit, but none of the §1 hooks: under them the rules
+  guide and nothing in §1 is enforced. Copilot reads hooks from other files, and VS Code runs
+  none while `chat.useHooks` is off; `verify-setup.sh` row 2h reports both
+  ([MULTI-AGENT.md](MULTI-AGENT.md)).
 
 ## Where next
 
