@@ -5,7 +5,9 @@ All notable changes to SOTA-skills are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.62.1] - 2026-12-03
+
+**Front door checked:** WHAT-IT-DOES.md
 
 - **`docs/WHAT-IT-DOES.md`: everything the library does for a developer, on one page.** Until now that
   answer was spread across the README's standards list, its skills table, the docs index and the
@@ -15,6 +17,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with the measured completeness lift) and what an **audit finds**, plus what the library does not do.
   Every row names its trigger and the file that does the work; the counts were taken from the tree.
   Linked from the README, the getting-started guide and the docs index.
+- **CI's workflow scanner is zizmor 1.33.1** (was 1.32.0; Dependabot, PR #792), matching the pre-commit
+  hook, which was already on v1.33.1. Its 12 hash pins were checked against PyPI's own file list before the
+  merge, and CI ran 1.33.1 with both deliberate known-bad files still caught (exit 14). zizmor's PyPI files
+  have carried no PEP 740 provenance since 1.23.0 (their release moved into a reusable workflow and the
+  attestation step was commented out); its GitHub release binaries do carry verifiable attestations. The CI
+  install stays hash-pinned to PyPI.
 
 ## [1.62.0] - 2026-12-03
 
@@ -12676,6 +12684,7 @@ Releases **1.10.0 and earlier** are archived: 1.10.0–1.5.0 in
 [docs/CHANGELOG-archive.md](docs/CHANGELOG-archive.md), 1.4.0 and earlier in
 [docs/CHANGELOG-archive-2.md](docs/CHANGELOG-archive-2.md).
 
+[1.62.1]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.62.1
 [1.62.0]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.62.0
 [1.61.1]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.61.1
 [1.61.0]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.61.0
