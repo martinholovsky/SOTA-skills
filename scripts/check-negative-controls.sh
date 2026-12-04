@@ -1891,7 +1891,7 @@ run_vs() {  # sets VS_OUT / VS_RC
   # result), and so a probe can swap in a blind one.
   VS_OUT=$( cd "$VS/repo" && CLAUDE_CONFIG_DIR="$VS/home" HOME="$VS/uhome" PATH="$VS/bin:$PATH" \
             COPILOT_HOME='' CODEX_HOME='' \
-            SOTA_SEARCHERS="${VS_SEARCHERS:-grep}" \
+            SOTA_SEARCHERS="${VS_SEARCHERS:-grep}" SOTA_VERIFY_OS="${VS_OS:-}" \
             CLAUDE_CODE_SHELL="${VS_AGENT_SHELL:-$VS/home/shells/zsh}" SHELL="${VS_LOGIN_SHELL:-/bin/sh}" \
             bash "$VS/repo/scripts/verify-setup.sh" 2>&1 ) || VS_RC=$?
 }
@@ -2146,6 +2146,30 @@ vs_probe_partial "Copilot Chat in VS Code, library hooks registered only for Cla
 mkdir -p "$VS/uhome/.vscode/extensions/github.copilot-chat-0.0.0" "$VS/uhome/Library/Application Support/Code/User"
 printf '{\n  // "chat.useHooks": true,\n  "chat.useHooks": false\n}\n' > "$VS/uhome/Library/Application Support/Code/User/settings.json"
 vs_probe_partial "chat.useHooks turned off in VS Code" "chat.useHooks is off in your VS Code settings"
+# 1i: Windows. The fixture is not Windows, so 1i reads N/A there; VS_OS (SOTA_VERIFY_OS) stands in
+# for uname. Positive control first, in every shard: told it is Windows, the healthy fixture must
+# PASS 1i, or both probes below could catch for free. (1) a python3 on PATH that runs nothing, the
+# shape of a WindowsApps alias with no Python behind it, which `command -v` alone calls present;
+# (2) a hook script whose first line ends in CR. Unprobed: python3 absent from PATH, which this
+# fixture cannot arrange without removing the caller's own python3.
+VS_OS=MINGW64_NT-10.0
+run_vs
+_win_base=0
+while IFS= read -r _l; do
+  case "$_l" in PASS*"1i. Windows"*) _win_base=1 ;; esac
+done <<VSEOF
+$VS_OUT
+VSEOF
+if [ "$_win_base" -ne 1 ]; then
+  echo "  [positive control] the fixture's 1i row is not PASS under a Windows uname, so the 1i probes would be vacuous:"
+  printf '%s\n' "$VS_OUT" | grep -F '1i.' | sed 's/^/    /'
+  exit 1
+fi
+printf '#!/bin/sh\nexit 9009\n' > "$VS/bin/python3"; chmod +x "$VS/bin/python3"
+vs_probe_partial "Windows: a python3 on PATH that runs nothing" "python3 on PATH does not run"
+printf '#!/usr/bin/env python3\r\n' > "$VS/repo/scripts/zsh-equals-hook.py"
+vs_probe_partial "Windows: a hook script with CRLF line endings" "CRLF line endings in zsh-equals-hook.py"
+VS_OS=
 # 2e: the managed block exists and still says `sota`, so checks 2 and 2b PASS; what aged is its
 # content. A block written by an older release, with a paragraph the checkout has since added
 # missing (the 2026-10-25 shell habits): what a `git pull` without install.sh --routing leaves.
@@ -2279,5 +2303,5 @@ echo "      check-invariants.sh COVERED: 1, 2, 3, 4, 6, 7, 8, 10, 11, 13, 14, 15
 echo "      NOT COVERED, and why — every remaining one needs state a worktree lacks:"
 echo "        5, 9        — a version/CHANGELOG-shaped fixture (VERSION vs tag vs top entry)."
 echo "        12          — mtime-based: needs a rendered asset older than its source."
-echo "      verify-setup.sh: checks 1, 1b, 1c, 1d, 1e, 1f, 1g, 1h, 2, 2b, 2c, 2d, 2e, 2f, 2g, 2h, 3, 4, 6a, 6b, 7, 8, 9, 9a, 10a, 13. Checks 5"
+echo "      verify-setup.sh: checks 1, 1b, 1c, 1d, 1e, 1f, 1g, 1h, 1i, 2, 2b, 2c, 2d, 2e, 2f, 2g, 2h, 3, 4, 6a, 6b, 7, 8, 9, 9a, 10a, 13. Checks 5"
 echo "      and 11 are judgement (N/A by design) and 10b/12 need a different fixture."

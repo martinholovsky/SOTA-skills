@@ -5,6 +5,24 @@ All notable changes to SOTA-skills are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- **`verify-setup.sh` row 1i: what stops the hooks on Windows while every other row passes.** Under
+  Git Bash, MSYS2 or Cygwin it runs `python3` rather than only finding it (every library hook starts
+  through `python3`; a Python installed only as `python`/`py`, or a Store app alias with nothing
+  behind it, leaves rows 2c/2d/2f/2g reading PASS while no hook can start), reads each hook script's
+  first line for a carriage return, and notes tracked links checked out as text files in the library
+  checkout. N/A on other systems. A positive control and two part-B probes; `SOTA_VERIFY_OS` stands in
+  for `uname -s` in them. Not yet run on a Windows machine.
+- **`scripts/copilot-hook-check.py` runs on Windows, and measures prompt-time context.** Copilot-format
+  probes carry a `powershell` command beside `bash`; every command is written to read the same in
+  PowerShell, cmd.exe and bash; the library hook is started through a small Python wrapper instead of
+  `env`; an npm-installed `copilot.cmd` gets the prompt on one line. Both formats' prompt-time probes
+  now add context, so the report answers whether `userPromptSubmitted` context reaches the model, which
+  GitHub's hooks reference and `copilot help hooks` (as quoted in a field report) disagree on and the
+  routing hook depends on. POSIX hook commands are now `shlex`-quoted (a folder whose name held `"` or
+  `$` broke them). Self-test: 11 cases, up from 4, each new one mutation-checked.
+
 ## [1.63.0] - 2026-12-03
 
 **Front door checked:** copilot-hook-check · chat.useHooks
