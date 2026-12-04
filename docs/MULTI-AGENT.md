@@ -98,10 +98,17 @@ default (gemini-cli `docs/cli/gemini-md.md`, fetched 2026-10-06).
     with probe hooks in both formats and one real library hook (the zsh-equals hook), runs one
     non-interactive Copilot CLI session there (`--trust-folder` for that folder and run only;
     managed policy still applies), and reports which hooks ran, the fields they received, and
-    whether an exit-2 refusal, a Claude-format deny, a Copilot-format deny and added context each
-    took effect. For VS Code: `--prepare DIR`, then `--analyze DIR`. No Copilot registration ships
-    until that has been run where hooks may run (deferred in [ADOPTION-LOG.md](ADOPTION-LOG.md),
-    2026-12-03 entry).
+    whether an exit-2 refusal, a Claude-format deny and a Copilot-format deny each took effect, and
+    whether context added at the prompt and after a tool reached the model, in each format. The
+    prompt-time pair is the open question: GitHub's hooks reference lists no added context for
+    `userPromptSubmitted`, while `copilot help hooks` was quoted in a field report as saying it is
+    honoured, and the routing hook depends on it. It runs on Windows too: each Copilot-format probe
+    carries a `powershell` command beside `bash`, and every command is written to read the same in
+    PowerShell, cmd.exe and bash (checked as strings by its self-test; not yet run on Windows). For
+    VS Code: `--prepare DIR`, then `--analyze DIR`. No Copilot registration ships until that has
+    been run where hooks may run (deferred in [ADOPTION-LOG.md](ADOPTION-LOG.md), 2026-12-03 entry;
+    a 2026-12-04 report ran its own PowerShell hooks under Copilot CLI on Windows, which shows hooks
+    run there but is not this measurement).
   - **Antigravity has lifecycle hooks too** (`hooks.json`; its bundled
     `agy-customizations/docs/hooks.md`, read 2026-10-12): `PreInvocation` can inject an
     `ephemeralMessage`, but before **every model call**, not once per prompt; `PreToolUse` can
@@ -183,6 +190,15 @@ The installer now does three things:
 - When no link results, it copies **on purpose** with a warning to re-run after every pull.
 
 `verify-setup.sh` check 1e catches an install copied earlier.
+
+**Check 1i, on Windows only (Git Bash, MSYS2 or Cygwin),** reports what stops the hooks there while
+every other row passes. Every library hook starts through `python3`, and rows 2c, 2d, 2f and 2g
+only ask whether a `python3` is on PATH. 1i runs it: a Python installed only as `python` or `py`
+leaves no `python3`, and an App Execution Alias in `…\WindowsApps` with no Python behind it is found
+and runs nothing. It also reads each hook script's first line for a carriage return (a copy that
+bypassed git, so `.gitattributes` never kept it LF), and notes, for contributors, tracked links
+(`CLAUDE.md`, `GEMINI.md`) checked out as text files because `core.symlinks` is off. Tested on macOS
+with `SOTA_VERIFY_OS` standing in for `uname -s`; not yet run on a Windows machine.
 
 **A copy now says which release it is.** Every copied skills directory gets a `.sota-install`
 stamp (version, commit, source checkout). Before this, nothing could tell a stale copy from a

@@ -48,6 +48,7 @@ while [ $# -gt 0 ]; do
       echo
       echo "env: SOTA_SEARCHERS   space-separated searchers for section F"
       echo "                      (default: grep rg ugrep)"
+      echo "     SOTA_VERIFY_OS     replaces \`uname -s\` for check 1i (testing: MINGW64_NT-10.0)"
       exit 0 ;;
     *) echo "unknown argument: $1 (try --help)" >&2; exit 2 ;;
   esac
@@ -513,6 +514,68 @@ elif [ -n "$mcp_lack" ]; then
     "not registered for: $mcp_lack${mcp_have:+ (registered: $mcp_have)}. Optional — these agents load the skills directly. To add the read-only tool path: scripts/install.sh --mcp"
 else
   row "PASS" "1h. MCP server (optional)" "registered for: $mcp_have"
+fi
+
+# --- 1i. Windows: what breaks the hooks there while every other row reads PASS -----------
+# Runs only under Git Bash, MSYS2 or Cygwin (uname -s); SOTA_VERIFY_OS replaces uname for the
+# part-B probes. Each item is a behaviour, not a file check:
+#  - python3 must RUN. Every library hook starts as `#!/usr/bin/env python3` or `python3 …`.
+#    Rows 2c/2d/2f/2g ask only `command -v python3`, which misses a Python installed solely as
+#    `python` or `py` (no python3 at all) and, on Windows, finds an App Execution Alias in
+#    …/WindowsApps that no installed Python backs (found, runs nothing; the alias's exact
+#    output and exit code are not measured here). 3.9 is the floor the scripts are written for.
+#  - the hook scripts' first line must not end in CR: the checkout's .gitattributes keeps
+#    *.sh/*.py LF, but a copy that bypassed git (a zip download, an editor's save) can carry
+#    CRLF, and `#!/usr/bin/env python3\r` names no program.
+#  - tracked symlinks (CLAUDE.md, GEMINI.md -> AGENTS.md) checked out as text files mean
+#    core.symlinks is off in the checkout. Contributors only: INFO, never PARTIAL.
+win_os="${SOTA_VERIFY_OS:-$(uname -s 2>/dev/null || echo unknown)}"
+case "$win_os" in
+  MINGW*|MSYS*|CYGWIN*) win=1 ;;
+  *) win=0 ;;
+esac
+if [ "$win" -eq 0 ]; then
+  row "N/A" "1i. Windows" "not Windows ($win_os)"
+else
+  win_bad=""; win_info=""
+  win_py=$(command -v python3 2>/dev/null || true)
+  if [ -z "$win_py" ]; then
+    win_bad="python3 is not on PATH, and every library hook starts through python3: a Python installed only as \`python\` or \`py\` cannot run them (install one that provides python3, or put a python3 on Git Bash's PATH)"
+  elif ! python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 3)' >/dev/null 2>&1; then
+    case "$win_py" in
+      *WindowsApps*) win_why=" ($win_py is an App Execution Alias; with no Python installed behind it, it runs nothing)" ;;
+      *) win_why=" ($win_py)" ;;
+    esac
+    win_bad="python3 on PATH does not run Python 3.9 or later$win_why, so the library's hooks cannot start"
+  fi
+  win_crlf=""
+  for f in plugin-routing-hook.sh plugin-notice.sh plugin-budget-check.sh update-reminder.sh \
+           code-rules-hook.py action-rules-hook.py memory-guard-hook.py zsh-equals-hook.py; do
+    [ -f "$LIB_ROOT/scripts/$f" ] || continue
+    win_first=""
+    IFS= read -r win_first < "$LIB_ROOT/scripts/$f" || true
+    case "$win_first" in *$'\r') win_crlf="${win_crlf:+$win_crlf, }$f" ;; esac
+  done
+  if [ -n "$win_crlf" ]; then
+    win_bad="${win_bad:+$win_bad; }CRLF line endings in $win_crlf: the first line names a program ending in a carriage return, so the hook cannot start (re-clone with git, which applies the checkout's .gitattributes)"
+  fi
+  if [ -e "$LIB_ROOT/.git" ]; then
+    for f in CLAUDE.md GEMINI.md; do
+      case "$(git -C "$LIB_ROOT" ls-files -s -- "$f" 2>/dev/null || true)" in
+        120000*) [ -L "$LIB_ROOT/$f" ] || win_info="${win_info:+$win_info, }$f" ;;
+      esac
+    done
+  fi
+  if [ -n "$win_info" ]; then
+    win_info="tracked links checked out as text files in the library checkout ($win_info): git core.symlinks is off there, so editing one does not edit AGENTS.md. Matters only to contributors; see sota-docs-workflow rules/01 §10"
+  fi
+  if [ -n "$win_bad" ]; then
+    row "PARTIAL" "1i. Windows" "$win_bad${win_info:+. Also: $win_info}"
+  elif [ -n "$win_info" ]; then
+    row "INFO" "1i. Windows" "python3 runs ($win_py), hook scripts are LF. $win_info"
+  else
+    row "PASS" "1i. Windows" "python3 runs ($win_py), hook scripts are LF"
+  fi
 fi
 
 [ -f "$CLAUDE_HOME/CLAUDE.md" ] && grep -qi 'sota' "$CLAUDE_HOME/CLAUDE.md" 2>/dev/null && directive=1

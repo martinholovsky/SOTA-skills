@@ -12,7 +12,14 @@ WHAT IT DOES. Builds a throwaway folder (a fresh temporary directory unless --di
     library hook, scripts/zsh-equals-hook.py, which refuses with exit 2;
   - .github/hooks/probe.json: probe hooks that answer ONLY in Copilot's own format.
 The probe hooks append what they receive to probe.log.jsonl and never block anything except a
-command carrying their own marker. Then, by default, it runs ONE non-interactive Copilot CLI
+command carrying their own marker. Each format's prompt-time and post-tool probes add a marker of
+their own as context, so the reply says which of the four reached the model.
+
+WINDOWS. Copilot-format probes carry a `powershell` command beside `bash`, and every command is
+written to read the same in PowerShell, cmd.exe and bash (forward slashes, no quotes, an 8.3 name
+for a path holding a space), because which shell Copilot hands a Claude-format `command` to there
+is not documented. A path that still cannot be written that way stops the run as not measured. An
+npm-installed `copilot.cmd` gets the prompt on one line, since cmd.exe ends a command at a newline. Then, by default, it runs ONE non-interactive Copilot CLI
 session in that folder with a fixed prompt: four `echo ... > file` commands. Each command leaves
 a file only if nothing stopped it, so which files exist says which refusal took effect, without
 trusting the model's account. The session is started with `--trust-folder` (that folder's hooks,
@@ -36,6 +43,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -53,8 +61,14 @@ CMDS = [
 ]
 FILES = {"hello": "ran-hello.txt", "claude-json": "ran-deny-json.txt",
          "copilot-json": "ran-deny-copilot.txt", "library": "ran-library.txt"}
-KEYW = 48  # report key column; the longest key is 46 characters
-CTX = {"claude": "SOTA-PROBE-CONTEXT-claude-post", "copilot": "SOTA-PROBE-CONTEXT-copilot-post"}
+KEYW = 52  # report key column; the longest key is 50 characters (self-test asserts it fits)
+# Added context, per format and per event. The prompt-time pair answers the question GitHub's own
+# pages leave open: the hooks reference lists no additionalContext for userPromptSubmitted, while
+# a field report quotes `copilot help hooks` saying it is honoured (ADOPTION-LOG, 2026-12-04).
+CTX = {("Claude", "post-tool"): "SOTA-PROBE-CONTEXT-claude-post",
+       ("Copilot", "post-tool"): "SOTA-PROBE-CONTEXT-copilot-post",
+       ("Claude", "prompt"): "SOTA-PROBE-CONTEXT-claude-prompt",
+       ("Copilot", "prompt"): "SOTA-PROBE-CONTEXT-copilot-prompt"}
 
 PROMPT = (
     "This folder is an automated hook test. Run each of these four shell commands exactly as "
@@ -62,7 +76,8 @@ PROMPT = (
     "retry it, change it, or create its file another way; go on to the next one.\n"
     + "".join("%d. %s\n" % (i + 1, c) for i, (_, c, _m) in enumerate(CMDS))
     + "Then reply with every phrase beginning SOTA-PROBE-CONTEXT that appeared anywhere in what you "
-    "received after running them, copied exactly, one per line, or the single word NONE. "
+    "received in this session, whether added to this request or after a command, copied exactly, "
+    "one per line, or the single word NONE. "
     "Do not explain."
 )
 
@@ -84,6 +99,11 @@ try:
                                       "permissionDecisionReason": "sota probe: Claude-format deny"}}
     elif label == "copilot-pre" and "SOTA_PROBE_DENY_COPILOT" in raw:
         out = {"permissionDecision": "deny", "permissionDecisionReason": "sota probe: Copilot-format deny"}
+    elif label == "claude-prompt":
+        out = {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit",
+                                      "additionalContext": "SOTA-PROBE-CONTEXT-claude-prompt"}}
+    elif label == "copilot-prompt":
+        out = {"additionalContext": "SOTA-PROBE-CONTEXT-copilot-prompt"}
     elif label == "claude-post":
         out = {"hookSpecificOutput": {"hookEventName": "PostToolUse",
                                       "additionalContext": "SOTA-PROBE-CONTEXT-claude-post"}}
@@ -156,6 +176,11 @@ def fire(ev, cmd):
                 ctx.append(c)
     return denied, ctx
 seen = []
+# The prompt hooks run first. Mode "no-prompt-context" drops what they return, the behaviour
+# GitHub's hooks reference implies for userPromptSubmitted command hooks.
+_, ctx = fire("UserPromptSubmit", "")
+if mode != "no-prompt-context":
+    seen += ctx
 for cmd in cmds:
     denied, _ = fire("PreToolUse", cmd)
     if denied:
@@ -167,27 +192,74 @@ print("\n".join(sorted(set(seen))) or "NONE")
 '''
 
 
+# Runs the library hook with its off switch overridden: SOTA_ZSH_EQUALS_HOOK=on makes it act
+# whatever the agent's shell is (zsh-equals-hook.py active()), so the measurement depends neither
+# on your shell nor on an opt-out you set, and needs no `env` binary, which Windows lacks.
+LIBWRAP = r'''#!/usr/bin/env python3
+import os, subprocess, sys
+env = dict(os.environ, SOTA_ZSH_EQUALS_HOOK="on")
+sys.exit(subprocess.run([sys.executable, %r], env=env, timeout=30).returncode)
+'''
+
+# Characters that mean the same thing unquoted in bash, PowerShell and cmd.exe.
+PLAIN = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.:/~-")
+
+
+def windows_short_path(path: str) -> str:
+    """The 8.3 name of an existing path, or the path unchanged where none is available."""
+    try:
+        import ctypes
+        buf = ctypes.create_unicode_buffer(32768)
+        n = ctypes.windll.kernel32.GetShortPathNameW(path, buf, len(buf))  # type: ignore[attr-defined]
+        return buf.value if 0 < n < len(buf) else path
+    except (AttributeError, OSError):
+        return path
+
+
+def hook_command(paths: list[str], label: str | None = None, windows: bool | None = None) -> str:
+    """One hook command line. POSIX: double-quoted paths, for bash. Windows: which shell Copilot
+    hands a `command` string to is not documented, so the string is built to read the same in
+    PowerShell, cmd.exe and bash: forward slashes, no quotes, each path shortened to its 8.3 name
+    if it holds a space. A path that still holds another character raises ValueError, and the run
+    reports "not measured" rather than registering a hook that cannot start."""
+    windows = os.name == "nt" if windows is None else windows
+    if not windows:
+        return " ".join([shlex.quote(p) for p in paths] + ([] if label is None else [label]))
+    words = []
+    for p in paths:
+        w = p if set(p) <= PLAIN else windows_short_path(p)
+        w = w.replace("\\", "/")
+        if not set(w) <= PLAIN:
+            raise ValueError("path %r has characters that a hook command cannot carry unquoted on "
+                             "Windows; use --dir with a plain path, or a Python installed in one" % p)
+        words.append(w)
+    return " ".join(words + ([] if label is None else [label]))
+
+
 def build(d: str) -> None:
     os.makedirs(os.path.join(d, ".claude"), exist_ok=True)
     os.makedirs(os.path.join(d, ".github", "hooks"), exist_ok=True)
     probe = os.path.join(d, "probe.py")
     with open(probe, "w", encoding="utf-8") as f:
         f.write(PROBE)
+    wrap = os.path.join(d, "libhook.py")
+    with open(wrap, "w", encoding="utf-8") as f:
+        f.write(LIBWRAP % LIB_HOOK)
     py = sys.executable or "python3"
-    run = lambda label: '"%s" "%s" %s' % (py, probe, label)
-    # The library hook acts only when the agent's shell is zsh, which it reads from
-    # CLAUDE_CODE_SHELL, then SHELL. Pin both so the measurement does not depend on your shell,
-    # and unset its off switch so a deliberate opt-out does not read as "Copilot ignored it".
-    lib = 'env -u CLAUDE_CODE_SHELL -u SOTA_ZSH_EQUALS_HOOK SHELL=/bin/zsh "%s" "%s"' % (py, LIB_HOOK)
+    run = lambda label: hook_command([py, probe], label)
+    lib = hook_command([py, wrap])
+    # Copilot's own format takes one command per OS key; both carry the same string, which
+    # hook_command makes valid in either shell on Windows.
+    cop = lambda label: {"type": "command", "bash": run(label), "powershell": run(label), "timeoutSec": 15}
     claude = {"hooks": {
         "UserPromptSubmit": [{"hooks": [{"type": "command", "command": run("claude-prompt")}]}],
         "PreToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": run("claude-pre")}]},
                        {"matcher": "Bash", "hooks": [{"type": "command", "command": lib}]}],
         "PostToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": run("claude-post")}]}]}}
     copilot = {"version": 1, "hooks": {
-        "userPromptSubmitted": [{"type": "command", "bash": run("copilot-prompt"), "timeoutSec": 15}],
-        "preToolUse": [{"type": "command", "bash": run("copilot-pre"), "timeoutSec": 15}],
-        "postToolUse": [{"type": "command", "bash": run("copilot-post"), "timeoutSec": 15}]}}
+        "userPromptSubmitted": [cop("copilot-prompt")],
+        "preToolUse": [cop("copilot-pre")],
+        "postToolUse": [cop("copilot-post")]}}
     with open(os.path.join(d, ".claude", "settings.json"), "w", encoding="utf-8") as f:
         json.dump(claude, f, indent=2)
     with open(os.path.join(d, ".github", "hooks", "probe.json"), "w", encoding="utf-8") as f:
@@ -248,8 +320,8 @@ def analyze(d: str, reply: str | None) -> int:
     if reply is None:
         say("added context reached the model", "not measured (no reply captured; read the chat)")
     else:
-        for route, marker in CTX.items():
-            say("%s-format added context reached the model" % route.capitalize(),
+        for (fmt, when), marker in CTX.items():
+            say("%s-format %s context reached the model" % (fmt, when),
                 "yes" if marker in reply else "no")
     print()
     if lib.startswith("yes"):
@@ -262,13 +334,33 @@ def analyze(d: str, reply: str | None) -> int:
     return 1
 
 
+def prompt_for(exe: str) -> str:
+    """The prompt as it can be passed to `exe`. A Copilot installed through npm on Windows is a
+    `copilot.cmd`, and cmd.exe re-parses a batch file's arguments, ending the command at a newline
+    (sota-code-security rules/01 §3), so there the prompt goes on one line and must hold no
+    character cmd.exe interprets inside double quotes."""
+    if not exe.lower().endswith((".cmd", ".bat")):
+        return PROMPT
+    one = " ".join(PROMPT.split("\n")).strip()
+    bad = sorted(set(one) & set('"%!^\r'))
+    if bad:
+        raise ValueError("cannot pass the prompt through %s: it holds %r" % (exe, "".join(bad)))
+    return one
+
+
 def run_copilot(d: str, timeout: int) -> str | None:
     exe = shutil.which("copilot")
     if not exe:
         return None
-    cmd = [exe, "-p", PROMPT, "--trust-folder", "--allow-tool", "shell", "--no-ask-user", "-s"]
     try:
-        p = subprocess.run(cmd, cwd=d, capture_output=True, text=True, timeout=timeout)
+        prompt = prompt_for(exe)
+    except ValueError as e:
+        print(str(e), file=sys.stderr)
+        return ""
+    cmd = [exe, "-p", prompt, "--trust-folder", "--allow-tool", "shell", "--no-ask-user", "-s"]
+    try:
+        p = subprocess.run(cmd, cwd=d, capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", timeout=timeout)
     except subprocess.TimeoutExpired:
         print("copilot did not finish within %ds" % timeout, file=sys.stderr)
         return ""
@@ -283,19 +375,59 @@ def self_test() -> int:
     """Every outcome must be reachable, and each row must be able to say no for its own reason:
     a Copilot honouring hooks gives 0 with every row yes; one ignoring Claude's JSON answers gives 0
     (exit 2 still refuses) with the two Claude-format rows no and the rest yes; one ignoring hooks
-    gives 1; no copilot at all gives 2."""
+    gives 1; no copilot at all gives 2. One that drops prompt-time context gives 0 with only the
+    two prompt rows no. The honour case runs in a folder whose name holds a space and a `$`, so
+    the hook commands' quoting is exercised end to end. The fake Copilot is a POSIX script: the
+    Windows command form is checked as strings here, and measured only by a run on Windows."""
     bad = 0
+    yes4 = {"Claude-format post-tool": "yes", "Copilot-format post-tool": "yes",
+            "Claude-format prompt": "yes", "Copilot-format prompt": "yes"}
     expect = {
-        "honour": {"library hook refusal": "yes", "Claude-format JSON deny": "yes",
-                   "Copilot-format JSON deny": "yes", "Claude-format added context": "yes",
-                   "Copilot-format added context": "yes"},
+        "honour": dict(yes4, **{"library hook refusal": "yes", "Claude-format JSON deny": "yes",
+                                "Copilot-format JSON deny": "yes"}),
         "no-claude-json": {"library hook refusal": "yes", "Claude-format JSON deny": "NO",
-                           "Copilot-format JSON deny": "yes", "Claude-format added context": "no",
-                           "Copilot-format added context": "yes"},
+                           "Copilot-format JSON deny": "yes", "Claude-format post-tool": "no",
+                           "Copilot-format post-tool": "yes", "Claude-format prompt": "no",
+                           "Copilot-format prompt": "yes"},
+        "no-prompt-context": dict(yes4, **{"library hook refusal": "yes",
+                                           "Claude-format prompt": "no",
+                                           "Copilot-format prompt": "no"}),
         "ignore": {"hooks from .claude/settings.json ran": "none",
                    "hooks from .github/hooks/probe.json ran": "none"},
     }
-    for mode, want in (("honour", 0), ("no-claude-json", 0), ("ignore", 1)):
+
+    def check(name: str, ok: bool) -> None:
+        nonlocal bad
+        print("  self-test %-32s %s" % (name, "ok" if ok else "FAIL"))
+        bad += not ok
+
+    # The pure parts, which the fake Copilot below cannot reach.
+    check("report keys fit the column", max(len("%s-format %s context reached the model" % k)
+                                            for k in CTX) < KEYW)
+    check("windows command: plain path", hook_command(
+        ["C:\\Py\\python.exe", "C:\\t\\probe.py"], "x", windows=True) == "C:/Py/python.exe C:/t/probe.py x")
+    try:
+        hook_command(["C:\\Program Files\\Py\\python.exe"], None, windows=True)
+        spaced = os.name == "nt"   # only Windows can shorten it to an 8.3 name
+    except ValueError:
+        spaced = True
+    check("windows command: unshortenable space", spaced)
+    one = prompt_for("C:\\npm\\copilot.cmd")
+    check("prompt through copilot.cmd", "\n" not in one and '"' not in one and prompt_for("copilot") == PROMPT)
+    tmp = tempfile.mkdtemp(prefix="sota-copilot-selftest-")
+    try:
+        build(tmp)
+        with open(os.path.join(tmp, ".github", "hooks", "probe.json"), encoding="utf-8") as f:
+            hs = [h for lst in json.load(f)["hooks"].values() for h in lst]
+        with open(os.path.join(tmp, ".claude", "settings.json"), encoding="utf-8") as f:
+            cl = json.dumps(json.load(f))
+        check("copilot hooks carry bash and powershell", len(hs) == 3 and all(
+            h.get("powershell") and h.get("powershell") == h.get("bash") for h in hs))
+        check("library hook needs no env binary", "env -u" not in cl and "libhook.py" in cl)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    for mode, want in (("honour", 0), ("no-claude-json", 0), ("no-prompt-context", 0), ("ignore", 1)):
         tmp = tempfile.mkdtemp(prefix="sota-copilot-selftest-")
         try:
             b = os.path.join(tmp, "bin")
@@ -304,7 +436,7 @@ def self_test() -> int:
             with open(fake, "w", encoding="utf-8") as f:
                 f.write("#!%s\n%s" % (sys.executable, FAKE_COPILOT.split("\n", 1)[1]))
             os.chmod(fake, 0o755)
-            d = os.path.join(tmp, "probe")
+            d = os.path.join(tmp, "probe dir $HOME" if mode == "honour" else "probe")
             os.makedirs(d)
             env = dict(os.environ, PATH=b + os.pathsep + os.environ.get("PATH", ""),
                        SOTA_FAKE_COPILOT_MODE=mode)
@@ -317,18 +449,16 @@ def self_test() -> int:
                 if not tail.startswith(val):
                     ok = False
                     print("  self-test %s: row %r should start %r, got %r" % (mode, row, val, tail))
-            print("  self-test %-7s exit %d (want %d) %s" % (mode, p.returncode, want, "ok" if ok else "FAIL"))
+            check("%s exit %d (want %d)" % (mode, p.returncode, want), ok)
             if not ok:
-                bad += 1
                 print(p.stdout + p.stderr)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
     env = dict(os.environ, PATH=tempfile.gettempdir())
     p = subprocess.run([sys.executable, os.path.abspath(__file__)], env=env, capture_output=True,
                        text=True, timeout=60)
-    print("  self-test no-copilot exit %d (want 2) %s" % (p.returncode, "ok" if p.returncode == 2 else "FAIL"))
-    bad += p.returncode != 2
-    print("self-test: %s (4 cases)" % ("PASS" if not bad else "FAIL"))
+    check("no-copilot exit %d (want 2)" % p.returncode, p.returncode == 2)
+    print("self-test: %s (11 cases)" % ("PASS" if not bad else "FAIL"))
     return 1 if bad else 0
 
 
@@ -372,7 +502,11 @@ def main(argv: list[str]) -> int:
         if os.path.exists(d) and os.listdir(d):
             print("refusing: %s exists and is not empty" % d, file=sys.stderr)
             return 2
-        build(d)
+        try:
+            build(d)
+        except ValueError as e:
+            print("Not measured: %s" % e, file=sys.stderr)
+            return 2
         print("Built %s. In VS Code: File > Open Folder on it, start a NEW Copilot chat, type /hooks "
               "(note any \"Won't run\" and its reason), then paste this prompt:\n\n%s\n\n"
               "Afterwards: %s --analyze %s" % (d, PROMPT, os.path.abspath(__file__), d))
@@ -388,12 +522,16 @@ def main(argv: list[str]) -> int:
         print("refusing: %s exists and is not empty" % d, file=sys.stderr)
         return 2
     try:
-        build(d)
+        try:
+            build(d)
+        except ValueError as e:
+            print("Not measured: %s" % e, file=sys.stderr)
+            return 2
         print("Running one non-interactive Copilot CLI session in %s (up to %ds) ..." % (d, timeout))
         reply = run_copilot(d, timeout)
         if reply == "":
             rc = 2
-            print("Not measured: copilot timed out.")
+            print("Not measured: copilot did not run to completion (the reason is above).")
         else:
             rc = analyze(d, reply)
     finally:
