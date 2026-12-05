@@ -1889,7 +1889,7 @@ run_vs() {  # sets VS_OUT / VS_RC
   # SOTA_SEARCHERS pinned to one searcher so section F is deterministic across
   # machines (whether rg or ugrep happens to be installed must not change a probe's
   # result), and so a probe can swap in a blind one.
-  VS_OUT=$( cd "$VS/repo" && CLAUDE_CONFIG_DIR="$VS/home" HOME="$VS/uhome" PATH="$VS/bin:$PATH" \
+  VS_OUT=$( cd "$VS/repo" && CLAUDE_CONFIG_DIR="$VS/home" HOME="$VS/uhome" PATH="$VS/bin:${VS_PATH:-$PATH}" \
             COPILOT_HOME='' CODEX_HOME='' \
             SOTA_SEARCHERS="${VS_SEARCHERS:-grep}" SOTA_VERIFY_OS="${VS_OS:-}" \
             CLAUDE_CODE_SHELL="${VS_AGENT_SHELL:-$VS/home/shells/zsh}" SHELL="${VS_LOGIN_SHELL:-/bin/sh}" \
@@ -2150,8 +2150,9 @@ vs_probe_partial "chat.useHooks turned off in VS Code" "chat.useHooks is off in 
 # for uname. Positive control first, in every shard: told it is Windows, the healthy fixture must
 # PASS 1i, or both probes below could catch for free. (1) a python3 on PATH that runs nothing, the
 # shape of a WindowsApps alias with no Python behind it, which `command -v` alone calls present;
-# (2) a hook script whose first line ends in CR. Unprobed: python3 absent from PATH, which this
-# fixture cannot arrange without removing the caller's own python3.
+# (2) a hook script whose first line ends in CR; (3) no python3 on PATH at all, Python present only
+# under another name: VS_PATH replaces the caller's PATH with one directory of links to every command
+# on it except python3*, so the run keeps every tool it needs and loses only that one.
 VS_OS=MINGW64_NT-10.0
 run_vs
 _win_base=0
@@ -2169,6 +2170,25 @@ printf '#!/bin/sh\nexit 9009\n' > "$VS/bin/python3"; chmod +x "$VS/bin/python3"
 vs_probe_partial "Windows: a python3 on PATH that runs nothing" "python3 on PATH does not run"
 printf '#!/usr/bin/env python3\r\n' > "$VS/repo/scripts/zsh-equals-hook.py"
 vs_probe_partial "Windows: a hook script with CRLF line endings" "CRLF line endings in zsh-equals-hook.py"
+_np="$VS/nopy"
+rm -rf "$_np"; mkdir -p "$_np"
+_old_ifs=$IFS; IFS=:
+# shellcheck disable=SC2086  # split on IFS=: on purpose: one word per PATH entry
+for _d in $PATH; do
+  [ -d "$_d" ] || continue
+  for _e in "$_d"/*; do
+    _n=${_e##*/}
+    case "$_n" in python3*) continue ;; esac
+    if [ -x "$_e" ] && [ ! -e "$_np/$_n" ] && [ ! -L "$_np/$_n" ]; then ln -s "$_e" "$_np/$_n"; fi
+  done
+done
+IFS=$_old_ifs
+PATH="$VS/bin:$_np" command -v python3 >/dev/null 2>&1 && { echo "probe 1i (no python3) mutation did not land: python3 still on the filtered PATH — aborting"; exit 1; }
+PATH="$VS/bin:$_np" command -v git >/dev/null 2>&1 || { echo "probe 1i (no python3) fixture lost git — aborting"; exit 1; }
+VS_PATH="$_np"
+vs_probe_partial "Windows: no python3 on PATH (Python only as python or py)" "python3 is not on PATH, and every library hook"
+VS_PATH=
+rm -rf "$_np"
 VS_OS=
 # 2e: the managed block exists and still says `sota`, so checks 2 and 2b PASS; what aged is its
 # content. A block written by an older release, with a paragraph the checkout has since added

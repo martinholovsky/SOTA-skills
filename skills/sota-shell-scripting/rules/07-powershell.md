@@ -194,8 +194,23 @@ policy by typing the script contents at the command line when they can't run a s
   `Invoke-WebRequest` "may not mark the files as coming from the Internet Zone"
   (about_Execution_Policies), so a download through them cannot be assumed marked — and
   RemoteSigned cannot be assumed to stop it.
+- **Two hosts, two stores: the policy you read in one is not the other's.** A reliability trap,
+  not a security one. Windows PowerShell 5.1 keeps the CurrentUser and LocalMachine policies in
+  the registry (`HKCU:`/`HKLM:\Software\Microsoft\PowerShell\1\ShellIds\Microsoft.PowerShell`);
+  PowerShell 7 keeps them in `powershell.config.json`, per user and in `$PSHOME`
+  (about_Execution_Policies, the 5.1 and 7.5 pages). Group Policy is split the same way:
+  PowerShell 7's *Turn on Script Execution* sits under **PowerShell Core** and follows the Windows
+  PowerShell setting only when its *Use Windows PowerShell Policy setting* field is set, and "These
+  PowerShell Core Administrative Templates don't include settings for Windows PowerShell"
+  (about_Group_Policy_Settings). So on a managed machine `pwsh` can run a script that
+  `powershell.exe -File` refuses with "running scripts is disabled on this system", while
+  `Get-ExecutionPolicy -List` read in `pwsh` shows `RemoteSigned` (field-reported 2026-12-04 from a
+  managed Windows machine; not reproduced here). Read the policy **in the host that will run the
+  script**, and name that host in the command (`pwsh -NoProfile -File …`) instead of whatever
+  `powershell` resolves to on PATH.
 - Audit: a remediation that says "set the execution policy to RemoteSigned" and stops =
-  **Info, and wrong** — record what actually gates execution.
+  **Info, and wrong** — record what actually gates execution. A setup or troubleshooting step
+  that reads the policy in one host and runs the script in the other = **Low**.
 
 ## 7. Versions, and the EOL date beside each one
 
@@ -232,6 +247,35 @@ with `Invoke-Formatter` as the `shfmt` analogue.
   rules/11](../../sota-code-security/rules/11-dead-path-diagnostics.md) §7. A misconfigured `-Path` that matches no `.ps1` reports zero findings and
   exits 0, which is the empty-denominator signature this repo gates on.
 
+## 9. A script that reads stdin: test it the way its caller runs it
+
+**Rule: a script whose input arrives on stdin (an agent hook, a git hook, a CI filter) is tested
+as a separate process with a real stdin, never by piping into it inside a PowerShell session.**
+"stdin isn't connected to the PowerShell pipeline for input" (about_Pipelines).
+
+```powershell
+# BAD — runs the script in THIS session; the string arrives as pipeline input ($input),
+# not on stdin, so a hook that reads [Console]::In reads this session's console instead
+'{"tool_input":{"command":"rm -rf /"}}' | .\hook.ps1
+
+# GOOD — a new process, and pipeline input written to its stdin, as the caller does it
+Get-Content -Raw .\payload.json | pwsh -NoProfile -File .\hook.ps1
+$LASTEXITCODE                         # the status the caller reads (§3: -File)
+```
+
+- **The in-session test exercises a different input path from production.** A script file receives
+  pipeline input through `$input` (about_Automatic_Variables), while a hook written for its real
+  caller reads `[Console]::In`. The test then sees no payload, or waits on the console, and says
+  nothing about the hook; field-reported 2026-12-04 while testing a Copilot CLI hook, where
+  `cmd /c "type payload.json | powershell -File hook.ps1"` reached the script and the in-session pipe
+  did not (not reproduced here).
+- **`pwsh -File -` is not the fix.** With `-`, "commands are read from standard input"
+  (about_Pwsh): the payload is executed as PowerShell, the injection shape of §5.
+- Check what the caller checks: the new process's exit code and its stdout, one JSON object where
+  the caller parses JSON.
+- Audit: a hook or filter whose only test pipes into it in-session = **Medium** (it is untested on
+  its real input path).
+
 ## Audit checklist
 
 - [ ] Does every `.ps1` that runs in CI, deploy or an entrypoint set `$ErrorActionPreference`
@@ -259,7 +303,11 @@ with `Invoke-Formatter` as the `shfmt` analogue.
       password or token onto a native command line (§5)?
 - [ ] Is an execution policy cited anywhere as a security control, or a file fetched with `curl.exe`/`Invoke-WebRequest`/
       `Invoke-RestMethod` assumed to carry the mark-of-the-web (§6)?
+- [ ] Where a script must run on Windows, is the policy read in the host that runs it, and is
+      that host named (`pwsh` or `powershell.exe`) rather than left to PATH (§6)?
 - [ ] Is the target dialect stated (7.x vs Windows PowerShell 5.1), and is each pinned version
       recorded with its end-of-support date? (§7)
 - [ ] Does CI run PSScriptAnalyzer over the whole tree, gate on Warning and above, and has the
       gate been watched producing a finding rather than only a clean run? (§8)
+- [ ] Is a script that reads stdin (a hook, a filter) tested as a separate process with a real
+      stdin, rather than by piping into it inside a session or through `pwsh -File -`? (§9)
