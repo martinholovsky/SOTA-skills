@@ -12,8 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   through `python3`; a Python installed only as `python`/`py`, or a Store app alias with nothing
   behind it, leaves rows 2c/2d/2f/2g reading PASS while no hook can start), reads each hook script's
   first line for a carriage return, and notes tracked links checked out as text files in the library
-  checkout. N/A on other systems. A positive control and two part-B probes; `SOTA_VERIFY_OS` stands in
-  for `uname -s` in them. Not yet run on a Windows machine.
+  checkout. N/A on other systems. A positive control and three part-B probes, one per PARTIAL branch
+  (the third, no `python3` on PATH at all, runs on a PATH of links to every command but `python3*`);
+  `SOTA_VERIFY_OS` stands in for `uname -s` in them. Not yet run on a Windows machine.
 - **`scripts/copilot-hook-check.py` runs on Windows, and measures prompt-time context.** Copilot-format
   probes carry a `powershell` command beside `bash`; every command is written to read the same in
   PowerShell, cmd.exe and bash; the library hook is started through a small Python wrapper instead of
@@ -22,6 +23,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   GitHub's hooks reference and `copilot help hooks` (as quoted in a field report) disagree on and the
   routing hook depends on. POSIX hook commands are now `shlex`-quoted (a folder whose name held `"` or
   `$` broke them). Self-test: 11 cases, up from 4, each new one mutation-checked.
+
+- **`sota-shell-scripting` rules/07: two Windows traps from a Copilot hooks report.** §6: Windows
+  PowerShell 5.1 and PowerShell 7 keep the execution policy in different stores (the registry;
+  `powershell.config.json`) under different Group Policy paths, so one host can refuse a script the
+  other runs; read the policy in the host that will run it and name that host. New §9: a script that
+  reads stdin (a hook, a filter) is tested as a separate process with a real stdin, since "stdin
+  isn't connected to the PowerShell pipeline for input", and `pwsh -File -` executes the payload.
+  Both cite Microsoft's pages; the reporter's observations are marked not reproduced. Two checklist
+  items.
+- **The code-rules hook no longer reads "received in this session" as session management.** The
+  session/token row fired on a prompt string. A new excluded sense, a past-tense verb before "in this
+  session", blanks 26 of 356 local code lines holding "this session" and none of the 19 that carry an
+  auth word; "credentials previously set in this session" and every verb-less "this session" still
+  fire. Four self-test cases, two mutations each caught.
 
 ## [1.63.0] - 2026-12-03
 
