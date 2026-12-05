@@ -279,7 +279,16 @@ EXCLUDE = {
         # per-session token printed at startup", which the older `per[- ](\w+ )?tokens?` sense above
         # already blanked (a pre-existing miss, not this line's). Only the phrase is blanked, so a
         # session word beside it still fires ("the per-session cookie").
-        r"|(?:\b|_)per[_ -]sessions?\b",
+        r"|(?:\b|_)per[_ -]sessions?\b"
+        # "this session" as the span of a run, led by what happened in it: "received in this
+        # session", "a page created earlier in this session", "named in this session". Of 356 local
+        # code lines holding "this session" (2026-12-05), this blanks 26, all read and none session
+        # management, and 0 of the 19 that carry an auth word; it leaves "credentials previously SET
+        # in this session", "given for a server in this session" and every verb-less "this
+        # session" (Session.swift, mod_session, gnutls) firing. Found when the row fired on a prompt
+        # string ("…anywhere in what you received in this session…", ADOPTION-LOG 2026-12-05).
+        r"|\b(received|named|written|created|read|loaded|built|build|seen|pinned|enabled|opened"
+        r"|delivered|edited|invoked|run|ran)( (earlier|already|so far))? in this session\b",
         re.I),
 }
 
@@ -969,13 +978,19 @@ def self_test() -> int:
                  # D-Bus's env var (field report 2026-11-21): `\b` cannot sit between `_` and SESSION
                  'env = f"DBUS_SESSION_BUS_ADDRESS=unix:path={bus}"',
                  # logind's session metadata, the same sense (checked while taking in that report)
-                 "if os.environ.get('XDG_SESSION_TYPE') == 'wayland':"):
+                 "if os.environ.get('XDG_SESSION_TYPE') == 'wayland':",
+                 # a run's span, not session management (2026-12-05: a prompt string fired the row)
+                 '"phrase that appeared anywhere in what you received in this session, copied"',
+                 "// A provisional handle (row created earlier in this session, not yet approved)"):
         check("excluded sense alone does not fire the session row: %s" % text, not fires(sess, text))
     for text in ("resp = client.create(max_tokens=256)\nsession_start()",
                  "let ts = TokenStream::new();\nif token != expected { deny() }",
                  "db.session.commit()\n$_SESSION['uid'] = $id", "jwt.verify(token, key)",
                  "res.cookie('sid', sid, { httpOnly: true })",
-                 'env = f"DBUS_SESSION_BUS_ADDRESS={bus}"\nsession.set_cookie("sid", token)'):
+                 'env = f"DBUS_SESSION_BUS_ADDRESS={bus}"\nsession.set_cookie("sid", token)',
+                 # the same phrase family with an auth verb, and a verb-less "this session", still fire
+                 "/* Clears all the credentials previously set in this session. */",
+                 "/// This session's unique identifier. Usually a cookie value."):
         check("an auth sense beside an excluded one still fires: %s" % text.split(chr(10))[-1], fires(sess, text))
     # 2026-11-11 (this hook on a transcript parser): a class named Session for a Claude Code session.
     # A known false trigger that must still fire: no word list separates it, the evidence line does.
