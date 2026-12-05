@@ -2148,7 +2148,7 @@ printf '{\n  // "chat.useHooks": true,\n  "chat.useHooks": false\n}\n' > "$VS/uh
 vs_probe_partial "chat.useHooks turned off in VS Code" "chat.useHooks is off in your VS Code settings"
 # 1i: Windows. The fixture is not Windows, so 1i reads N/A there; VS_OS (SOTA_VERIFY_OS) stands in
 # for uname. Positive control first, in every shard: told it is Windows, the healthy fixture must
-# PASS 1i, or both probes below could catch for free. (1) a python3 on PATH that runs nothing, the
+# PASS 1i, or the probes below could catch for free. (1) a python3 on PATH that runs nothing, the
 # shape of a WindowsApps alias with no Python behind it, which `command -v` alone calls present;
 # (2) a hook script whose first line ends in CR; (3) no python3 on PATH at all, Python present only
 # under another name: VS_PATH replaces the caller's PATH with one directory of links to every command

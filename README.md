@@ -831,7 +831,7 @@ read, hack on, or pin). A few details on the clone path:
   `verify-setup.sh` row **1i** (Windows only) checks what stops the hooks there while every
   other row passes: a `python3` that does not run Python 3.9 or later (a Store app alias with
   nothing behind it, or Python installed only as `python`/`py`), and hook scripts with CRLF
-  line endings.
+  line endings. Not yet run on a Windows machine.
 - Prefer no script? Symlink `skills/*/` into `~/.claude/skills/` and `commands/*.md`
   into `~/.claude/commands/` by hand. You then skip what the script adds beyond links:
   the update-reminder hook, the routing-hook, code-rules-hook, zsh EQUALS hook and listing-budget offers, and the

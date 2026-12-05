@@ -5,17 +5,20 @@ All notable changes to SOTA-skills are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.63.1] - 2026-12-05
+
+**Front door checked:** copilot-hook-check · CRLF
 
 - **`verify-setup.sh` row 1i: what stops the hooks on Windows while every other row passes.** Under
   Git Bash, MSYS2 or Cygwin it runs `python3` rather than only finding it (every library hook starts
   through `python3`; a Python installed only as `python`/`py`, or a Store app alias with nothing
   behind it, leaves rows 2c/2d/2f/2g reading PASS while no hook can start), reads each hook script's
-  first line for a carriage return, and notes tracked links checked out as text files in the library
+  first line for a carriage return (CRLF line endings), and notes tracked links checked out as text files in the library
   checkout. N/A on other systems. A positive control and three part-B probes, one per PARTIAL branch
   (the third, no `python3` on PATH at all, runs on a PATH of links to every command but `python3*`);
   `SOTA_VERIFY_OS` stands in for `uname -s` in them. Not yet run on a Windows machine.
-- **`scripts/copilot-hook-check.py` runs on Windows, and measures prompt-time context.** Copilot-format
+- **`scripts/copilot-hook-check.py` is written to run on Windows, and measures prompt-time context.** Not yet
+  run on a Windows machine: the Windows command forms are checked as strings by its self-test. Copilot-format
   probes carry a `powershell` command beside `bash`; every command is written to read the same in
   PowerShell, cmd.exe and bash; the library hook is started through a small Python wrapper instead of
   `env`; an npm-installed `copilot.cmd` gets the prompt on one line. Both formats' prompt-time probes
@@ -12745,6 +12748,7 @@ Releases **1.10.0 and earlier** are archived: 1.10.0–1.5.0 in
 [docs/CHANGELOG-archive.md](docs/CHANGELOG-archive.md), 1.4.0 and earlier in
 [docs/CHANGELOG-archive-2.md](docs/CHANGELOG-archive-2.md).
 
+[1.63.1]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.63.1
 [1.63.0]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.63.0
 [1.62.1]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.62.1
 [1.62.0]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.62.0
