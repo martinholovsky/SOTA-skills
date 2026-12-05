@@ -31,7 +31,8 @@ is reported, not bypassed.
   copilot-hook-check.py --keep        ... and keep the folder (the log stays readable)
   copilot-hook-check.py --prepare DIR build the folder only and print what to do in VS Code
   copilot-hook-check.py --analyze DIR report on a folder after a manual (VS Code) session
-  copilot-hook-check.py --self-test   run against two fake Copilots: one honouring hooks, one not
+  copilot-hook-check.py --self-test   run against four fake Copilots (honouring hooks, ignoring
+                                      Claude-format answers, dropping prompt context, ignoring hooks)
 
 Exit status: 0 the library's hook took effect under Copilot; 1 the run happened and it did not
 (the report says which layer stopped it); 2 nothing could be measured (no `copilot` on PATH, a

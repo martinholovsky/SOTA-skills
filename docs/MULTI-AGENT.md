@@ -102,7 +102,7 @@ default (gemini-cli `docs/cli/gemini-md.md`, fetched 2026-10-06).
     whether context added at the prompt and after a tool reached the model, in each format. The
     prompt-time pair is the open question: GitHub's hooks reference lists no added context for
     `userPromptSubmitted`, while `copilot help hooks` was quoted in a field report as saying it is
-    honoured, and the routing hook depends on it. It runs on Windows too: each Copilot-format probe
+    honoured, and the routing hook depends on it. It is written to run on Windows too: each Copilot-format probe
     carries a `powershell` command beside `bash`, and every command is written to read the same in
     PowerShell, cmd.exe and bash (checked as strings by its self-test; not yet run on Windows). For
     VS Code: `--prepare DIR`, then `--analyze DIR`. No Copilot registration ships until that has
