@@ -20,6 +20,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   2026-09-23 (declare bash ≥ 4, not rewrite the construct) and corrects its header's "portable to
   bash 3.2". CONTRIBUTING's local setup lists bash ≥ 4, linked; `sota-shell-scripting` rules/01 §1's
   guard example now names the fix, and says `env` reaches a Homebrew bash only once it is linked.
+- **SurrealDB: a bound string shaped like a record id arrives as a record.** `sota-databases` rules/08
+  §3 and its checklist. Over JSON `/rpc` on 3.2.6 and 3.3.5, `"Targeting: Focused on SAP"` arrives as
+  the record `Targeting:Focused`, the rest dropped, at any depth inside a bound object or array; 4.0.1
+  keeps those, but on all three a string that is wholly `ident:key` converts lossily (`"T1059:001"` →
+  `T1059:1`). Bind free text base64-encoded and decode it in SQL, through a `LET` for an indexed
+  comparand on 3.x. Reproduced in containers 2026-12-07, from a field report of production text
+  truncated with no write-time error.
+- **SurrealDB: `CONCURRENTLY` on a large hot table is a rehearsed operation, not a default.** rules/08
+  §8 and its checklist carry a field-reported write wedge, the automatic resume of a stranded build
+  (`--index-build-resume-interval`, `30s` by default since 3.2.0, read from each binary's `--help`),
+  and the fact that it did not reproduce on the in-memory engine.
+- **`sota-observability` rules/04: ask "has this alert fired" with a range query.** An instant
+  `ALERTS{…}` drops series older than the server's lookback; measured on VictoriaMetrics v1.137.0,
+  series written every 300 s vanished from 330 s. §4 item 6 and the checklist line now print
+  `count_over_time(ALERTS{alertstate="firing"}[30d]) > 0`, and send "is it firing now" to the rule
+  evaluator's `/api/v1/alerts`.
+- **`sota-golang`: constant-only SQL text is not string-built.** The top-10 line said "no exceptions"
+  while rules/05 §2 already sanctioned an allow-listed `ORDER BY`; both now say what the CRITICAL is
+  about: a value reaching the query text.
+- **Router: the `sota-databases` row names SurrealDB and multi-model stores.** The session behind
+  the field report built SurrealQL bind sites without loading `sota-databases`, whose description
+  names SurrealDB while the router's row did not. Editing the table fired a 2026-11-21 deferral, now
+  done: the `sota-python` row names Ansible/Jinja expressions (rules/03 §12). Both edits are in place;
+  the router stays at 500 lines and its §BUILD hash is unchanged.
 
 ## [1.63.1] - 2026-12-05
 

@@ -93,6 +93,26 @@ db.query("SELECT * FROM article WHERE status INSIDE $status AND author = $auth.i
   Likewise `<array<string>> $v` errors on `NULL` (a Go nil slice) on all three: write
   `<array<string>> ($v ?? [])`. Field-reported as a 3.2→3.3 upgrade break; all three behaviours
   were identical on 3.2.6 and 3.3.5, so that break had another trigger (not reproduced).
+- **A bound string shaped like a record id arrives as a record, and on 3.x the rest of it is
+  dropped.** Over JSON `/rpc` on 3.2.6 and 3.3.5, `"Targeting: Focused on SAP"` arrives as the
+  record `Targeting:Focused` and `"foo:bar baz"` as `foo:bar`, at any depth inside a bound
+  object or array. 4.0.1 keeps those intact, but on all three a string that is *wholly*
+  `ident:key` still becomes a record, and loses characters where the key normalises:
+  `"T1059:001"` arrives as `T1059:1`, `"a: b"` as `a:b` (measured 2026-12-07). An ISO-8601 timestamp string arrives as a `datetime` on 3.3.5 and
+  4.0.1. Nothing errors on a schemaless field, which stores the record; a `TYPE string` field
+  and the `string::*` functions do error (*"Expected `string` but found `a:b`"*), and on 3.x
+  `title = $v` against the stored string plans an `IndexScan` on the record and **returns no
+  rows**. `<string> $v` does not bring the dropped text back. URLs, `C:\` paths, `1:2`,
+  `a-b:c` and `ns::fn` stayed strings, and vars sent to `/sql` as query parameters were not
+  converted. Field-reported on a 3.3.5 production store: hundreds of extracted quotes, titles
+  and subjects truncated with no write-time error. **Bind free text base64-encoded and decode
+  it in SQL** — `<string> encoding::base64::decode($v_b64)` — and an object as
+  `encoding::json::decode(<string> encoding::base64::decode($v_b64))`, which round-tripped
+  nested strings, `null` and 2^53+1 on all three. For an indexed comparand decode in a `LET`
+  first: on 3.x the inline decode planned a `TableScan` for both `=` and FULLTEXT `@@`, while
+  the `LET` kept `IndexScan` / `FullTextScan` (4.0.1 kept both). Binding is still mandatory,
+  for injection; the encoding is what keeps the value a string. Whether an SDK's CBOR
+  transport converts was **not measured**.
 - **A count is the exception on 3.x: no bound form keeps `IndexCountScan`.** `SELECT
   count() … WHERE f = <literal> GROUP ALL` plans `IndexCountScan`, which counts index
   keys. On 3.2.6 and 3.3.5 every bound form plans `Aggregate > IndexScan` or `> TableScan`,
@@ -233,7 +253,17 @@ surreal start --deny-all \
   3.1 for larger-than-RAM sets; brute force for small/exact). Vector rules
   from file 07 (recall measurement, model versioning) apply unchanged.
 - Build indexes on live tables with `CONCURRENTLY`; monitor via
-  `INFO FOR INDEX`.
+  `INFO FOR INDEX`. **On a large table under heavy write load, plan a drained window or
+  build on a new table instead:** field-reported on a 3.2.x TiKV deployment, a `CONCURRENTLY`
+  build wedged writes to the indexed field (25 s, against 25 ms for another field) and could
+  not be recovered in place; from 3.2.0 a node resumes a stranded build every
+  `--index-build-resume-interval` (default `30s`, `0` disables; read from `surreal start
+  --help` on 3.2.0–4.0.1, absent on 3.1.0), which in that report looped OOM kills across
+  replicas, and `REMOVE INDEX` of the unfinished build deleted its queue in one transaction
+  and itself ran out of memory. **Not reproduced here:** on the in-memory engine, 3.3.5,
+  300k rows, writes to the indexed field during the build took 29–71 ms against a
+  31 ms baseline (2026-12-07). Treat it as a storage-engine-dependent risk to rehearse
+  on a copy, not a measured fact.
 - Verify usage with `EXPLAIN` / `EXPLAIN FULL` on hot paths. **The plan vocabulary
   depends on the statement and the version.** On 3.2.6 and 3.3.5 a `SELECT` reports
   `IndexScan` / `TableScan`, while an `UPDATE` reports `Iterate Index` / `Iterate
@@ -302,6 +332,9 @@ surreal start --deny-all \
 - [ ] Values that can look like a UUID are cast before a string field sees them
       (`<string> $v`; a `LET` copy for an indexed lookup), and array casts of a
       nullable parameter default it: `grep -rnE '<array<[a-z]+>>[[:space:]]*\$[A-Za-z_]' --include='*.go' --include='*.ts' --include='*.py' .` (§3).
+- [ ] Free text, string arrays and objects bound over JSON `/rpc` travel base64-encoded and
+      are decoded in SQL (a `LET` copy for an indexed comparand); a test binds `"a: b"` and
+      `"x: y z"` and asserts `type::of` is `string` and the text round-trips (§3).
 - [ ] Integrity-critical tables SCHEMAFULL with TYPE/ASSERT/READONLY fields;
       record links checked for orphans where it matters; no untyped critical
       fields on SCHEMALESS tables; server-computed fields use `VALUE`/`DEFAULT`
@@ -320,7 +353,8 @@ surreal start --deny-all \
 - [ ] Hot-path queries EXPLAIN-verified in the application's own bind form
       (`IndexScan`, or `Iterate Index` for a 3.x `UPDATE`); 3.x `UPDATE`s whose
       `WHERE` adds an `OR` group drive from an indexed subselect; uniqueness via
-      UNIQUE indexes; index builds on live tables use CONCURRENTLY; vector
+      UNIQUE indexes; index builds on live tables use CONCURRENTLY, and on a large
+      hot table are rehearsed on a copy first (resume interval known); vector
       indexes follow file 07 rules (§8).
 - [ ] Modeling: embed/reference/edge choices match access patterns; edge
       tables have schema + permissions; record-link fetch depth deliberate, not

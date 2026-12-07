@@ -111,7 +111,8 @@ severity, the three highest-leverage fixes, and which checklists were run.
    bounded drain before 1.27).** Default zero timeouts are a DoS. ([`rules/04`](rules/04-http-services.md))
 6. **SQL only via parameterized queries** (`database/sql` placeholders, pgx,
    or sqlc-generated code). String-built SQL is CRITICAL, no exceptions for
-   "internal" values. ([`rules/05`](rules/05-security.md))
+   "internal" values; text joined only from program constants and allow-listed
+   identifiers, every value bound, is not string-built. ([`rules/05`](rules/05-security.md))
 7. **`os/exec` with argv lists, never `sh -c` with interpolated input;
    file paths validated against a root** (`os.Root` on 1.24+, else
    `filepath.Clean` + prefix check after resolving symlinks). ([`rules/05`](rules/05-security.md))
