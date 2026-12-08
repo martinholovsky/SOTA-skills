@@ -12,7 +12,7 @@ including the zsh deviations that bite them, are
 
 - Use `#!/usr/bin/env bash` for bash scripts. `/bin/bash` is absent on NixOS/some BSDs, and
   on macOS `/bin/bash` is frozen at 3.2 (GPLv2) while users install modern bash (5.x) via
-  Homebrew on PATH — `env` finds it. macOS's *default interactive shell* is zsh; scripts
+  Homebrew on PATH — `env` finds it once linked (installed but unlinked, `env` gets 3.2). macOS's *default interactive shell* is zsh; scripts
   must not assume the login shell.
 - Use `#!/bin/sh` **only** when you commit to strict POSIX (and verify with
   `shellcheck -s sh`). `sh` is dash on Debian/Ubuntu and busybox ash in minimal containers:
@@ -23,10 +23,10 @@ including the zsh deviations that bite them, are
 - Never mix: a `#!/bin/sh` script containing bashisms is a time bomb that detonates on the
   first dash/busybox host. ShellCheck's SC3xxx series catches these (SC2039, the old catch-all,
   was split into them in 0.7.2).
-- If the script needs bash ≥4 features (associative arrays, `mapfile`, `${var,,}`), guard:
+- If the script needs bash ≥4 to run *or to parse* (associative arrays, `mapfile`, `${var,,}`; 3.2's parse error names no version), guard it first and name the fix:
 
 ```bash
-(( BASH_VERSINFO[0] >= 4 )) || { printf '%s: requires bash >= 4\n' "${0##*/}" >&2; exit 1; }
+(( BASH_VERSINFO[0] >= 4 )) || { printf '%s: requires bash >= 4 (macOS: brew install bash; brew link bash)\n' "${0##*/}" >&2; exit 1; }
 ```
 
 ## 2. The preamble and what `set -e` actually does

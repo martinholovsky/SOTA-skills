@@ -2,13 +2,13 @@
 #
 # Enforce SOTA-skills repository invariants. Run by pre-commit and CI.
 #
-# OPEN (recorded 2026-09-23): this script does NOT parse under macOS's /bin/bash 3.2. It
-# stops with "syntax error near unexpected token `;;'" at the `case "$top" in
-# Unreleased|"$ver") ;;` in check 5, and it did before that day's rewrite too (main at
-# af339c4, tested the same way, fails at the same construct). `#!/usr/bin/env bash` picks up a newer bash where
-# one is installed, which is every CI runner and most dev machines, so nothing has noticed.
-# Undecided: fix the construct, or declare bash >= 4 and have the script say so up front.
-# check-negative-controls.sh's header still claims bash 3.2 portability for ITSELF, not this.
+# Requires bash >= 4, and says so up front (the guard above `set -euo pipefail`). Under
+# macOS's /bin/bash 3.2 it used to stop with "syntax error near unexpected token `;;'" at
+# check 5's `case "$top" in Unreleased|"$ver") ;;`, a message that names no version (recorded
+# OPEN 2026-09-23; decided 2026-12-09, after a Homebrew bash left installed but unlinked sent
+# `#!/usr/bin/env bash` to /bin/bash and failed a pre-push that way). Bash parses a script
+# command by command, so the guard runs before 3.2 reaches the construct it cannot parse.
+# check-negative-controls.sh's header claims bash 3.2 portability for ITSELF, not this.
 # Exits non-zero (and prints offenders) if any invariant is violated.
 #
 # Invariants:
@@ -107,11 +107,16 @@
 #   - SKIP, DON'T GUESS. If a prerequisite is missing (python3, a merge base), say so
 #     and skip. A check that assumes it passed is worse than one that isn't there.
 #
-# Portable to macOS bash 3.2 (no mapfile/associative arrays). Checks 4 and 8 need
+# Bash >= 4 (guarded below), though it still avoids mapfile and associative arrays. Checks 4 and 8 need
 # python3 (Unicode char counting; link parsing); they are skipped with a warning
 # if python3 is absent locally (CI runs on a runner that always has it).
 # Check 5's tag comparison is skipped with a note when no v* tags are visible
 # (e.g. a shallow CI checkout without tags).
+(( BASH_VERSINFO[0] >= 4 )) || {
+  printf '%s: requires bash >= 4, running %s (%s). On macOS /bin/bash is 3.2: brew install bash, and if it is installed, brew link bash.\n' \
+    "${0##*/}" "$BASH_VERSION" "$BASH" >&2
+  exit 2
+}
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
