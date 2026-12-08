@@ -148,7 +148,7 @@ selftest() {
   expect() {  # expect NAME WANT_RC WANT_TEXT [args...]: the rc AND the reason must both match
     local name=$1 want=$2 text=$3 rc=0 out; shift 3
     out=$(cd "$t/work" && "$self" "$@" 2>&1) || rc=$?
-    if [ "$rc" -eq "$want" ] && printf '%s' "$out" | grep -qF -e "$text"; then
+    if [ "$rc" -eq "$want" ] && grep -qF -e "$text" <<<"$out"; then
       pass=$((pass + 1)); printf 'ok   %s (rc %s)\n' "$name" "$rc"
     else fail=$((fail + 1)); printf 'FAIL %s: rc %s, wanted %s and "%s": %s\n' "$name" "$rc" "$want" "$text" "$out"; fi
   }
@@ -197,7 +197,7 @@ selftest() {
   chmod +x "$t/shim/git"
   mk "$t/d6" 1.2.0 "raced"
   out=$(cd "$t/work" && PATH="$t/shim:$PATH" "$self" "$t/d6" v1.2.0 "$remote" 2>&1) || rc=$?
-  if [ "$rc" -eq 1 ] && [ "$(tip)" = "$stray" ] && printf '%s' "$out" | grep -q 'rejected'; then
+  if [ "$rc" -eq 1 ] && [ "$(tip)" = "$stray" ] && grep -q 'rejected' <<<"$out"; then
     pass=$((pass + 1)); echo "ok   a branch moved mid-run: the push is rejected, the moved tip stands"
   else
     fail=$((fail + 1)); echo "FAIL race: rc $rc, tip $(tip), wanted rc 1 and $stray: $out"

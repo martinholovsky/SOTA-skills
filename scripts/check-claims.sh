@@ -103,7 +103,7 @@ if ! command -v sed >/dev/null 2>&1; then
 else
   flavour="bsd"
   sed --version >/dev/null 2>&1 && flavour="gnu"
-  sed --version 2>&1 | grep -qi busybox && flavour="busybox"
+  grep -qi busybox <<<"$(sed --version 2>&1)" && flavour="busybox"
   d=$(fresh sedi); ( cd "$d" && printf 'old\n' > t.txt && ln -s t.txt link.txt )
   if [ "$flavour" = "bsd" ]; then ( cd "$d" && sed -i '' 's/old/new/' link.txt ) >/dev/null 2>&1
   else ( cd "$d" && sed -i 's/old/new/' link.txt ) >/dev/null 2>&1; fi
@@ -168,9 +168,9 @@ else
   skip 5 "ugrep -r symlink behaviour" "ugrep not installed"
 fi
 
-if command -v grep >/dev/null 2>&1 && grep --version 2>/dev/null | grep -qi 'GNU grep'; then
+if command -v grep >/dev/null 2>&1 && grep -qi 'GNU grep' <<<"$(grep --version 2>/dev/null)"; then
   check_grep 6 "GNU grep -r skips a symlink met in traversal, follows one named" grep 1 1
-elif [ -x /usr/bin/grep ] && /usr/bin/grep --version 2>&1 | grep -qi 'BSD grep'; then
+elif [ -x /usr/bin/grep ] && grep -qi 'BSD grep' <<<"$(/usr/bin/grep --version 2>&1)"; then
   # BSD: skips BOTH — and follows an argument only with a trailing slash.
   d=$(mk_link_fixture bsd)
   ctl=$(cd "$d" && hits /usr/bin/grep -r NEEDLE scan/plain.md)

@@ -1899,7 +1899,7 @@ run_vs() {  # sets VS_OUT / VS_RC
 build_fixture
 printf '  [positive control] fully-configured fixture must PASS ... '
 run_vs
-if [ "$VS_RC" -eq 0 ] && ! printf '%s\n' "$VS_OUT" | grep -q '^FAIL'; then
+if [ "$VS_RC" -eq 0 ] && ! grep -q '^FAIL' <<<"$VS_OUT"; then
   echo "ok"
 else
   echo "FAIL"

@@ -1230,7 +1230,7 @@ check_tool() {  # $1 tool, $2 required|optional, $3 what it enables, $4 install 
   local path ver
   if path="$(command -v "$1" 2>/dev/null)"; then
     # the first line with a version number (shellcheck's first line is its banner)
-    ver="$("$1" --version 2>&1 | grep -m 1 -E '[0-9]+[.][0-9]+' || true)"
+    ver="$(grep -m 1 -E '[0-9]+[.][0-9]+' <<<"$("$1" --version 2>&1)" || true)"
     ok "$1 — ${ver:-version unknown} ($path): $3"
     return 0
   fi

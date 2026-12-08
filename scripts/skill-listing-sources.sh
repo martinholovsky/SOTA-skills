@@ -147,7 +147,7 @@ list_sources() {
   here="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
   while IFS="$(printf '\037')" read -r id scope proj path; do
     if [ -z "$id" ] || [ ! -d "$path/skills" ]; then continue; fi
-    printf '%s\n' "$disabled" | grep -qxF -- "$id" && continue
+    grep -qxF -- "$id" <<<"$disabled" && continue
     case "$scope" in
       project|local) [ "$proj" = "$here" ] || continue ;;
     esac
@@ -189,7 +189,7 @@ context_window() {
   fi
   flat="$(json_flat "$CLAUDE_HOME/settings.json")"
   if [ "${CLAUDE_CODE_DISABLE_1M_CONTEXT:-}" = 1 ] \
-     || printf '%s\n' "$flat" | grep -qx "env$(printf '\001')CLAUDE_CODE_DISABLE_1M_CONTEXT	1"; then
+     || grep -qx "env$(printf '\001')CLAUDE_CODE_DISABLE_1M_CONTEXT	1" <<<"$flat"; then
     printf 'window=200000\nwindow_source=disabled\n'; return
   fi
   m="${SOTA_SESSION_MODEL:-$(printf '%s\n' "$flat" | sed -n 's/^model	//p' | head -1)}"
