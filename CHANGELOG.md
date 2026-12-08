@@ -13,6 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   18 sites in 7 scripts. The ones that could misfire were `verify-setup.sh`'s plugin `find`s and its
   `settings.json` read, which past a pipe buffer would read as "routing hook not installed".
   Shellcheck 0.12.0 flags these; CI's preinstalled shellcheck predates the check.
+- **`check-invariants.sh` says when bash is too old, instead of a syntax error.** Under macOS's
+  `/bin/bash` 3.2 it stopped at line 446 with "syntax error near unexpected token `;;'", naming no
+  version; it now checks `BASH_VERSINFO` before anything else and prints the version, the binary and
+  the fix (`brew install bash`, `brew link bash`), exit 2. This settles the script's OPEN note from
+  2026-09-23 (declare bash ≥ 4, not rewrite the construct) and corrects its header's "portable to
+  bash 3.2". CONTRIBUTING's local setup lists bash ≥ 4, linked; `sota-shell-scripting` rules/01 §1's
+  guard example now names the fix, and says `env` reaches a Homebrew bash only once it is linked.
 
 ## [1.63.1] - 2026-12-05
 

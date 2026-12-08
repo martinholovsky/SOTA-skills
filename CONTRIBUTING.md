@@ -821,6 +821,14 @@ pipx install pre-commit     # or: brew install pre-commit
 pre-commit install          # installs BOTH stages (see .pre-commit-config.yaml)
 ```
 
+The gate scripts need **bash ≥ 4** on PATH: `scripts/check-invariants.sh` runs as
+`#!/usr/bin/env bash` and stops with a message naming the fix if it finds an older one. On
+macOS `/bin/bash` is 3.2, so install a current bash (`brew install bash`) and make sure it is
+**linked** (`brew link bash`; check with `env bash --version`): a Homebrew bash that is
+installed but unlinked leaves `env` on 3.2, and that is how a pre-push failed on 2026-12-09.
+Do not point the scripts users run at it: `install.sh` must keep working under stock 3.2, and
+the pre-push mirror runs it there to prove it.
+
 (`scripts/install.sh` also checks for the hook when run from a checkout and
 offers to install it, or prints this tip if the `pre-commit` tool is missing.)
 
