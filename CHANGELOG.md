@@ -5,6 +5,15 @@ All notable changes to SOTA-skills are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- **Scripts: `grep -q` reads a here-string, not a pipe, under `pipefail` (shellcheck SC2337).** grep
+  exits on its first match, the producer can take SIGPIPE, and the pipeline reports "no match":
+  `seq 1 300000 | grep -q 1` under `pipefail` failed 20 of 20 runs, the here-string form 0 of 20.
+  18 sites in 7 scripts. The ones that could misfire were `verify-setup.sh`'s plugin `find`s and its
+  `settings.json` read, which past a pipe buffer would read as "routing hook not installed".
+  Shellcheck 0.12.0 flags these; CI's preinstalled shellcheck predates the check.
+
 ## [1.63.1] - 2026-12-05
 
 **Front door checked:** copilot-hook-check · CRLF

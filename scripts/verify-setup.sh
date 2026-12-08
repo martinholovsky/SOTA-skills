@@ -582,7 +582,7 @@ fi
 if [ -f "$CLAUDE_HOME/settings.json" ]; then
   # Substring test, not a JSON parse: the hook may be a shell one-liner, a script
   # path, or a wrapper, and any of those is a working injection.
-  if tr -d '\n' < "$CLAUDE_HOME/settings.json" | grep -qi 'UserPromptSubmit' \
+  if grep -qi 'UserPromptSubmit' <<<"$(tr -d '\n' < "$CLAUDE_HOME/settings.json")" \
      && grep -qi 'sota' "$CLAUDE_HOME/settings.json"; then
     hook=1
   fi
@@ -593,7 +593,7 @@ fi
 if [ "$hook" -eq 0 ] && [ -d "$CLAUDE_HOME/plugins" ]; then
   case "${SOTA_ROUTING_HOOK:-on}" in
     off | OFF | 0 | false | FALSE | no) ;;
-    *) if find -L "$CLAUDE_HOME/plugins" -maxdepth 7 -path '*hooks/hooks.json' -exec grep -l 'plugin-routing-hook.sh' {} + 2>/dev/null | grep -q .; then
+    *) if [ -n "$(find -L "$CLAUDE_HOME/plugins" -maxdepth 7 -path '*hooks/hooks.json' -exec grep -l 'plugin-routing-hook.sh' {} + 2>/dev/null)" ]; then
          hook=1
        fi ;;
   esac
@@ -631,10 +631,10 @@ EOF_CR
 done
 cr_oldplugin=0
 if [ -d "$CLAUDE_HOME/plugins" ]; then
-  if find -L "$CLAUDE_HOME/plugins" -maxdepth 7 -path '*hooks/hooks.json' \
-       -exec grep -l 'code-rules-hook\.py' {} + 2>/dev/null | grep -q .; then
+  if [ -n "$(find -L "$CLAUDE_HOME/plugins" -maxdepth 7 -path '*hooks/hooks.json' \
+       -exec grep -l 'code-rules-hook\.py' {} + 2>/dev/null)" ]; then
     cr_have="${cr_have:+$cr_have, }the plugin"
-  elif find -L "$CLAUDE_HOME/plugins" -maxdepth 7 -path '*sota-skills*/hooks/hooks.json' 2>/dev/null | grep -q .; then
+  elif [ -n "$(find -L "$CLAUDE_HOME/plugins" -maxdepth 7 -path '*sota-skills*/hooks/hooks.json' 2>/dev/null)" ]; then
     cr_oldplugin=1   # the sota-skills plugin is here, in a version from before the hook
   fi
 fi
@@ -680,10 +680,10 @@ EOF_AR
 done
 ar_oldplugin=0
 if [ -d "$CLAUDE_HOME/plugins" ]; then
-  if find -L "$CLAUDE_HOME/plugins" -maxdepth 7 -path '*hooks/hooks.json' \
-       -exec grep -l 'action-rules-hook\.py' {} + 2>/dev/null | grep -q .; then
+  if [ -n "$(find -L "$CLAUDE_HOME/plugins" -maxdepth 7 -path '*hooks/hooks.json' \
+       -exec grep -l 'action-rules-hook\.py' {} + 2>/dev/null)" ]; then
     ar_have="${ar_have:+$ar_have, }the plugin"
-  elif find -L "$CLAUDE_HOME/plugins" -maxdepth 7 -path '*sota-skills*/hooks/hooks.json' 2>/dev/null | grep -q .; then
+  elif [ -n "$(find -L "$CLAUDE_HOME/plugins" -maxdepth 7 -path '*sota-skills*/hooks/hooks.json' 2>/dev/null)" ]; then
     ar_oldplugin=1   # the sota-skills plugin is here, in a version from before the hook (< v1.56.0)
   fi
 fi
@@ -791,8 +791,8 @@ for s in "$CLAUDE_HOME/settings.json" "$CLAUDE_HOME/settings.local.json"; do
 $(grep -o '/[^"]*zsh-equals-hook\.py' "$s" 2>/dev/null || true)
 EOF_EQ
 done
-if [ -d "$CLAUDE_HOME/plugins" ] && find -L "$CLAUDE_HOME/plugins" -maxdepth 7 -path '*hooks/hooks.json' \
-     -exec grep -l 'zsh-equals-hook\.py' {} + 2>/dev/null | grep -q .; then
+if [ -d "$CLAUDE_HOME/plugins" ] && [ -n "$(find -L "$CLAUDE_HOME/plugins" -maxdepth 7 -path '*hooks/hooks.json' \
+     -exec grep -l 'zsh-equals-hook\.py' {} + 2>/dev/null)" ]; then
   eq_have="${eq_have:+$eq_have, }the plugin"
 fi
 case "${SOTA_ZSH_EQUALS_HOOK:-}" in
@@ -1108,7 +1108,7 @@ if [ -d "$hookdir" ]; then
 fi
 if [ "$installed" -gt 0 ]; then
   row "PASS" "9. hooks installed" "$installed non-sample hook(s) in $hookdir"
-elif [ -n "$gates" ] && echo "$gates" | grep -q 'pre-commit\|husky\|lefthook'; then
+elif [ -n "$gates" ] && grep -q 'pre-commit\|husky\|lefthook' <<<"$gates"; then
   row "FAIL" "9. hooks installed" "a hook manager is CONFIGURED but $hookdir holds no non-sample hook — that is a file, not a control (run its install step)"
 else
   row "N/A" "9. hooks installed" "no local hook manager configured"
