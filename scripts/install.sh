@@ -16,6 +16,14 @@
 # refresh the managed block in place — only the content between the markers, and
 # only a hook it recognizes as its own; hand edits outside the block are kept.
 #
+# Without Claude Code (scripts/claude-code-present.sh finds no `claude`, no session store and
+# no .claude.json) but with another agent present, a default install writes nothing under
+# ~/.claude: it links the skills into ~/.agents/skills, writes the commands there as skills
+# (/sota-init and the rest), mirrors the routing directive into each agent's instruction file,
+# and prints one "skipped" line per Claude-only step. SOTA_CLAUDE_CODE=1, --target claude|all
+# or --project write the Claude Code side anyway. Where Copilot CLI is installed it offers,
+# once and default no, to measure whether the hooks take effect there (one Copilot request).
+#
 # Contributor hygiene: when run from a git checkout it also checks that the
 # repo's pre-commit hook (gitleaks + invariants) is installed — offering to
 # install it if the pre-commit tool is available, or printing a tip if not.
@@ -35,9 +43,11 @@
 #   scripts/install.sh --target all    # ALSO link into ~/.agents/skills, the directory
 #                                      #   Copilot CLI/VS Code, Codex, Cursor and Gemini
 #                                      #   CLI read, and into Antigravity's own global
-#                                      #   skills dirs where it is installed (claude |
-#                                      #   agents | all; default: Claude only, offering
-#                                      #   the rest when one of those agents is detected)
+#                                      #   skills dirs where it is installed, plus the
+#                                      #   commands as skills there (claude | agents | all;
+#                                      #   default: Claude only, offering the rest when one
+#                                      #   of those agents is detected; agents only when
+#                                      #   Claude Code is not on the machine)
 #   scripts/install.sh --copy          # copy instead of symlink (pin a snapshot)
 #   scripts/install.sh --routing       # also set up always-on routing (force)
 #   scripts/install.sh --no-routing    # skip the routing offer
@@ -504,14 +514,17 @@ directive_current() {
 # when everything is fine).
 routing_status() {
   local bad=0 st label ev sig cmd file d
-  command -v jq >/dev/null 2>&1 || { echo "jq missing: the hooks cannot be checked"; return 1; }
-  if directive_current "$HOME/.claude/CLAUDE.md"; then echo "routing directive in ~/.claude/CLAUDE.md — current"
-  else echo "routing directive in ~/.claude/CLAUDE.md — needs setup"; bad=1; fi
   for d in "$COPILOT_DIR/copilot-instructions.md" "$CODEX_DIR/AGENTS.md" "$GEMINI_DIR/GEMINI.md"; do
     [ -d "$(dirname "$d")" ] || continue
     if directive_current "$d"; then echo "routing directive in $d — current"
     else echo "routing directive in $d — needs setup"; bad=1; fi
   done
+  # Without Claude Code the directives above are the whole of routing: the CLAUDE.md directive
+  # and every hook below are Claude Code's.
+  [ "${CLAUDE_CODE:-1}" -eq 1 ] || return "$bad"
+  command -v jq >/dev/null 2>&1 || { echo "jq missing: the hooks cannot be checked"; return 1; }
+  if directive_current "$HOME/.claude/CLAUDE.md"; then echo "routing directive in ~/.claude/CLAUDE.md — current"
+  else echo "routing directive in ~/.claude/CLAUDE.md — needs setup"; bad=1; fi
   # The prompt hook: ours and current, or a sota hook in the user's own wording, which the
   # installer deliberately leaves alone, so that is a settled state too.
   if [ "$(hook_state UserPromptSubmit "$HOOK_SIG" "$HOOK_CMD" "")" = current ]; then
@@ -1061,6 +1074,49 @@ mcp_write() {  # $1 label, $2 file, $3 kind
   rm -f "$tmp"
 }
 
+# --- do the hooks work under Copilot CLI? (an opt-in measurement) ------------------
+# Every hook is registered in ~/.claude/settings.json, which Copilot does not read, and whether the
+# hook SCRIPTS would act under Copilot's events is unmeasured: the deferred item in
+# docs/ADOPTION-LOG.md waits on exactly this run. scripts/copilot-hook-check.py answers it, but it
+# starts a real Copilot CLI session (`copilot -p … --trust-folder --allow-tool shell`): one Copilot
+# request from the user's account, an agent with the shell tool pre-approved for a throwaway folder.
+# So it is offered, never run: asked once, default no, never under --yes or without a terminal, and
+# the answer is kept in ~/.local/share/sota-skills/copilot-hook-check so it is not asked again.
+maybe_check_copilot_hooks() {
+  local chk="$REPO/scripts/copilot-hook-check.py" stamp="$HOME/.local/share/sota-skills/copilot-hook-check"
+  local rc=0 res
+  [ -d "$COPILOT_DIR" ] && [ -f "$chk" ] || return 0
+  section '🪝' 'Hooks under Copilot CLI (optional measurement)'
+  if ! command -v copilot >/dev/null 2>&1; then
+    log "no copilot command on PATH — nothing to measure here (for VS Code: python3 \"$chk\" --prepare DIR)"
+    return 0
+  fi
+  if [ -f "$stamp" ]; then
+    log "$(cat "$stamp") — to measure again: python3 \"$chk\""
+    return 0
+  fi
+  log "the library's hooks are written for Claude Code; whether Copilot CLI honours them is not measured on this machine"
+  if [ "$INTERACTIVE" -eq 0 ] || [ "$ASSUME_YES" -eq 1 ]; then
+    log "to measure it (one Copilot request): python3 \"$chk\""
+    return 0
+  fi
+  py_at_least "$PY_MIN" || { log "python3 older than $PY_MIN — cannot run the measurement"; return 0; }
+  mkdir -p "$(dirname "$stamp")" 2>/dev/null || true
+  if ! ask_yn "Measure it now? It runs ONE Copilot CLI request in a throwaway folder, with the shell tool pre-approved for that folder only" n; then
+    printf '%s: declined, not measured\n' "$(date +%Y-%m-%d)" >"$stamp" 2>/dev/null || true
+    log "not measured; you will not be asked again (delete $stamp to be asked) — run it any time: python3 \"$chk\""
+    return 0
+  fi
+  python3 "$chk" || rc=$?
+  case "$rc" in
+    0) res="the library's hook took effect under Copilot CLI"; ok "$res" ;;
+    1) res="the library's hook did NOT take effect under Copilot CLI (the report above says which layer stopped it)"; warn "$res" ;;
+    *) log "not measured (exit $rc: no copilot, a timeout, or the control did not run) — you will be asked again next time"; return 0 ;;
+  esac
+  printf '%s: measured — %s\n' "$(date +%Y-%m-%d)" "$res" >"$stamp" 2>/dev/null || true
+  return 0
+}
+
 maybe_setup_mcp() {
   # Personal installs only, and never a deliberate --copy snapshot (its server path would be
   # this checkout anyway). --mcp forces, --no-mcp skips; otherwise offered when interactive or
@@ -1128,13 +1184,22 @@ EOF_RS
            ok "always-on routing: all $n pieces verified — nothing to change"
            return 0
          fi
-         ask_yn "Set up always-on routing (global directive + prompt hook) so skills apply without trigger words?" y && go=1
+         if [ "$CLAUDE_CODE" -eq 1 ]; then
+           ask_yn "Set up always-on routing (global directive + prompt hook) so skills apply without trigger words?" y && go=1
+         else
+           ask_yn "Set up always-on routing (the directive in each agent's global instruction file) so skills apply without trigger words?" y && go=1
+         fi
        fi ;;
   esac
   [ "$go" -eq 1 ] || return 0
   # Best-effort routing setup: declining a prompt inside either function is a
   # valid outcome, so never let it abort the installer before pre-commit setup
   # and the final instructions (2026-07-10 audit Q-MED-4).
+  if [ "$CLAUDE_CODE" -eq 0 ]; then
+    mirror_directives || true
+    skip_claude "the ~/.claude/CLAUDE.md directive and the hooks in ~/.claude/settings.json (Copilot reads neither)"
+    return 0
+  fi
   setup_claude_md || true
   mirror_directives || true
   setup_hook || true
@@ -1513,6 +1578,77 @@ antigravity_skill_dirs() {
   return 0
 }
 
+# --- the commands, as skills, for agents that read skills but not commands -------
+# Claude Code runs commands/*.md from ~/.claude/commands (setup_commands); no other agent reads
+# that folder, so on a Copilot-only machine /sota-init did not exist (2026-12-09). Copilot CLI
+# runs a skill as /skill-name, so each command is written as <dir>/<name>/SKILL.md, rendered by
+# scripts/command-as-skill.sh (verify-setup.sh check 1d renders it again and compares). Generated
+# files, not links: a skill needs a `name` the command's frontmatter lacks. A marker file,
+# .sota-command, marks the folders this installer wrote: a folder of the same name without it is
+# someone else's and is never touched, and only marked folders are pruned.
+install_command_skills() {  # $1 = an agent's skills dir
+  local dir="$1" src="$REPO/commands" gen="$REPO/scripts/command-as-skill.sh"
+  local f name d tmp n=0 new=0 pruned=0 names=""
+  [ -d "$src" ] && [ -x "$gen" ] || return 0
+  mkdir -p "$dir" 2>/dev/null || { warn "could not create $dir — skipping commands as skills"; return 0; }
+  for f in "$src"/*.md; do
+    [ -e "$f" ] || continue
+    name="$(basename "$f" .md)"; d="$dir/$name"
+    if { [ -e "$d" ] || [ -L "$d" ]; } && [ ! -f "$d/.sota-command" ]; then
+      warn "$d exists and was not written by this installer — left alone, so /$name is not installed there"
+      continue
+    fi
+    if ! { mkdir -p "$d" && tmp="$(mktemp "$d/.SKILL.md.XXXXXX")"; }; then
+      warn "could not write into $d — /$name not installed there"; continue
+    fi
+    if ! "$gen" "$f" >"$tmp"; then
+      rm -f "$tmp"; warn "could not render $f as a skill — /$name not installed in $dir"; continue
+    fi
+    [ -f "$d/SKILL.md" ] || new=$((new + 1))
+    if ! { chmod 644 "$tmp" && mv -f "$tmp" "$d/SKILL.md" && printf '%s\n' "$f" >"$d/.sota-command"; }; then
+      rm -f "$tmp"; warn "could not write $d/SKILL.md"; continue
+    fi
+    n=$((n + 1)); names="$names /$name"
+  done
+  for d in "$dir"/*/; do
+    d="${d%/}"
+    [ -f "$d/.sota-command" ] || continue
+    [ -e "$src/$(basename "$d").md" ] && continue
+    rm -f "$d/SKILL.md" "$d/.sota-command" "$d"/.SKILL.md.*
+    if rmdir "$d" 2>/dev/null; then pruned=$((pruned + 1)); chg "pruned the skill of a removed command: $(basename "$d")"
+    else warn "$d held files besides the generated skill — left in place"; fi
+  done
+  [ "$n" -gt 0 ] && ok "commands as skills:$names — in $dir ($new new, $pruned pruned)"
+  return 0
+}
+
+# --- is Claude Code on this machine? ------------------------------------------
+# Every ~/.claude write below is for Claude Code alone: the skills links, ~/.claude/commands,
+# the CLAUDE.md directive, the hooks and the settings in ~/.claude/settings.json. On a machine
+# running only Copilot CLI (2026-12-09) all of them were written, reported as installed, and read
+# by nothing. scripts/claude-code-present.sh decides, from evidence ~/.claude itself is not (this
+# installer creates it). An explicit --target claude|all, or a --project install, still writes
+# them; a missing or failing helper keeps the old behaviour, Claude Code assumed.
+CLAUDE_CODE=1; CLAUDE_EVIDENCE=""
+if { [ "$INSTALL_TARGET" = auto ] || [ "$INSTALL_TARGET" = agents ]; } && [ "$TARGET" = "$HOME/.claude/skills" ] \
+   && [ -x "$REPO/scripts/claude-code-present.sh" ]; then
+  cc_rc=0
+  CLAUDE_EVIDENCE="$("$REPO/scripts/claude-code-present.sh" "$HOME/.claude" 2>/dev/null)" || cc_rc=$?
+  # Not found, and no other agent either (a fresh machine, Claude Code probably next): keep
+  # the old default rather than install for nobody.
+  [ "$cc_rc" -eq 1 ] && [ -n "$(detected_agents)" ] && CLAUDE_CODE=0
+fi
+# One line for every step this skips, so the reason is printed where the step would have been.
+CLAUDE_SKIP_SAID=0
+skip_claude() {  # $1 = what is not written; the full reason once, then a pointer to it
+  if [ "$CLAUDE_SKIP_SAID" -eq 0 ]; then
+    CLAUDE_SKIP_SAID=1
+    log "skipped: $1 — Claude Code is not on this machine (${CLAUDE_EVIDENCE#Claude Code not found: }); SOTA_CLAUDE_CODE=1 writes the Claude Code side anyway"
+  else
+    log "skipped: $1 — no Claude Code (see above)"
+  fi
+}
+
 section '🔗' 'Skills'
 case "$INSTALL_TARGET" in
   claude|all) install_into "$TARGET" ;;
@@ -1521,9 +1657,15 @@ want_agents=0
 case "$INSTALL_TARGET" in
   agents|all) want_agents=1 ;;
   auto)
-    install_into "$TARGET"
     found="$(detected_agents)"
-    if [ -n "$found" ] && [ "$TARGET" = "$HOME/.claude/skills" ]; then
+    if [ "$CLAUDE_CODE" -eq 0 ]; then
+      # No Claude Code, another agent present: the agents' directory is the install.
+      skip_claude "skills links in $TARGET"
+      want_agents=1
+    else
+      install_into "$TARGET"
+    fi
+    if [ "$want_agents" -eq 0 ] && [ -n "$found" ] && [ "$TARGET" = "$HOME/.claude/skills" ]; then
       if [ "$INTERACTIVE" -eq 1 ] || [ "$ASSUME_YES" -eq 1 ]; then
         ask_yn "Found $found, which do not document reading ~/.claude/skills — also link the skills into $AGENTS_TARGET (read by Copilot CLI, VS Code, Codex, Cursor, Gemini CLI) and into Antigravity's own skills directory where it is installed?" y && want_agents=1
       else
@@ -1534,12 +1676,13 @@ case "$INSTALL_TARGET" in
 esac
 if [ "$want_agents" -eq 1 ]; then
   install_into "$AGENTS_TARGET"
+  install_command_skills "$AGENTS_TARGET"
   # Antigravity reads neither ~/.claude/skills nor ~/.agents/skills globally. Personal
   # installs only: a --project install lands in <dir>/.agents/skills, which Antigravity
   # already reads as its workspace path.
   if [ "$TARGET" = "$HOME/.claude/skills" ]; then
     while IFS= read -r ag_dir; do
-      [ -n "$ag_dir" ] && install_into "$ag_dir"
+      [ -n "$ag_dir" ] && { install_into "$ag_dir"; install_command_skills "$ag_dir"; }
     done <<EOF_AG
 $(antigravity_skill_dirs)
 EOF_AG
@@ -1609,18 +1752,25 @@ setup_commands() {
   return 0
 }
 section '💬' 'Slash commands'
-setup_commands || true
+if [ "$CLAUDE_CODE" -eq 1 ]; then setup_commands || true
+else
+  skip_claude "the commands in ~/.claude/commands"
+  [ "$want_agents" -eq 1 ] && log "the commands are installed as skills in $AGENTS_TARGET (see Skills above): type /sota-init and so on"
+fi
 
 maybe_setup_routing
 section '🔌' 'MCP server (optional)'
 maybe_setup_mcp || true
+maybe_check_copilot_hooks || true
 # Independent of the routing opt-in on purpose: the listing budget matters MORE when
 # always-on routing is declined, because that is exactly when per-skill auto-selection
 # is the only path and a name-only entry has nothing to match on.
 section '📏' 'Skill listing budget'
-setup_listing_budget || true
+if [ "$CLAUDE_CODE" -eq 1 ]; then setup_listing_budget || true
+else skip_claude "the skill-listing budget in ~/.claude/settings.json"; fi
 section '📮' 'Field-report inbox'
-setup_field_reports || true
+if [ "$CLAUDE_CODE" -eq 1 ]; then setup_field_reports || true
+else skip_claude "SOTA_FIELD_REPORTS in ~/.claude/settings.json (reports go to the command's default folder)"; fi
 maybe_setup_precommit
 
 section '✅' 'Done'

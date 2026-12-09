@@ -1834,6 +1834,23 @@ build_fixture() {  # a machine+repo where every check passes
   printf -- '---\ndescription: y\n---\nEnd-of-session closure pass.\n' \
     > "$VS/repo/commands/sota-close.md"
   ln -sfn "$VS/repo/commands/sota-close.md" "$VS/home/commands/sota-close.md"
+  # Claude Code is ON this machine, by one signal it reads (a session store in CLAUDE_HOME), so
+  # the Claude rows are live. Without it verify-setup reads them N/A and every probe of a Claude
+  # row would exit 0 — INERT across the board, not a catch. The two helpers verify-setup resolves
+  # beside itself are copied in, asserted identical, like the lister above.
+  mkdir -p "$VS/home/projects"
+  for _h in claude-code-present.sh command-as-skill.sh; do
+    cp "$REPO/scripts/$_h" "$VS/repo/scripts/$_h"
+    cmp -s "$REPO/scripts/$_h" "$VS/repo/scripts/$_h" \
+      || { echo "fixture copy of $_h differs from the original — aborting"; exit 1; }
+  done
+  # The commands as skills in ~/.agents/skills, as install.sh writes them (check 1d's agents half
+  # applies wherever the library's skills are there, and they are, above).
+  for _c in sota-report sota-close; do
+    mkdir -p "$VS/uhome/.agents/skills/$_c"
+    bash "$VS/repo/scripts/command-as-skill.sh" "$VS/repo/commands/$_c.md" > "$VS/uhome/.agents/skills/$_c/SKILL.md"
+    printf '%s\n' "$VS/repo/commands/$_c.md" > "$VS/uhome/.agents/skills/$_c/.sota-command"
+  done
   # always-on routing: both layers. The directive is the block install.sh writes, from the
   # fixture's own copy of install.sh, so check 2e (is the managed block CURRENT) reads PASS and
   # its probes have a current block to age.
@@ -1890,7 +1907,7 @@ run_vs() {  # sets VS_OUT / VS_RC
   # machines (whether rg or ugrep happens to be installed must not change a probe's
   # result), and so a probe can swap in a blind one.
   VS_OUT=$( cd "$VS/repo" && CLAUDE_CONFIG_DIR="$VS/home" HOME="$VS/uhome" PATH="$VS/bin:${VS_PATH:-$PATH}" \
-            COPILOT_HOME='' CODEX_HOME='' \
+            COPILOT_HOME='' CODEX_HOME='' SOTA_CLAUDE_CODE='' \
             SOTA_SEARCHERS="${VS_SEARCHERS:-grep}" SOTA_VERIFY_OS="${VS_OS:-}" \
             CLAUDE_CODE_SHELL="${VS_AGENT_SHELL:-$VS/home/shells/zsh}" SHELL="${VS_LOGIN_SHELL:-/bin/sh}" \
             bash "$VS/repo/scripts/verify-setup.sh" 2>&1 ) || VS_RC=$?
@@ -2036,6 +2053,59 @@ vs_probe_partial "Antigravity present, its own skills path empty" "1f. other age
 # 2b: skills reach it, but its global instruction file carries no directive.
 rm -f "$VS/uhome/.codex/AGENTS.md"
 vs_probe_partial "another agent present, no directive in its global file" "2b. other agents' directive"
+# 1d, the other agents' half (2026-12-09): each command as a SKILL in ~/.agents/skills, which is
+# how Copilot CLI gets /sota-init at all. The needles name the agents-half wording, so a PARTIAL
+# from the Claude half cannot be counted as this catch.
+rm -rf "$VS/uhome/.agents/skills/sota-close"
+vs_probe_partial "a command missing as a skill in ~/.agents/skills" "/sota-close (as a skill)"
+printf 'an older line\n' >> "$VS/uhome/.agents/skills/sota-close/SKILL.md"
+vs_probe_partial "a command skill older than the checkout" "stale (older than the checkout): /sota-close"
+
+# Claude Code detection (scripts/claude-code-present.sh). Without Claude Code its rows read N/A, so
+# a detector that misses a real install would silence every Claude row: exit 0, nothing red. Each
+# probe below leaves exactly ONE signal, breaks routing, and needs the FAIL to survive. The run's
+# PATH drops every directory holding a `claude`, so a developer's own install cannot stand in for
+# the signal under test (on a CI runner there is none and PATH is unchanged).
+VS_NOCLAUDE_PATH=""
+_ifs=$IFS; IFS=:
+# shellcheck disable=SC2086  # deliberate: split PATH on ':' (IFS set above), one entry per word
+for _p in $PATH; do [ -x "$_p/claude" ] || VS_NOCLAUDE_PATH="${VS_NOCLAUDE_PATH:+$VS_NOCLAUDE_PATH:}$_p"; done
+IFS=$_ifs
+rm -rf "$VS/home/projects"; printf '#!/bin/sh\nexit 0\n' > "$VS/bin/claude"; chmod +x "$VS/bin/claude"
+rm -f "$VS/home/settings.json" "$VS/home/CLAUDE.md"
+VS_PATH="$VS_NOCLAUDE_PATH"; vs_probe "Claude Code found only by claude on PATH, routing removed" "2. always-on routing"
+rm -rf "$VS/home/projects"; : > "$VS/home/.claude.json"
+rm -f "$VS/home/settings.json" "$VS/home/CLAUDE.md"
+vs_probe "Claude Code found only by its .claude.json, routing removed" "2. always-on routing"
+# …and the other direction, the 2026-12-09 report itself: on a machine with no Claude Code its rows
+# must read N/A, not FAIL. Routing is removed as above; a FAIL on row 2 here is that bug.
+vs_probe_claude_absent() {
+  local line na=0 fail=0
+  shard_take || { build_fixture; return; }
+  tested=$((tested + 1))
+  rm -rf "$VS/home/projects"; rm -f "$VS/home/settings.json" "$VS/home/CLAUDE.md"
+  [ ! -e "$VS/home/projects" ] && [ ! -e "$VS/bin/claude" ] && [ ! -e "$VS/home/.claude.json" ] \
+    || { echo "probe (Claude Code absent): mutation did not land — aborting"; exit 1; }
+  run_vs
+  while IFS= read -r line; do
+    case "$line" in
+      "N/A"*"2. always-on routing"*"Claude Code is not on this machine"*) na=1 ;;
+      FAIL*"2. always-on routing"*) fail=1 ;;
+    esac
+  done <<VSEOF
+$VS_OUT
+VSEOF
+  if [ "$na" -eq 1 ] && [ "$fail" -eq 0 ]; then
+    echo "  [vs] Claude Code absent: its rows read N/A, not FAIL — caught"; caught=$((caught + 1))
+  else
+    echo "  [vs] Claude Code absent: its rows read N/A, not FAIL — NOT CAUGHT: row 2 did not read N/A with the reason."
+    printf '%s\n' "$VS_OUT" | grep -F '2. always-on routing' | head -1 | sed 's/^/        got: /'
+    failed=$((failed + 1))
+  fi
+  build_fixture
+}
+vs_probe_claude_absent
+VS_PATH=""
 
 # 1b/1g: what the skill LISTING holds, not what one directory holds. Field-reported
 # 2026-09-29: 1b printed PASS while an enabled plugin's skills were never counted —

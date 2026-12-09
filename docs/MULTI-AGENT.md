@@ -63,6 +63,29 @@ default (gemini-cli `docs/cli/gemini-md.md`, fetched 2026-10-06).
     or `~/.gemini` (the agents that do not document `~/.claude/skills`, Antigravity among them), it **offers** the fan-out
     on an interactive run, or accepts it under `--yes`. A non-interactive run prints a
     one-line hint instead.
+  - **Without Claude Code it is not an offer.** `scripts/claude-code-present.sh` looks for a
+    `claude` command (on PATH, `~/.local/bin`, `~/.claude/local`), Claude Code's session store
+    (`~/.claude/projects`) and its config file (`.claude.json`); `~/.claude` itself is not evidence,
+    since the installer creates it. When none is found and another agent is, a default or
+    `--target agents` run links `~/.agents/skills` without asking and writes nothing Claude Code
+    alone reads: no `~/.claude/skills` links, no `~/.claude/commands`, no `CLAUDE.md` directive, no
+    hooks, no `settings.json`. Each skipped step prints one line. `SOTA_CLAUDE_CODE=1`,
+    `--target claude|all` or `--project` write them anyway; no agent found at all keeps the old
+    default. `verify-setup.sh` makes the same decision and reads Claude Code's rows (1, 1b, 1c, 1g,
+    1i, 2, 2c–2g) as N/A with the reason. Measured 2026-12-09 in throwaway homes under bash 3.2 and
+    5.3: Copilot only, Claude Code and Copilot, no agent, and the override.
+- **Commands: written as skills for the other agents.** Claude Code runs the commands from
+  `~/.claude/commands`, which no other agent reads. Copilot CLI runs a skill as `/skill-name`
+  ("Adding agent skills for GitHub Copilot CLI", docs.github.com, read 2026-12-09), so wherever the
+  installer links `~/.agents/skills` (and Antigravity's directories) it also writes each command as
+  `<name>/SKILL.md`, rendered by `scripts/command-as-skill.sh`: the command's text with a `name`,
+  which a skill requires and a command lacks. A `.sota-command` file marks the folders it wrote; a
+  folder of the same name without it is left alone, with a warning. A plain `git pull` does not
+  rewrite them, so `verify-setup.sh` check 1d renders each again and reports a stale copy. Each
+  description begins "Only when the user types /<name>", because an agent also reads a skill's
+  description to load it unasked and `/sota-auto` must not start that way; that is the model's
+  reading, not a switch, and is unverified on every agent. Whether Copilot shows them in its
+  command list, rather than running them when typed, is also unverified.
 - **Directive: every agent that is installed.** With `--routing`, the managed routing block
   also goes into `copilot-instructions.md`, `~/.codex/AGENTS.md` and `~/.gemini/GEMINI.md`
   (read by both Gemini CLI and Antigravity), but only for an agent whose home directory exists.
@@ -105,7 +128,10 @@ default (gemini-cli `docs/cli/gemini-md.md`, fetched 2026-10-06).
     honoured, and the routing hook depends on it. It is written to run on Windows too: each Copilot-format probe
     carries a `powershell` command beside `bash`, and every command is written to read the same in
     PowerShell, cmd.exe and bash (checked as strings by its self-test; not yet run on Windows). For
-    VS Code: `--prepare DIR`, then `--analyze DIR`. No Copilot registration ships until that has
+    VS Code: `--prepare DIR`, then `--analyze DIR`. Where Copilot CLI is installed, `install.sh`
+    offers to run it, once and default no, never under `--yes` or without a terminal (it costs one
+    Copilot request and starts an agent with the shell tool pre-approved for that folder), and keeps
+    the answer in `~/.local/share/sota-skills/copilot-hook-check`. No Copilot registration ships until that has
     been run where hooks may run (deferred in [ADOPTION-LOG.md](ADOPTION-LOG.md), 2026-12-03 entry;
     a 2026-12-04 report ran its own PowerShell hooks under Copilot CLI on Windows, which shows hooks
     run there but is not this measurement).

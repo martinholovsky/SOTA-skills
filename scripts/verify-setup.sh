@@ -66,6 +66,20 @@ cd "$REPO_ROOT"
 
 CLAUDE_HOME="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 
+# Is Claude Code on this machine? The rows that check only Claude Code's setup (its skills dir,
+# listing budget, commands, hooks, CLAUDE.md) read N/A without it, rather than FAIL: on a
+# machine running only Copilot CLI (2026-12-09) they reported the hooks missing, for an agent
+# that was never there. One decision, shared with install.sh (scripts/claude-code-present.sh);
+# a missing helper or an unexpected exit keeps every row live, so a broken helper cannot hide a
+# FAIL. The rows each other agent reads (1d and 1e, which also read ~/.agents/skills, 1f, 1h,
+# 2b, 2h, 3 and section B on) are never affected.
+CLAUDE_CODE=1; CLAUDE_EVIDENCE="helper not found — Claude Code assumed"
+if [ -n "$LIB_ROOT" ] && [ -x "$LIB_ROOT/scripts/claude-code-present.sh" ]; then
+  _cc_rc=0
+  CLAUDE_EVIDENCE="$("$LIB_ROOT/scripts/claude-code-present.sh" "$CLAUDE_HOME" 2>/dev/null)" || _cc_rc=$?
+  [ "$_cc_rc" -eq 1 ] && CLAUDE_CODE=0
+fi
+
 n_pass=0; n_fail=0; n_partial=0; n_unver=0; n_na=0; n_info=0
 
 # --- Presentation -----------------------------------------------------------
@@ -105,6 +119,16 @@ decorate() {
 }
 
 row() {  # <status> <check> <evidence>
+  # Claude Code's own rows, on a machine without it: N/A, with the reason in place of the
+  # evidence. One choke point, so no check can forget it. The list is the rows that read only
+  # $CLAUDE_HOME or Claude Code's hooks; 1d and 1e are not on it (both also read
+  # ~/.agents/skills, which the other agents use).
+  if [ "$CLAUDE_CODE" -eq 0 ]; then
+    case "$2" in
+      "1. "*|"1b. "*|"1c. "*|"1g. "*|"1i. "*|"2. "*|"2c. "*|"2d. "*|"2e. "*|"2f. "*|"2g. "*)
+        set -- "N/A" "$2" "Claude Code is not on this machine — ${CLAUDE_EVIDENCE#Claude Code not found: }; this row checks Claude Code only" ;;
+    esac
+  fi
   case "$1" in
     PASS)       n_pass=$((n_pass + 1)) ;;
     FAIL)       n_fail=$((n_fail + 1)) ;;
@@ -131,6 +155,8 @@ section() {
 }
 
 echo "SOTA setup verification (read-only) — $REPO_ROOT"
+if [ "$CLAUDE_CODE" -eq 1 ]; then echo "Claude Code: found ($CLAUDE_EVIDENCE)"
+else echo "Claude Code: not found (${CLAUDE_EVIDENCE#Claude Code not found: }) — its rows read N/A; SOTA_CLAUDE_CODE=1 checks them anyway"; fi
 
 # --- A. Is the library reaching this directory? ---------------------------
 section "A. Library reach"
@@ -360,7 +386,17 @@ fi
 # silent — the identical failure that made check 1 grow a denominator after it
 # printed "41 skills" over a tree of 42. PARTIAL, not FAIL: a missing workflow
 # command costs a workflow; a missing /sota-report is the row above.
-n_cmd_src=0; missing_cmds=""
+#
+# Two places, each checked only where it applies. Claude Code reads $CLAUDE_HOME/commands. Every
+# other agent gets each command as a SKILL, written by install.sh into ~/.agents/skills
+# (scripts/command-as-skill.sh), checked wherever the library's skills are there: a generated copy,
+# so it is rendered again and compared, and a copy a plain `git pull` left behind reads "stale".
+n_cmd_src=0; missing_cmds=""; stale_cmds=""; cmd_where=""
+cmd_agents_dir="$HOME/.agents/skills"; cmd_agents=0
+[ -e "$cmd_agents_dir/sota" ] && cmd_agents=1
+cmd_gen="$LIB_ROOT/scripts/command-as-skill.sh"
+[ "$CLAUDE_CODE" -eq 1 ] && cmd_where="$CLAUDE_HOME/commands"
+[ "$cmd_agents" -eq 1 ] && cmd_where="${cmd_where:+$cmd_where and }$cmd_agents_dir (as skills)"
 if [ -n "$LIB_ROOT" ] && [ -d "$LIB_ROOT/commands" ]; then
   for c in "$LIB_ROOT"/commands/*.md; do
     [ -e "$c" ] || continue
@@ -369,8 +405,23 @@ if [ -n "$LIB_ROOT" ] && [ -d "$LIB_ROOT/commands" ]; then
     # -e follows the link, so a DANGLING link counts as missing here. That is
     # deliberate and it is why 1c exists separately: only that row distinguishes
     # "absent" from "points nowhere", and only for the command worth the words.
-    [ -e "$CLAUDE_HOME/commands/$cnm" ] \
-      || missing_cmds="${missing_cmds:+$missing_cmds, }/${cnm%.md}"
+    if [ "$CLAUDE_CODE" -eq 1 ] && [ ! -e "$CLAUDE_HOME/commands/$cnm" ]; then
+      missing_cmds="${missing_cmds:+$missing_cmds, }/${cnm%.md}"
+    fi
+    if [ "$cmd_agents" -eq 1 ]; then
+      cskill="$cmd_agents_dir/${cnm%.md}/SKILL.md"
+      if [ ! -f "$cskill" ]; then
+        missing_cmds="${missing_cmds:+$missing_cmds, }/${cnm%.md} (as a skill)"
+      else
+        # Captured, not compared through <( ): a generator that fails must read as stale, never
+        # as a match. $( ) strips trailing newlines from both sides alike.
+        cexp=""
+        if [ -x "$cmd_gen" ]; then cexp="$("$cmd_gen" "$c" 2>/dev/null)" || cexp=""; fi
+        if [ -z "$cexp" ] || [ "$cexp" != "$(cat "$cskill")" ]; then
+          stale_cmds="${stale_cmds:+$stale_cmds, }/${cnm%.md}"
+        fi
+      fi
+    fi
   done
 fi
 if [ "$n_cmd_src" -eq 0 ]; then
@@ -378,12 +429,15 @@ if [ "$n_cmd_src" -eq 0 ]; then
   # a check that verified nothing.
   row "INFO" "1d. commands match the checkout" \
     "no commands/ found under ${LIB_ROOT:-<unresolved>} — nothing to compare against"
-elif [ -n "$missing_cmds" ]; then
+elif [ -z "$cmd_where" ]; then
+  row "N/A" "1d. commands match the checkout" \
+    "no Claude Code, and no library skills in $cmd_agents_dir — nowhere the commands would be installed"
+elif [ -n "$missing_cmds$stale_cmds" ]; then
   row "PARTIAL" "1d. commands match the checkout" \
-    "$n_cmd_src offered, missing: $missing_cmds — re-run scripts/install.sh (a git pull cannot create a link)"
+    "$n_cmd_src offered${missing_cmds:+, missing: $missing_cmds}${stale_cmds:+, stale (older than the checkout): $stale_cmds} — re-run scripts/install.sh (a git pull creates no link and rewrites no generated skill)"
 else
   row "PASS" "1d. commands match the checkout" \
-    "all $n_cmd_src installed in $CLAUDE_HOME/commands"
+    "all $n_cmd_src installed in $cmd_where"
 fi
 
 # --- 1e. is the install LIVE, or a snapshot? --------------------------------
@@ -397,6 +451,9 @@ n_real=0; n_linked=0
 for d in "$CLAUDE_HOME/skills" "$HOME/.agents/skills" ".claude/skills"; do
   [ -d "$d" ] || continue
   for s in "$d"/sota "$d"/sota-*; do
+    # A command installed as a skill (/sota-init …) is a generated folder by design, marked
+    # .sota-command; 1d checks it is current. Counting it here read 7 commands as 7 snapshots.
+    [ -f "$s/.sota-command" ] && continue
     if [ -L "$s" ]; then n_linked=$((n_linked + 1))
     elif [ -d "$s" ]; then n_real=$((n_real + 1)); fi
   done

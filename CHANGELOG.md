@@ -22,6 +22,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ci.yml step. The README's CI badge now points at [docs/LOCAL-CI.md](docs/LOCAL-CI.md), since the
   Actions badge would show a stale run.
 
+- **Copilot CLI gets the commands, and a machine without Claude Code gets nothing under `~/.claude`.**
+  On a machine running only Copilot CLI (2026-12-09) the installer wrote `~/.claude/commands`, the
+  hooks in `~/.claude/settings.json` and a `CLAUDE.md` that nothing reads, reported each as
+  installed, and `verify-setup.sh` then reported the hooks missing; `/sota-init` existed nowhere
+  Copilot looks. Now:
+  - `scripts/claude-code-present.sh` decides whether Claude Code is here: `claude` on PATH or in
+    `~/.local/bin`, `~/.claude/projects`, or `.claude.json` (`~/.claude` itself is not evidence; the
+    installer creates it). Without it, and with another agent present, `install.sh` links
+    `~/.agents/skills` unasked and prints one "skipped" line per Claude-only step;
+    `verify-setup.sh` reads Claude Code's rows (1, 1b, 1c, 1g, 1i, 2, 2c–2g) as N/A with the reason.
+    `SOTA_CLAUDE_CODE=1`, `--target claude|all` or `--project` keep the old behaviour, and so does a
+    machine with no agent at all.
+  - Every command is also written as a skill, `<name>/SKILL.md`, wherever the installer links
+    `~/.agents/skills` or Antigravity's directories (`scripts/command-as-skill.sh`), so Copilot CLI
+    runs `/sota-init`. Folders it did not write are left alone; removed commands are pruned;
+    `verify-setup.sh` check 1d renders each again and reports a missing or stale copy, and 1e no
+    longer counts them as snapshots. Whether Copilot lists them, and whether every agent honours
+    the "Only when the user types /<name>" prefix that keeps `/sota-auto` from starting unasked,
+    is unverified.
+  - Where Copilot CLI is installed, the installer offers once, default no and never under `--yes`,
+    to run `scripts/copilot-hook-check.py` (one Copilot request), and records the answer.
+  Measured 2026-12-09 in throwaway homes under bash 3.2 and 5.3 (Copilot only, a re-run with a
+  prune and a foreign folder, Claude Code and Copilot, no agent, the override). Negative controls:
+  `148/148`, five new part-B probes (1d's missing and stale skill; Claude Code found only by PATH or
+  only by `.claude.json` with routing removed; Claude Code absent reads N/A, not FAIL).
+
 ## [1.63.2] - 2026-12-09
 
 **Front door checked:** update.sh · SurrealDB · verify-setup
