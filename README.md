@@ -1629,7 +1629,11 @@ shell on Linux (7 calls in 6 sessions). Since 2026-11-26 a fourth, `secret_read`
 content (`cat`, `cut`, `grep`, `jq`, `python3 -c`, …) given a secret-looking file (`.env*`, a private
 key, `credentials`, a service-account JSON, `.npmrc`; templates and `.pub` exempt), because a field
 session's `cut -d= -f1` over a JSON key file printed a private key into the transcript; replayed over
-44,314 Bash calls it acts on 88 in 15 sessions, every one naming a real secret-file type. An image push or retag, a CI file written from the shell and a vulnerability scan get the
+44,314 Bash calls it acts on 88 in 15 sessions, every one naming a real secret-file type. Since
+2026-12-09 a fifth, `prune`: `podman`/`docker` `image|system|volume|container|builder|network prune` with no
+`--filter label=…`, also inside `podman machine ssh`, because it deletes every project's unused objects in a
+shared store and two field sessions ran it with output to `/dev/null` (`sota-devsecops` rules/07 §7.7);
+replayed over 41,173 Bash calls it acts on 2 in 2 sessions, both of them those incidents. An image push or retag, a CI file written from the shell and a vulnerability scan get the
 owning rules files as context, once per session each, and are never blocked. **A source file
 written from the shell** (`cat > x.go <<EOF`, `sed -i`, a heredoc script that writes it) gets the
 code-rules hook's own note, as if it had been written with Edit, since 2026-11-20: a field report

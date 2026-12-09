@@ -117,7 +117,10 @@ TRIGGERS: list[tuple[str, str, list[tuple[str, str, str]]]] = [
      [("sota-code-security", "01", "§4 path traversal and Zip Slip"),
       ("sota-code-security", "09", "untrusted data ingestion")]),
     ("accepts a file or image from outside",
-     r"upload|content[_-]type|mimetype|\bPIL\b|Image\.open|imghdr|\.(png|jpe?g|gif|webp)\b",
+     # not GitHub's upload-artifact / upload-sarif / upload-pages-artifact actions: naming one is not
+     # an upload handler (rules/21 is HTTP upload handling). 2026-12-09 field report: the false match
+     # took one of PER_EVENT's two slots in a CI runner, ahead of the rules it did need
+     r"upload(?!-(artifact|sarif|pages))|content[_-]type|mimetype|\bPIL\b|Image\.open|imghdr|\.(png|jpe?g|gif|webp)\b",
      [("sota-code-security", "21", "§1 file upload handling"),
       ("sota-code-security", "09", "untrusted data ingestion")]),
     ("builds an email or a message header",
@@ -860,6 +863,10 @@ def self_test() -> int:
     # 2026-11-17: a detector's regex table and a quota name are not the behaviour they mention ...
     for what, text in (("runs a process", 'ROW = r"subprocess|os\\.system|shell=True"'),
                        ("accepts a file or image from outside", 'CONTROL = re.compile(r"(?:zip|archive|upload|tls)")'),
+                       # 2026-12-09 field report: a CI runner naming GitHub's artifact action spent one
+                       # of the two per-edit slots, and the CLI rules it needed were never named
+                       ("accepts a file or image from outside", 'ACTIONS = ("actions/checkout@", "actions/upload-artifact@")'),
+                       ("accepts a file or image from outside", "      - uses: actions/upload-artifact@v4"),
                        ("issues or checks a session or token", 'MAX_PER_SESSION = int(os.environ.get("X", "3"))'),
                        ("issues or checks a session or token", "max_messages_per_session: int = 1000")):
         check("quiet: %s" % text, not fires(what, text))

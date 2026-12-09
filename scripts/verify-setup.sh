@@ -76,7 +76,7 @@ CLAUDE_HOME="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 CLAUDE_CODE=1; CLAUDE_EVIDENCE="helper not found — Claude Code assumed"
 if [ -n "$LIB_ROOT" ] && [ -x "$LIB_ROOT/scripts/claude-code-present.sh" ]; then
   _cc_rc=0
-  CLAUDE_EVIDENCE="$("$LIB_ROOT/scripts/claude-code-present.sh" "$CLAUDE_HOME" 2>/dev/null)" || _cc_rc=$?
+  CLAUDE_EVIDENCE="$("$LIB_ROOT/scripts/claude-code-present.sh" "$CLAUDE_HOME")" || _cc_rc=$?
   [ "$_cc_rc" -eq 1 ] && CLAUDE_CODE=0
 fi
 

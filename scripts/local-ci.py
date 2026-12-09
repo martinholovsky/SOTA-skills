@@ -322,7 +322,7 @@ class Runner:
 
     def say(self, msg):
         with self.lock:
-            print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
+            print(f"[{time.strftime('%H:%M:%S')}] {clean(msg)}", flush=True)
 
     def run_job(self, job) -> str:
         name, slugname = job["name"], re.sub(r"[^a-z0-9]+", "-", job["name"].lower()).strip("-")
@@ -554,7 +554,7 @@ def main(argv=None) -> int:
         jobs = [j for j in jobs if j["name"] in want]
     if sys.platform != "darwin" and any(j["runs_on"] == "macos-latest" for j in jobs):
         raise SystemExit("local-ci: a macos-latest job needs this to run on a Mac")
-    print(f"local-ci: {len(jobs)} job(s) planned: " + ", ".join(j["name"] for j in jobs))
+    print(f"local-ci: {len(jobs)} job(s) planned: " + ", ".join(clean(j["name"]) for j in jobs))
 
     r = Runner(a, run_dir, sha, ctx, common, slug, image, denylist(common, top))
     t0 = time.monotonic()
@@ -566,13 +566,13 @@ def main(argv=None) -> int:
               "subset": bool(a.jobs), "posted": False}
     print(f"\nlocal-ci: {passed} of {len(jobs)} job(s) passed, {len(jobs) - passed} did not, in {total:.0f}s")
     for name, res in sorted(r.results.items()):
-        print(f"  {res:<8} {name}")
+        print(f"  {res:<8} {clean(name)}")
         if res != "success":
             logf = run_dir / re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") / "log"
             if logf.exists():
-                print("    ... " + "\n    ... ".join(logf.read_text(encoding="utf-8", errors="replace").splitlines()[-25:]))
+                print("    ... " + "\n    ... ".join(log_tail(logf)))
     if (run_dir / "errors.log").exists():
-        print((run_dir / "errors.log").read_text(encoding="utf-8"))
+        print(clean((run_dir / "errors.log").read_text(encoding="utf-8", errors="replace")))
 
     if a.post:
         if a.pr:
@@ -591,6 +591,22 @@ def main(argv=None) -> int:
     for old in runs[:-KEEP_RUNS]:
         shutil.rmtree(old, ignore_errors=True)
     return 0 if passed == len(jobs) else 1
+
+
+# Text from the commit under test (job and step names, a job's log, an error it raised) reaches
+# the maintainer's terminal. A pull request can write ESC, C1 and bidi controls into any of them:
+# clear the screen, hide a failure line, retitle the window, or set the clipboard via OSC 52
+# (CWE-150, sota-cli-ux rules/02 section 4). Escape them; \n and \t pass.
+_CTRL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]")
+
+
+def clean(text) -> str:
+    return _CTRL.sub(lambda m: "\\x%02x" % ord(m.group()) if ord(m.group()) < 256 else "\\u%04x" % ord(m.group()), str(text))
+
+
+def log_tail(path: Path, n: int = 25) -> list[str]:
+    """The last n lines of a job's log, escaped for the terminal."""
+    return [clean(x) for x in path.read_text(encoding="utf-8", errors="replace").splitlines()[-n:]]
 
 
 # ---------------------------------------------------------------- self-test
@@ -647,6 +663,13 @@ def self_test() -> int:
     raises("no jobs", lambda: plan_jobs({"name": "CI", "jobs": {}}), "no jobs")
     p = {x["context"]: x["state"] for x in status_payloads({"a": "success", "b": "failure", "c": "error", "d": "skipped"}, {})}
     check("only a success posts success", p == {"a": "success", "b": "failure", "c": "failure", "d": "failure"})
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        lf = Path(td) / "log"
+        lf.write_text("ok line\n\x1b[2Jcleared\x1b]52;c;cGF5bG9hZA==\x07 \x85nel \u202eevil\n", encoding="utf-8")
+        tail = "\n".join(log_tail(lf))
+        check("a job log reaches the terminal with ESC, C1 and bidi escaped (CWE-150)",
+              not any(c in tail for c in ("\x1b", "\x07", "\x85", "\u202e")) and "\\x1b[2J" in tail)
     print(f"local-ci self-test: {'FAIL' if fails else 'PASS'} ({fails} failed)")
     return 1 if fails else 0
 

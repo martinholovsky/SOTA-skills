@@ -49,8 +49,14 @@ Seven classes, each acted on at most once per session (src_edit once per rules f
             every one naming a real secret-file type (a first draft matched 131 in 25, most of them
             grep patterns, jq filters and source files named *credentials*).
 
-sign, gate_chain, cmdline_kill and secret_read refuse; the other four add context and never block.
-A note would not do for the refusing four: it arrives after the command has run.
+  prune     `podman`/`docker` `image|system|volume|container|builder|network prune` with no
+            `--filter label=…`. REFUSED once: it deletes every project's unused objects in that
+            store, not the caller's; a 2026-11-07 field case and a 2026-12-09 one both ran it with
+            output to /dev/null on a VM other projects shared, so what went is unknown
+            (sota-devsecops rules/07 §7.7, which neither session had open).
+
+sign, gate_chain, cmdline_kill, secret_read and prune refuse; the other four add context and never
+block. A note would not do for the refusing five: it arrives after the command has run.
 
 The command is parsed into segments and argv, not grepped: a commit message, a grep pattern or
 `git log -S` (a pickaxe search) is not a signing step. Replay over one operator's transcripts
@@ -162,6 +168,15 @@ NOTES = {
         % (rf("sota-secrets-management", "05-credential-types.md"),
            rf("sota-secrets-management", "04-detection-and-remediation.md"))
     ),
+    "prune": (
+        "sota action-rules: this command prunes a container store without a label filter, so it deletes "
+        "every project's dangling or unused objects in that store, not only yours: on a shared VM or "
+        "Docker host, other projects' images, volumes and build cache too. It was not run; this happens "
+        "once per session, and the same command runs if it is issued again. Remove what you created by "
+        "the IDs or names you recorded (`podman rmi <id>`, `podman volume rm <name>`), or scope it "
+        "(`--filter label=<yours>`), and keep its output: it is the only record of what it removed. "
+        "Owning rules: %s §7.7." % rf("sota-devsecops", "07-runtime-ops.md")
+    ),
     "cmdline_kill": (
         "sota action-rules: this command signals processes selected by their command line (`pkill "
         "-f`, or `kill` over `pgrep -f`). The pattern also matches every shell whose own arguments "
@@ -173,9 +188,9 @@ NOTES = {
     ),
 }
 
-CLASSES = ("sign", "registry", "ci_edit", "scan", "src_edit", "gate_chain", "cmdline_kill", "secret_read")
+CLASSES = ("sign", "registry", "ci_edit", "scan", "src_edit", "gate_chain", "cmdline_kill", "secret_read", "prune")
 # Classes that refuse the first matching command of a session; the rest add context only.
-REFUSE_ONCE = ("sign", "gate_chain", "cmdline_kill", "secret_read")
+REFUSE_ONCE = ("sign", "gate_chain", "cmdline_kill", "secret_read", "prune")
 
 # ---------------------------------------------------------------- parsing
 
@@ -527,6 +542,21 @@ def code_rules_note(paths: list[str], cmd: str, event: dict) -> str:
             "(Edit/Write) does not see; its note follows.\n" + "\n\n".join(notes))
 
 
+PRUNE_OBJECTS = {"image", "system", "volume", "container", "builder", "network", "pod", "buildx"}
+
+
+def is_prune(argv: list[str]) -> bool:
+    """`podman|docker <object> prune` (or `docker buildx prune`, `podman system prune`) with no
+    label filter. A `--filter label=...` scopes it to an owner; `until=` alone does not."""
+    if not argv or argv[0] not in ("podman", "docker") or set(argv) & {"--help", "-h"}:
+        return False
+    args = [a for a in argv[1:] if not a.startswith("-")]
+    if len(args) < 2 or args[0] not in PRUNE_OBJECTS or args[1] != "prune":
+        return False
+    flat = " ".join(argv)
+    return not re.search(r"--filter[= ]+['\"]?label!?=", flat)
+
+
 def is_scan(argv: list[str]) -> bool:
     if not argv or set(argv) & {"--help", "-h", "--version"}:
         return False
@@ -774,6 +804,9 @@ def inner_command(argv: list[str]) -> str:
             if a.startswith("-") and not a.startswith("--") and "c" in a[1:]:
                 return args[i + 1] if i + 1 < len(args) else ""
         return ""
+    if tool == "podman" and args[:2] == ["machine", "ssh"]:     # podman machine ssh [vm] [--] '…'
+        rest = [x for x in args[2:] if x != "--"]
+        return " ".join(rest[1:] if len(rest) > 1 else rest)
     if tool == "kubectl" and "exec" in args and "--" in args:
         return " ".join(args[args.index("--") + 1:])
     if tool in ("docker", "podman", "nerdctl") and args[:1] == ["exec"]:
@@ -787,7 +820,7 @@ def inner_command(argv: list[str]) -> str:
 SHELLS = ("sh", "bash", "zsh", "dash", "ksh")
 # Classes an inner command passes up. Inner commands read no local git config (a remote
 # `git commit` is not this machine's commit.gpgSign): explicit flags only.
-INNER_CLASSES = {"cmdline_kill", "gate_chain", "sign", "registry"}
+INNER_CLASSES = {"cmdline_kill", "gate_chain", "sign", "registry", "prune"}
 
 
 def heredoc_inners(cmd: str) -> list[str]:
@@ -837,6 +870,8 @@ def classify(cmd: str, cwd: str | None = None, config=git_config_true, depth: in
             found.add("scan")
         if is_secret_read(argv, seg):
             found.add("secret_read")
+        if is_prune(argv):
+            found.add("prune")
     # chain() keeps `$( … )` inside its segment, so `kill $(pgrep -f x)` is seen whole
     if any(is_cmdline_kill(argv_of(seg), seg) for seg, _op in chain(cmd)) or pgrep_feeds_kill(cmd):
         found.add("cmdline_kill")
@@ -1006,6 +1041,20 @@ CASES = [
     ("grep -n runs-on .github/workflows/ci.yml", (), set()),
     ("actionlint .github/workflows/ci.yml", (), set()),
     ("trivy image --scanners vuln app:1", (), {"scan"}),
+    # prune (2026-12-09): unscoped prunes refuse; a label filter, an rmi, a listing and help do not
+    ("podman image prune -f >/dev/null", (), {"prune"}),
+    ("podman image prune -f", (), {"prune"}),
+    ("docker system prune -af --volumes", (), {"prune"}),
+    ("podman volume prune -f", (), {"prune"}),
+    ("docker buildx prune -f", (), {"prune"}),
+    ("podman image prune -f --filter until=24h", (), {"prune"}),
+    ("podman machine ssh -- 'podman image prune -f'", (), {"prune"}),
+    ("podman image prune -f --filter label=owner=me", (), set()),
+    ("docker image prune --filter 'label=project=x' -f", (), set()),
+    ("podman rmi localhost/x:1 localhost/x:2", (), set()),
+    ("podman images --format '{{.ID}}'", (), set()),
+    ("podman image prune --help", (), set()),
+    ("echo 'never run podman image prune here'", (), set()),
     ("trivy --version", (), set()),
     # src_edit (2026-11-20 field report): a source file written through Bash
     ("cat > internal/intel/fetch.go <<'EOF'\npackage intel\nEOF", (), {"src_edit"}),
@@ -1120,7 +1169,8 @@ def self_test() -> int:
             fails += 1
             print("FAIL a non-Bash tool was acted on")
         for cls, cmd in (("gate_chain", "gh pr merge 3 --rebase | tail -1; git switch -q main"),
-                         ("cmdline_kill", "pkill -f 'pytest tests/'")):
+                         ("cmdline_kill", "pkill -f 'pytest tests/'"),
+                         ("prune", "podman image prune -f")):
             evk = {"tool_name": "Bash", "tool_input": {"command": cmd}, "session_id": "t"}
             first, second = decide(evk, sd), decide(evk, sd)
             reason = ((first or {}).get("hookSpecificOutput") or {}).get("permissionDecisionReason", "")
