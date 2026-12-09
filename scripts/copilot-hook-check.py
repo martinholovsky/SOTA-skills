@@ -299,8 +299,17 @@ def analyze(d: str, reply: str | None) -> int:
             if isinstance(p, dict):
                 say("  tool name it saw", repr(p.get("tool_name", p.get("toolName"))))
     if not ran["hello"]:
-        print("\nNot measured: the control command did not run, so no tool ran at all (permissions, "
-              "a policy, or the session did not start). Nothing below can be read.")
+        # A pre-tool hook that logged the control's marker saw the call: the hooks ran and the
+        # command was stopped after them. Saying "no tool ran at all" here contradicted the rows
+        # printed just above it (a Copilot-only Mac, 2026-12-09).
+        if attempted("SOTA_PROBE_HELLO"):
+            print("\nNot measured: the model ran the control command and the pre-tool hooks above saw "
+                  "it, but ran-hello.txt was not written, so the command was stopped after the hooks "
+                  "(a permission prompt with no one to answer, or a policy). The rows above are real; "
+                  "the refusal rows cannot be read. Re-run with --keep and read copilot-reply.txt and the hook log in the folder.")
+        else:
+            print("\nNot measured: the control command did not run, so no tool ran at all (permissions, "
+                  "a policy, or the session did not start). Nothing below can be read.")
         return 2
     if not recs:
         print("\nNo hook ran, from either file. In VS Code: is `chat.useHooks` on, and does /hooks mark"

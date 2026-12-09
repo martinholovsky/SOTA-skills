@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Three fixes from the first run on a Copilot-only Mac (2026-12-09).**
+  - `scripts/claude-code-present.sh` took the cmux terminal's `claude` wrapper for Claude Code. cmux
+    puts `cmux-cli-shims/<session>/claude` on PATH in every session whether or not Claude Code is
+    installed, so the installer wrote `~/.claude` anyway. PATH is now walked entry by entry and a
+    `cmux-cli-shims` directory is skipped; the not-found line names the wrapper it passed over.
+  - `verify-setup.sh` 1h read the MCP server path up to the first space, so a checkout in a synced
+    cloud folder ("… - Org/…") read "registered but the server file is gone" on a working server. It
+    now reads the whole quoted string.
+  - `copilot-hook-check.py` said "no tool ran at all" under rows showing its pre-tool hooks had seen
+    the control command. When a hook logged the call, it now says the command was stopped after the
+    hooks and that the hook rows stand.
+  - Part B of the negative-control harness now puts a cmux wrapper on PATH in its Claude-Code-absent
+    probe and registers one MCP server under a folder with spaces, so both bugs fail it. Both were
+    reproduced against the unfixed scripts first.
+
 - **CI runs on the maintainer's machine: `scripts/local-ci.py`.** On 2026-12-09 every pull request
   sat blocked on required checks that never started (the macOS job "not acquired by Runner of type
   hosted even after multiple attempts", and runner minutes ran out). `ci.yml` is now manual-only;

@@ -13,7 +13,9 @@
 # installer creates it, so a second run would read its own output as Claude Code.
 #
 # Evidence, any one of which counts:
-#   - `claude` on PATH, or at a native installer's location ($HOME/.local/bin/claude,
+#   - `claude` on PATH (not counting a cmux terminal's cmux-cli-shims/<id>/claude: cmux puts that
+#     wrapper on PATH in every session whether or not Claude Code is installed, and it took a
+#     Copilot-only Mac for Claude Code on 2026-12-09), or at a native installer's location ($HOME/.local/bin/claude,
 #     $HOME/.claude/local/claude)
 #   - CONFIG_DIR/projects — the session store every Claude Code surface (CLI, IDE
 #     extension, desktop) writes on its first session
@@ -34,7 +36,18 @@ case "${SOTA_CLAUDE_CODE:-}" in
   *) echo "SOTA_CLAUDE_CODE=${SOTA_CLAUDE_CODE} is not 1 or 0 — ignored" >&2 ;;
 esac
 
-if p="$(command -v claude 2>/dev/null)" && [ -n "$p" ]; then echo "claude on PATH ($p)"; exit 0; fi
+shim=""
+old_ifs=$IFS; IFS=:; set -f
+# shellcheck disable=SC2086  # deliberate: split PATH on ':' (IFS set above), globbing off
+for d in ${PATH:-}; do
+  [ -n "$d" ] && [ -f "$d/claude" ] && [ -x "$d/claude" ] || continue
+  case "$d" in
+    */cmux-cli-shims|*/cmux-cli-shims/*) shim="${shim:-$d/claude}"; continue ;;
+  esac
+  IFS=$old_ifs; set +f
+  echo "claude on PATH ($d/claude)"; exit 0
+done
+IFS=$old_ifs; set +f
 for p in "$HOME/.local/bin/claude" "$HOME/.claude/local/claude"; do
   if [ -x "$p" ]; then echo "claude at $p"; exit 0; fi
 done
@@ -42,5 +55,5 @@ if [ -d "$cfg/projects" ]; then echo "Claude Code sessions in $cfg/projects"; ex
 for p in "$cfg/.claude.json" "$HOME/.claude.json"; do
   if [ -f "$p" ]; then echo "Claude Code config $p"; exit 0; fi
 done
-echo "Claude Code not found: no claude on PATH or in ~/.local/bin, no $cfg/projects, no .claude.json"
+echo "Claude Code not found: no claude on PATH or in ~/.local/bin, no $cfg/projects, no .claude.json${shim:+ (the cmux wrapper $shim is not Claude Code)}"
 exit 1

@@ -64,7 +64,8 @@ default (gemini-cli `docs/cli/gemini-md.md`, fetched 2026-10-06).
     on an interactive run, or accepts it under `--yes`. A non-interactive run prints a
     one-line hint instead.
   - **Without Claude Code it is not an offer.** `scripts/claude-code-present.sh` looks for a
-    `claude` command (on PATH, `~/.local/bin`, `~/.claude/local`), Claude Code's session store
+    `claude` command (on PATH, `~/.local/bin`, `~/.claude/local`; a cmux terminal's `cmux-cli-shims`
+    wrapper does not count, since cmux adds it whether or not Claude Code is installed), Claude Code's session store
     (`~/.claude/projects`) and its config file (`.claude.json`); `~/.claude` itself is not evidence,
     since the installer creates it. When none is found and another agent is, a default or
     `--target agents` run links `~/.agents/skills` without asking and writes nothing Claude Code
