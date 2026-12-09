@@ -2,8 +2,16 @@
 
 Since 2026-12-09 GitHub runs no CI for this repository. Pull requests sat blocked on required checks
 that never started: the macOS job was "not acquired by Runner of type hosted even after multiple
-attempts", and the runner minutes ran out. `.github/workflows/ci.yml` is now manual-only
-(`workflow_dispatch`), and `scripts/local-ci.py` runs it here instead.
+attempts". `.github/workflows/ci.yml` is now manual-only (`workflow_dispatch`), and
+`scripts/local-ci.py` runs it here instead.
+
+**It was capacity, not minutes.** The first version of this page also said the runner minutes ran
+out; measured later the same day, that was wrong for this repository. It is public, so its
+standard-runner jobs cost nothing; the account's minutes went to one private repository whose CI
+ran on macOS on every push. `scripts/ci-minutes.py --owner OWNER` shows where an account's minutes
+go, and [`sota-devsecops` rules/16](../skills/sota-devsecops/rules/16-fast-ci-without-blind-spots.md)
+§16.7 is the rule behind it. Running locally is therefore a fallback for when runners are
+unavailable, with the costs that section names, not a way to save money here.
 
 ## Landing a pull request
 

@@ -4693,12 +4693,12 @@
     "generic ('the language skill')": 22,
     "md link, other skill": 1976,
     "md link, outside skills/": 3,
-    "md link, same skill": 2889,
+    "md link, same skill": 2890,
     "name (backticked)": 456,
     "name (bare)": 240,
     "name+file (backticked)": 961,
     "name+file (bare)": 180,
-    "own rules/NN": 3117
+    "own rules/NN": 3118
   },
   "link_forms_linked": {
     "@path import": 0,
@@ -4710,7 +4710,7 @@
     "name (bare)": 196,
     "name+file (backticked)": 956,
     "name+file (bare)": 168,
-    "own rules/NN": 3009
+    "own rules/NN": 3010
   },
   "rules_index_style": {
     "link": 42

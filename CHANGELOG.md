@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **What a CI run costs, and who pays: `sota-devsecops` rules/16 §16.7 and `scripts/ci-minutes.py`.**
+  On 2026-12-09 an account's included Actions minutes were gone nine days into the month and nothing
+  said where. Measured from job durations across its 14 private repositories: one repository ran its
+  whole CI on macOS on every push, 72 macOS jobs and 271 minutes in three days, mostly lint and scan
+  jobs that run the same on Linux.
+  - §16.7: public repositories run free on standard runners (larger runners never are); a private
+    repository's jobs are rounded up per job and priced by OS, macOS at about ten times Linux
+    (GitHub's pricing page, read 2026-12-09). Ask the operator before a macOS or Windows job runs on
+    every push or PR in a private repository, and offer Linux for OS-independent checks with the OS
+    matrix on tags or a schedule. Report what a run consumed from job durations: the `timing`
+    endpoint's `billable` totals read 0 on all 155 runs measured, and usage pages omit the
+    multiplier. Running CI on a maintainer's machine is a fallback when runners are unavailable,
+    with its three costs named. Two audit checklist items.
+  - `scripts/ci-minutes.py --owner OWNER | --repo OWNER/REPO | --run OWNER/REPO ID [--since] [--json]`:
+    rounded minutes per repository and runner class, list-price cost, public rows marked free,
+    larger runners flagged, a denominator line, exit 1 when a repository could not be read.
+    `--self-test` covers 18 cases.
+  - Correction: `docs/LOCAL-CI.md`, the `ci.yml` comment and the 1.64.0 entry below said this
+    repository's runner minutes ran out. It is public, so they did not; the macOS job lacked
+    capacity. The two files now say so; the 1.64.0 entry is left as released.
+
 - **Intake of the 2026-12-09 field report on this library's own maintenance session.**
   - `scripts/local-ci.py` printed the tail of a failed job's log to the terminal raw. The log is output
     of the commit under test, so a pull request could clear the screen, hide a failure line or set the
