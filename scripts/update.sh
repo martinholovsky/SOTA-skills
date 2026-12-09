@@ -9,7 +9,8 @@
 #
 # Every install.sh flag works here and is forwarded untouched:
 #
-#   scripts/update.sh                    # git pull --ff-only, then re-link
+#   scripts/update.sh                    # git pull --ff-only, then re-link (local edits
+#                                        #   to tracked files are stashed, then restored)
 #   scripts/update.sh --yes              # take the recommended answer to prompts
 #   scripts/update.sh --project DIR      # update a project-local install
 #   scripts/update.sh --no-color         # plain output (see install.sh --help)
