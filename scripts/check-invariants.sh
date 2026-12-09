@@ -126,8 +126,8 @@ cd "$(git rev-parse --show-toplevel)"
 # work allows did not do the work — but that tell is unavailable unless someone
 # records the duration. Printed, never gated: a duration threshold in CI is flaky
 # under runner variance, and a flaky gate gets disabled, which is how a control
-# becomes inert. Whole seconds only ($SECONDS), because sub-second timing is not
-# portable to the macOS bash 3.2 this script still supports.
+# becomes inert. Whole seconds only ($SECONDS): $EPOCHREALTIME arrived in bash 5.0 and
+# this script accepts 4 (measured 2026-12-09: unset on 4.0, 4.3 and 4.4, set on 5.0).
 START_SECONDS=$SECONDS
 
 MAX_LINES=500
@@ -194,8 +194,8 @@ done < <(git ls-files 'skills/*/*.md' 'skills/*/rules/*.md')
 # count is FNR at the file boundary. awk NR/FNR, not `wc -l`: a final line without a
 # trailing newline still counts. An EMPTY file never reaches FNR==1 and is simply never
 # reported, which is right: 0 lines is under any cap. BSD awk has no ENDFILE, hence the
-# FNR==1 boundary. The `seen1` guard is for bash 3.2, where an empty array under `set -u`
-# is an unbound-variable error.
+# FNR==1 boundary. The `seen1` guard is for bash before 4.4, where an empty array under
+# `set -u` is an unbound-variable error (measured 2026-12-09 on 4.0 and 4.3; 4.4 accepts it).
 if [ "$seen1" -gt 0 ]; then
   over1=$(awk -v max="$MAX_LINES" '
     FNR == 1 && NR > 1 && n > max { printf "%d\t%s\n", n, f }
