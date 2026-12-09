@@ -944,7 +944,7 @@ To also pick up **newly added** skills (a pull alone won't link a brand-new
 skill directory) and prune links to removed ones — pull and re-link at once:
 
 ```sh
-./scripts/update.sh                  # git pull --ff-only, then re-link
+./scripts/update.sh                  # git pull --ff-only (local edits set aside, never a conflict to resolve), then re-link
 ./scripts/install.sh --update        # the same thing — update.sh is a thin alias
 ```
 

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **`update.sh` (`install.sh --update`) no longer stops at "your local changes would be overwritten".**
+  On a second Mac (2026-12-09) the pull refused over 22 modified tracked files and told the user to
+  resolve it by hand, though a library checkout holds no edits of its own (`profiles/<you>.md` is
+  git-ignored and never blocks a pull). Local edits to tracked files are now set aside with
+  `git stash`, the pull runs, and each file is compared with what was pulled: files that already
+  match are dropped from the stash, edits that still apply are re-applied, and edits that collide
+  with upstream stay in the stash with the commands to view or restore them. If the pull itself
+  fails, the edits are put back as they were. Nothing prompts and no edit is deleted. Tested in a
+  throwaway repository under bash 3.2 and 5.3 (7 cases: files already upstream, a clean re-apply,
+  a collision, a clean tree, a mix, a diverged branch, a staged-only edit), with no git identity
+  configured, which `git stash` needs and the installer now supplies.
+
 - **Scripts: `grep -q` reads a here-string, not a pipe, under `pipefail` (shellcheck SC2337).** grep
   exits on its first match, the producer can take SIGPIPE, and the pipeline reports "no match":
   `seq 1 300000 | grep -q 1` under `pipefail` failed 20 of 20 runs, the here-string form 0 of 20.
