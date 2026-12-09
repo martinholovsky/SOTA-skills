@@ -259,7 +259,8 @@ agent's own binary. Cases that differ only by a leading `./` are counted apart a
 ./scripts/check-invariants.sh        # same checks as CI
 git checkout -b <branch> && git commit && git push
 # (in a worktree instead if your installed skills link into this checkout: AGENTS.md step 1)
-# open the PR; every required check green → rebase-merge (gh pr merge <N> --rebase)
+# open the PR; scripts/local-ci.py --pr <N> --post (docs/LOCAL-CI.md: GitHub runs no CI)
+# every required check green → rebase-merge (gh pr merge <N> --rebase)
 ```
 
 **Branch naming:** avoid dots. The assistant's permission rule `Bash(git checkout *.*)`

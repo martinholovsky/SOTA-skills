@@ -939,6 +939,10 @@ will catch a chart left stale — check them when you change a published number.
 3. Run `pre-commit run --all-files` (or at least `./scripts/check-invariants.sh`).
 4. Open a PR describing **what** changed, **why**, and **how the claims were
    verified** (cite sources for any new version/spec/advisory claim).
+5. **CI runs on the maintainer's machine**, not on GitHub (since 2026-12-09; [docs/LOCAL-CI.md](docs/LOCAL-CI.md)).
+   `scripts/local-ci.py` refuses a pull request from a fork, because it would run that code
+   there; a maintainer reads the change first and pushes it to a branch of this repository.
+   Until then the required checks stay pending: that is expected, not a failure of your PR.
 
 ### PR checklist
 

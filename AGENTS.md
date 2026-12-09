@@ -24,7 +24,8 @@ enforcement is on). Every change goes through a pull request:
    against the internal-name denylist (`scripts/check-published-names.sh`), and mirrors CI's skill-map, shellcheck, concept-matrix and stock-Mac (bash 3.2, python 3.9; macOS only) steps
    (`scripts/pre-push-ci-mirror.sh`; a local shellcheck can be older than CI's). **It runs none of CI's other steps** (probes, claims, the harness)
 3. push the branch and open a PR
-4. **every** required check must pass, then **rebase-merge** (`gh pr merge <N> --rebase`;
+4. **every** required check must pass (GitHub runs no CI since 2026-12-09: `scripts/local-ci.py --pr <N> --post`
+   runs `ci.yml`'s steps here and posts each verdict; [docs/LOCAL-CI.md](docs/LOCAL-CI.md)), then **rebase-merge** (`gh pr merge <N> --rebase`;
    never squash or a merge commit) — invariants, secret scan, shell
    lint, executable claims, and the negative-control harness that proves the gates can
    still fail. A rebase-merge lands **every** commit on the branch, so each one must stand on
