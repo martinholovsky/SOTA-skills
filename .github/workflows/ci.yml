@@ -1,9 +1,15 @@
 name: CI
 
+# Manual only since 2026-12-09: GitHub stopped giving this repository runners (the macOS job was
+# "not acquired by Runner of type hosted", and runner minutes ran out), so every pull request sat
+# blocked on checks that never started. scripts/local-ci.py runs this same file's steps on the
+# maintainer's machine and posts each job's verdict as a commit status under the same name; branch
+# protection accepts those names from any source. To hand CI back to GitHub, restore
+#   push: {branches: [main]}
+#   pull_request:
+# here. Running it manually (Actions tab, "Run workflow") still works for a one-off check.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -339,6 +345,13 @@ jobs:
         # Mutation-checked 2026-11-10: removing any of 6 controls fails it; the previous script
         # fails 12 of 23.
         run: scripts/test-statusline.sh
+
+      - name: Prove the local CI runner refuses what it cannot run
+        # scripts/local-ci.py stands in for this workflow while GitHub gives it no runners. It runs
+        # these steps verbatim and must stop, not skip, on anything it does not implement (a new key,
+        # action, runner or expression). Its self-test holds a known-bad for each refusal and for the
+        # status it posts; watched to fail first on 2026-12-09 (three cases, fixed before landing).
+        run: python3 scripts/local-ci.py --self-test
 
       - name: Prove the plugin-dist checker and publisher still refuse their known-bads
         # plugin-dist.yml runs both at release; here they run on every PR so a broken gate is found

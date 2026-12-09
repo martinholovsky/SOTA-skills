@@ -5,6 +5,23 @@ All notable changes to SOTA-skills are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- **CI runs on the maintainer's machine: `scripts/local-ci.py`.** On 2026-12-09 every pull request
+  sat blocked on required checks that never started (the macOS job "not acquired by Runner of type
+  hosted even after multiple attempts", and runner minutes ran out). `ci.yml` is now manual-only;
+  `scripts/local-ci.py --pr N --post` runs its steps verbatim from the commit under test, the
+  ubuntu-latest jobs in a container (`scripts/ci/local-ci.Containerfile`: Ubuntu 26.04 pinned by
+  digest, the unprivileged `runner` user with sudo, as hosted) and the macos-latest job on the Mac,
+  each job in its own fresh clone, and posts one commit status per job under the required names.
+  Branch protection accepts those names from any source. It stops before running anything it does
+  not implement (a key, action, runner or expression), refuses a fork's pull request and a head
+  that does not contain `origin/main`, and posts only after a complete run whose head did not move.
+  It reuses no verdict; it caches the image (rebuilt with `--pull` after 7 days) and pip downloads
+  (hash-checked on every install). `--self-test` holds a known-bad for each refusal and runs as a
+  ci.yml step. The README's CI badge now points at [docs/LOCAL-CI.md](docs/LOCAL-CI.md), since the
+  Actions badge would show a stale run.
+
 ## [1.63.2] - 2026-12-09
 
 **Front door checked:** update.sh · SurrealDB · verify-setup
