@@ -1,8 +1,9 @@
 name: CI
 
-# Manual only since 2026-12-09: GitHub stopped giving this repository runners (the macOS job was
-# "not acquired by Runner of type hosted", and runner minutes ran out), so every pull request sat
-# blocked on checks that never started. scripts/local-ci.py runs this same file's steps on the
+# Manual only since 2026-12-09: the macOS job was "not acquired by Runner of type hosted" (GitHub
+# had no capacity), so every pull request sat blocked on checks that never started. Not minutes:
+# this repository is public and its standard-runner jobs are free; the account's minutes went to a
+# private repository's macOS jobs (measured the same day, sota-devsecops rules/16 §16.7). scripts/local-ci.py runs this same file's steps on the
 # maintainer's machine and posts each job's verdict as a commit status under the same name; branch
 # protection accepts those names from any source. To hand CI back to GitHub, restore
 #   push: {branches: [main]}

@@ -66,7 +66,7 @@ index (invariant 10) in the same commit.
   governance, 13 vulnerability remediation (triage beyond the score, fixing transitives, backports),
   14 SBOM content, quality and handling, 15 dependency adoption (selecting, verifying and
   configuring what you take in), 16 fast CI without blind spots (measure first, cache, change-scope
-  safely, shard under one aggregator)
+  safely, shard under one aggregator, what a run costs and who pays)
 - **sota-databases/rules**: 01 choosing & modeling, 02 schema & migrations, 03 queries & indexes,
   04 transactions & concurrency, 05 reliability & scale, 06 security & compliance, 07 vector & AI,
   08 SurrealDB & multi-model
