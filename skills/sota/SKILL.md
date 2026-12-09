@@ -40,7 +40,7 @@ rules files that match the code in front of you. Never load all skills at once.
    code read in full context at the pinned commit (for findings), official
    docs/release notes/advisories fetched at use time (for versions, specs,
    CVEs, tool capabilities), or a reproduced behavior (for bugs). Training
-   data, plausibility, and "the rules file says so" do not validate anything.
+   data, plausibility, a cause the person states, and "the rules file says so" do not validate anything: a cause written into a commit, changelog or doc names the measurement that showed it.
    **A doc page states intent; only running it reports behaviour.** "What does
    this command do when the input is missing/stale/hostile" is a *behaviour*
    question even though it reads like a tool capability, and the vendor's page

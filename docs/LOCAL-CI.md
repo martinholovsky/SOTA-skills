@@ -64,7 +64,9 @@ What is cached:
 ## Where things are
 
 - Logs and a JSON record per run: `~/.local/state/sota-local-ci/runs/<time>-<sha>/` (the newest 30
-  are kept). Each job has its own `log`; `record.json` holds the results, durations and whether the
+  are kept). On a failure the last 25 lines of the job's log are printed with ESC, C1 and bidi
+  control characters escaped (`\x1b`, `\u202e`): the log is output of the commit under test, which
+  could otherwise clear or rewrite your terminal. Each job has its own `log`; `record.json` holds the results, durations and whether the
   statuses were posted.
 - Containers are named `sota-local-ci-<run>-<job>` and removed when the job ends. Remove the image
   and cache with `podman rmi localhost/sota-local-ci:<tag>` and `podman volume rm sota-local-ci-pip`.

@@ -210,6 +210,13 @@ exists, the suite is green, and the branch only ever runs in production.
 - If crossing the threshold is genuinely too expensive for the default suite, tag
   the case and run it on a schedule, but **record that the branch is untested in
   CI** rather than leaving it implied.
+- **Shape is a threshold too.** A fake machine or environment built under `mktemp -d`
+  has no space or non-ASCII character in any path, and nothing on `PATH` but what the
+  test put there. So a parser that stops at the first space, and a detector that takes
+  "a file named `X` is on `PATH`" for "product X is installed", both pass. Put a space in
+  the fixture root, and a wrapper named like the product on `PATH` (terminal apps and
+  version managers install them). Field case 2026-12-09: both defects passed a
+  negative-control harness and failed on the first real machine.
 
 The failure class this belongs to — correct on small inputs, broken or
 pathological on large, with nothing in the output saying so — is
@@ -268,6 +275,10 @@ pathological on large, with nothing in the output saying so — is
       `grep -rnE '(^|[^A-Za-z0-9_])[A-Z0-9_]*(CHUNK|BATCH|PAGE|SIZE|LIMIT|THRESHOLD)[A-Z0-9_]*[[:space:]]*(:[^=]*)?=[[:space:]]*[0-9]' --exclude-dir=.git --exclude-dir=node_modules .`
       Per threshold: does a fixture cross it (`CHUNK_SIZE + 1`), or is the case tagged,
       scheduled and recorded as untested in CI? Neither → Medium (§3.7a).
+- [ ] Environment fixtures shaped like a real machine? Open the setup of each harness that
+      fakes a home directory, config tree or `PATH`: does its root contain a space, and does
+      a detection test put a same-named wrapper on `PATH`? Neither, for code that parses paths
+      or detects installed tools → Medium (§3.7a).
 - [ ] Unused stubbings / lenient mocks everywhere? Framework strictness off
       globally (`lenient\(\)|RETURNS_DEFAULTS|mock.Anything` saturation) → Medium. Doubles
       of value objects/DTOs, or one boundary doubled in two styles across the suite → Medium (§3.8).

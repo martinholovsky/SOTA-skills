@@ -5,6 +5,30 @@ All notable changes to SOTA-skills are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- **Intake of the 2026-12-09 field report on this library's own maintenance session.**
+  - `scripts/local-ci.py` printed the tail of a failed job's log to the terminal raw. The log is output
+    of the commit under test, so a pull request could clear the screen, hide a failure line or set the
+    clipboard (OSC 52). ESC, C1 and bidi controls are now escaped there and in job names, progress lines
+    and `errors.log`; the self-test gained a known-bad that failed before the fix.
+  - `scripts/action-rules-hook.py` gains a fifth refusing class, `prune`: an unscoped `podman`/`docker`
+    `… prune` (no `--filter label=`), also inside `podman machine ssh`, is refused once per session,
+    naming `sota-devsecops` rules/07 §7.7. Replayed over 41,173 Bash calls it fires on 2, both
+    unscoped prunes on a shared VM with output to `/dev/null`: the field case §7.7 records and its
+    repeat. `scripts/session-load-audit.py` classes the refusal and its follow-through.
+  - `scripts/code-rules-hook.py`: `upload-artifact`, `upload-sarif` and `upload-pages-artifact` no
+    longer match "accepts a file or image from outside"; in a CI runner the false match took one of
+    the two per-edit slots.
+  - The router's principle 0 adds "a cause the person states" to what does not validate a claim. The
+    1.64.0 entry below says runner minutes ran out; the measured cause was runner capacity, and this
+    public repository's standard runners are free (PR #811 corrects `docs/LOCAL-CI.md` and `ci.yml`).
+  - `sota-testing` rules/03 §3.7a: shape is a threshold too. A fake machine under `mktemp -d` has no
+    space in any path and no same-named wrapper on `PATH`, so two defects passed the harness and failed
+    on the first real machine. One checklist item.
+  - `scripts/verify-setup.sh` no longer discards the detector's warning about an invalid
+    `SOTA_CLAUDE_CODE` value.
+
 ## [1.64.0] - 2026-12-09
 
 **Front door checked:** local-ci.py · claude-code-present.sh · command-as-skill.sh
