@@ -132,7 +132,14 @@ Every alert must pass ALL of these or be deleted/demoted:
    four build failures about 75 minutes apart under `[1h]` and `for: 2h`, pending all night
    while deploys were blocked. Count events over a window wider than their spacing with a
    short `for:` (`increase(x[3h]) >= 2`, `for: 5m`), and backtest the expression over a
-   window that holds a known incident before shipping it.
+   window that holds a known incident before shipping it. **Ask "has it fired" with a range query**,
+   `count_over_time(ALERTS{alertstate="firing"}[30d]) > 0`. An instant `ALERTS{…}` returns only
+   series with a sample inside the server's lookback (Prometheus `--query.lookback-delta`,
+   default 5m), and the rule evaluator writes `ALERTS` once per evaluation. Measured 2026-12-07 on
+   VictoriaMetrics v1.137.0 with default flags: series sampled every 300 s were returned at 136,
+   290 and 310 s old and dropped from 330 s, while the range query returned all of them. A
+   field-reported session read three firing alerts as "not firing" this way. For "is it firing
+   now", read the rule evaluator's alerts API (`/api/v1/alerts`), which holds the state itself.
 
 **Bad:**
 
@@ -278,8 +285,11 @@ For SLO target T over window W, with budget B = 1 − T:
       the gauge's absence), so a job that never ran pages (§5).
 - [ ] Every alert whose `for:` is longer than its expression's range window has
       been backtested over a known incident, or has left `pending` at least once
-      (`ALERTS{alertstate="firing"}` over 30 days); an event-count alert fires
-      on events spaced wider than its window (§4).
+      (`count_over_time(ALERTS{alertstate="firing"}[30d]) > 0`, a **range** query: an
+      instant `ALERTS{…}` drops a series whose newest sample is older than the
+      server's lookback, so an alert re-evaluated every 5 min reads as not firing for
+      part of each cycle; for "is it firing now", ask the rule evaluator's alerts
+      API); an event-count alert fires on events spaced wider than its window (§4).
 - [ ] Low-traffic journeys covered by synthetic probes feeding SLIs (§1, §3).
 - [ ] Alert definitions in version control, code-reviewed, deployed like
       code (no hand-edited live alerts); each SLO is a versioned spec beside

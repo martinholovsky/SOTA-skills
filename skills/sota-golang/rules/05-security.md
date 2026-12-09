@@ -50,8 +50,8 @@ misconfiguration are entirely yours.
 
 ## 2. SQL — parameterized always
 
-String-built SQL is CRITICAL regardless of the value's provenance ("it's an
-int", "it's internal") — provenance changes, code is copied.
+String-built SQL (a **value** in the query text) is CRITICAL whatever its provenance
+("an int", "internal": provenance changes, code is copied). Constant-only text is not (below).
 
 ```go
 // BAD — CRITICAL
@@ -75,7 +75,7 @@ row := pool.QueryRow(ctx, "SELECT id FROM users WHERE email = $1", email)
 ```go
 orderCol, ok := map[string]string{"name": "name", "created": "created_at"}[req.Sort]
 if !ok { return ErrBadSort }
-q := "SELECT ... ORDER BY " + orderCol // safe: values are program constants
+q := "SELECT ... ORDER BY " + orderCol // not string-built: constants only, in one helper
 ```
 
 - `IN (...)` lists: build placeholders programmatically or use pgx's array

@@ -23,7 +23,8 @@
 # Usage:
 #   scripts/install.sh                 # link skills into ~/.claude/skills (all projects)
 #   scripts/install.sh --project DIR   # link into DIR/.claude/skills (one project)
-#   scripts/install.sh --update        # git pull --ff-only first, then re-link
+#   scripts/install.sh --update        # git pull --ff-only first, then re-link; local edits to
+#                                      #   tracked files are stashed and restored (pull_checkout)
 #                                      #   (scripts/update.sh is an alias for it)
 #   scripts/install.sh --version       # report which release is installed, and where
 #   scripts/install.sh --print-routing-block  # print the managed CLAUDE.md block this
@@ -1230,7 +1231,7 @@ check_tool() {  # $1 tool, $2 required|optional, $3 what it enables, $4 install 
   local path ver
   if path="$(command -v "$1" 2>/dev/null)"; then
     # the first line with a version number (shellcheck's first line is its banner)
-    ver="$("$1" --version 2>&1 | grep -m 1 -E '[0-9]+[.][0-9]+' || true)"
+    ver="$(grep -m 1 -E '[0-9]+[.][0-9]+' <<<"$("$1" --version 2>&1)" || true)"
     ok "$1 — ${ver:-version unknown} ($path): $3"
     return 0
   fi
@@ -1279,13 +1280,85 @@ fi
 check_tools || true
 
 # --- optional self-update ----------------------------------------------------
+# pull_checkout REPO — `git pull --ff-only` that never hands the user a conflict to resolve.
+# A library checkout carries no edits of its own: the one personal file, profiles/<you>.md,
+# is git-ignored and never blocks a pull. Yet on a second machine (2026-12-09) the pull
+# refused with 22 tracked files "modified" and told the user to resolve it by hand. So a dirty
+# tracked tree is set aside with `git stash`, the pull runs, and then each set-aside file is
+# compared with what was pulled: if it already matches, nothing was lost and the stash is dropped;
+# if the edits still apply cleanly, they are put back; otherwise the checkout stays at the new
+# version and the edits are kept in the stash, with the commands to see or restore them. None of
+# these paths prompts, and none deletes an edit. Untracked files are left alone (a pull that would
+# overwrite one still fails, and says so).
+pull_checkout() {
+  local repo="$1" before after tmp p n names
+  local ident=() changed=() differ=()
+  if git -C "$repo" diff --quiet HEAD --; then
+    git -C "$repo" pull --ff-only || die "pull failed — resolve manually, then re-run"
+    return 0
+  fi
+  # `git stash` writes a commit, and refuses with no identity configured (a fresh machine).
+  git -C "$repo" config user.email >/dev/null 2>&1 \
+    || ident=(-c user.name=sota-install -c user.email=sota-install@localhost)
+  before="$(git -C "$repo" rev-parse -q --verify refs/stash 2>/dev/null || true)"
+  git -C "$repo" ${ident[@]+"${ident[@]}"} stash push -q \
+      -m "sota install --update: local edits set aside $(date -u +%Y-%m-%dT%H:%MZ)" \
+    || die "could not set local edits aside (git stash) — the checkout is unchanged"
+  after="$(git -C "$repo" rev-parse -q --verify refs/stash 2>/dev/null || true)"
+  if [ -z "$after" ] || [ "$after" = "$before" ]; then
+    # Nothing was stashed after all (a stat-only difference): an ordinary pull.
+    git -C "$repo" pull --ff-only || die "pull failed — resolve manually, then re-run"
+    return 0
+  fi
+  chg "set aside local edits to tracked files (git stash) for the pull"
+  if ! git -C "$repo" pull --ff-only; then
+    # HEAD did not move, so popping onto it is clean: the user is left exactly as before.
+    git -C "$repo" stash pop -q \
+      || warn "your edits are still in the stash: git -C \"$repo\" stash pop"
+    die "pull failed — resolve manually, then re-run"
+  fi
+  # Captured, not `< <(…)`: a failed listing yields zero lines, which would read as "every file
+  # matches" and drop the stash. Every failure below keeps the stash instead.
+  local keep="your edits are kept in the stash — see them: git -C \"$repo\" stash show -p"
+  names="$(git -C "$repo" diff --name-only "$after^1" "$after")" \
+    || { warn "could not list the set-aside files; $keep"; return 0; }
+  while IFS= read -r p; do
+    [ -n "$p" ] && changed+=("$p")
+  done <<<"$names"
+  [ "${#changed[@]}" -gt 0 ] || { warn "the stash lists no files; $keep"; return 0; }
+  for p in "${changed[@]}"; do
+    # exit 1 = differs; any other non-zero is an error and counts as "differs" (keeps the stash).
+    git -C "$repo" diff --quiet HEAD "$after" -- "$p" || differ+=("$p")
+  done
+  n=${#differ[@]}
+  if [ "$n" -eq 0 ]; then
+    git -C "$repo" stash drop -q
+    ok "the ${#changed[@]} locally changed file(s) already match the new version — nothing to restore"
+    return 0
+  fi
+  tmp="$(mktemp "${TMPDIR:-/tmp}/sota-update.XXXXXX")" \
+    || { warn "could not create a temp file; $keep"; return 0; }
+  # --check first: `git apply` is atomic, but a check that fails leaves no doubt the tree is untouched.
+  if git -C "$repo" diff --binary "$after^1" "$after" -- "${differ[@]}" >"$tmp" \
+     && git -C "$repo" apply --check "$tmp" 2>/dev/null && git -C "$repo" apply "$tmp"; then
+    git -C "$repo" stash drop -q
+    ok "re-applied your local edits to $n file(s) on top of the new version"
+  else
+    warn "$n file(s) you edited also changed upstream; the checkout now matches the new version."
+    warn "  $keep"
+    warn "  restore them over the new version: git -C \"$repo\" stash pop"
+  fi
+  rm -f -- "$tmp"
+  return 0
+}
+
 if [ "$DO_UPDATE" -eq 1 ]; then
   section '📥' 'Update'
   if git -C "$REPO" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     was="$(read_version "$REPO")"
     head_was="$(git -C "$REPO" rev-parse HEAD)"
     chg "updating $(basename "$REPO") (git pull --ff-only)…"
-    git -C "$REPO" pull --ff-only || die "pull failed — resolve manually, then re-run"
+    pull_checkout "$REPO"
     now="$(read_version "$REPO")"
     head_now="$(git -C "$REPO" rev-parse HEAD)"
     # Report the delta explicitly: symlinked skills change under you on a pull,
