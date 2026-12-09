@@ -1810,8 +1810,11 @@ build_fixture() {  # a machine+repo where every check passes
   : > "$VS/repo/scripts/sota-mcp-server.py"
   printf '[mcp_servers.sota-skills]\ncommand = "python3"\nargs = ["%s"]\n' \
     "$VS/repo/scripts/sota-mcp-server.py" > "$VS/uhome/.codex/config.toml"
+  # Gemini's copy lives under a folder whose name holds spaces, as a checkout in a synced cloud
+  # folder does: 1h once cut such a path at the first space and read it as gone (2026-12-09).
+  mkdir -p "$VS/cloud drive - org/scripts"; : > "$VS/cloud drive - org/scripts/sota-mcp-server.py"
   printf '{"mcpServers":{"sota-skills":{"command":"python3","args":["%s"]}}}\n' \
-    "$VS/repo/scripts/sota-mcp-server.py" > "$VS/uhome/.gemini/settings.json"
+    "$VS/cloud drive - org/scripts/sota-mcp-server.py" > "$VS/uhome/.gemini/settings.json"
   mkdir -p "$VS/uhome/.gemini/config"
   cp "$VS/uhome/.gemini/settings.json" "$VS/uhome/.gemini/config/mcp_config.json"
   cp "$REPO/scripts/verify-setup.sh" "$VS/repo/scripts/verify-setup.sh"
@@ -2079,14 +2082,19 @@ rm -f "$VS/home/settings.json" "$VS/home/CLAUDE.md"
 vs_probe "Claude Code found only by its .claude.json, routing removed" "2. always-on routing"
 # …and the other direction, the 2026-12-09 report itself: on a machine with no Claude Code its rows
 # must read N/A, not FAIL. Routing is removed as above; a FAIL on row 2 here is that bug.
+# PATH also carries a `claude` that is not Claude Code: the cmux terminal puts a wrapper of that name
+# in a per-session cmux-cli-shims/<id> directory whether or not Claude Code is installed (read on a
+# real machine 2026-12-09), and the first detector took it for an install on a Copilot-only Mac.
 vs_probe_claude_absent() {
-  local line na=0 fail=0
+  local line na=0 fail=0 shim="$VS/cmuxterm/cmux-cli-shims/S1"
   shard_take || { build_fixture; return; }
   tested=$((tested + 1))
   rm -rf "$VS/home/projects"; rm -f "$VS/home/settings.json" "$VS/home/CLAUDE.md"
+  mkdir -p "$shim"; printf '#!/bin/sh\nexit 127\n' > "$shim/claude"; chmod +x "$shim/claude"
   [ ! -e "$VS/home/projects" ] && [ ! -e "$VS/bin/claude" ] && [ ! -e "$VS/home/.claude.json" ] \
+    && [ -x "$shim/claude" ] \
     || { echo "probe (Claude Code absent): mutation did not land — aborting"; exit 1; }
-  run_vs
+  VS_PATH="$shim:$VS_NOCLAUDE_PATH" run_vs
   while IFS= read -r line; do
     case "$line" in
       "N/A"*"2. always-on routing"*"Claude Code is not on this machine"*) na=1 ;;

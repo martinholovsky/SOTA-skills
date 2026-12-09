@@ -548,7 +548,10 @@ mcp_probe() {  # <label> <home that marks the agent installed> <config file>
   # killed the whole script after check 1f, silently, exit 1 (found 2026-10-08 on a real
   # machine; the probe below had only ever deleted the file, never left one without the server).
   if [ -f "$f" ]; then
-    path="$(grep -oE '[^"[:space:]]*/scripts/sota-mcp-server\.py' "$f" 2>/dev/null | head -n 1)" || path=""
+    # Read the whole quoted string: a checkout in a synced cloud folder has spaces in its path,
+    # and a match that stopped at whitespace reported a live server as gone (2026-12-09).
+    path="$(grep -oE '"[^"]*/scripts/sota-mcp-server\.py"' "$f" 2>/dev/null | head -n 1 | tr -d '"')" || path=""
+    [ -n "$path" ] || path="$(grep -oE '[^"[:space:]]*/scripts/sota-mcp-server\.py' "$f" 2>/dev/null | head -n 1)" || path=""
   fi
   if [ -z "$path" ]; then mcp_lack="${mcp_lack:+$mcp_lack, }$label"
   elif [ ! -f "$path" ]; then mcp_stale="${mcp_stale:+$mcp_stale, }$label ($path)"
