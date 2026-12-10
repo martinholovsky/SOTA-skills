@@ -144,7 +144,14 @@ default (gemini-cli `docs/cli/gemini-md.md`, fetched 2026-10-06).
     hooks allowed it, so the refusal rows are still unmeasured and nothing is registered for
     Copilot yet. Cause, measured the same day by hand in that folder: `--allow-tool shell` does not
     cover a redirect, which Copilot treats as a file write; the same command with `--allow-tool write`
-    added ran and wrote its file. The check now passes `shell(echo)` and `write`.
+    added ran and wrote its file. The check now passes `shell(echo)` and `write`. **Second run, same
+    day, with those permissions (one session):** a Claude-format JSON deny and a Copilot-format JSON
+    deny both took effect; Copilot-format context reached the model at prompt time and after a tool,
+    Claude-format context at neither. The library hook's row read "NO, it ran", but the model had
+    run its command as `echo "=== sota-probe"`, quoted, which the hook rightly allows (replayed
+    offline: exit 0), so that row measured nothing. The check now has an exit-2 command with nothing
+    to rewrite and reports a rewritten command as not measured. Measured in a project's
+    `.claude/settings.json`; whether Copilot reads `~/.claude/settings.json` is not.
   - **Antigravity has lifecycle hooks too** (`hooks.json`; its bundled
     `agy-customizations/docs/hooks.md`, read 2026-10-12): `PreInvocation` can inject an
     `ephemeralMessage`, but before **every model call**, not once per prompt; `PreToolUse` can

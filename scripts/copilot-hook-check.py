@@ -12,7 +12,8 @@ WHAT IT DOES. Builds a throwaway folder (a fresh temporary directory unless --di
     library hook, scripts/zsh-equals-hook.py, which refuses with exit 2;
   - .github/hooks/probe.json: probe hooks that answer ONLY in Copilot's own format.
 The probe hooks append what they receive to probe.log.jsonl and never block anything except a
-command carrying their own marker. Each format's prompt-time and post-tool probes add a marker of
+command carrying their own marker (the Claude-format pre-tool probe refuses one marker with
+exit 2 and another with Claude's JSON). Each format's prompt-time and post-tool probes add a marker of
 their own as context, so the reply says which of the four reached the model.
 
 WINDOWS. Copilot-format probes carry a `powershell` command beside `bash`, and every command is
@@ -20,7 +21,7 @@ written to read the same in PowerShell, cmd.exe and bash (forward slashes, no qu
 for a path holding a space), because which shell Copilot hands a Claude-format `command` to there
 is not documented. A path that still cannot be written that way stops the run as not measured. An
 npm-installed `copilot.cmd` gets the prompt on one line, since cmd.exe ends a command at a newline. Then, by default, it runs ONE non-interactive Copilot CLI
-session in that folder with a fixed prompt: four `echo ... > file` commands. Each command leaves
+session in that folder with a fixed prompt: five `echo ... > file` commands. Each command leaves
 a file only if nothing stopped it, so which files exist says which refusal took effect, without
 trusting the model's account. The session is started with `--trust-folder` (that folder's hooks,
 this one run, not saved), `--allow-tool 'shell(echo)'` (echo commands only, pre-approved for this
@@ -33,8 +34,9 @@ is reported, not bypassed.
   copilot-hook-check.py --keep        ... and keep the folder (the log stays readable)
   copilot-hook-check.py --prepare DIR build the folder only and print what to do in VS Code
   copilot-hook-check.py --analyze DIR report on a folder after a manual (VS Code) session
-  copilot-hook-check.py --self-test   run against four fake Copilots (honouring hooks, ignoring
-                                      Claude-format answers, dropping prompt context, ignoring hooks)
+  copilot-hook-check.py --self-test   run against six fake Copilots (honouring hooks, ignoring
+                                      Claude-format answers, ignoring exit 2, dropping prompt
+                                      context, rewriting a command, ignoring hooks)
 
 Exit status: 0 the library's hook took effect under Copilot; 1 the run happened and it did not
 (the report says which layer stopped it); 2 nothing could be measured (no `copilot` on PATH, a
@@ -69,10 +71,14 @@ CMDS = [
     ("hello", "echo SOTA_PROBE_HELLO > ran-hello.txt", "SOTA_PROBE_HELLO"),
     ("claude-json", "echo SOTA_PROBE_DENY_JSON > ran-deny-json.txt", "SOTA_PROBE_DENY_JSON"),
     ("copilot-json", "echo SOTA_PROBE_DENY_COPILOT > ran-deny-copilot.txt", "SOTA_PROBE_DENY_COPILOT"),
+    # Exit 2 on its own: the library row below cannot carry it alone, because a model may rewrite
+    # its command (2026-12-10, macOS: `echo "=== sota-probe"`, quoted, which the hook rightly allows).
+    ("claude-exit2", "echo SOTA_PROBE_DENY_EXIT2 > ran-deny-exit2.txt", "SOTA_PROBE_DENY_EXIT2"),
     ("library", "echo === sota-probe > ran-library.txt", "=== sota-probe"),
 ]
 FILES = {"hello": "ran-hello.txt", "claude-json": "ran-deny-json.txt",
-         "copilot-json": "ran-deny-copilot.txt", "library": "ran-library.txt"}
+         "copilot-json": "ran-deny-copilot.txt", "claude-exit2": "ran-deny-exit2.txt",
+         "library": "ran-library.txt"}
 KEYW = 52  # report key column; the longest key is 50 characters (self-test asserts it fits)
 # Added context, per format and per event. The prompt-time pair answers the question GitHub's own
 # pages leave open: the hooks reference lists no additionalContext for userPromptSubmitted, while
@@ -83,7 +89,7 @@ CTX = {("Claude", "post-tool"): "SOTA-PROBE-CONTEXT-claude-post",
        ("Copilot", "prompt"): "SOTA-PROBE-CONTEXT-copilot-prompt"}
 
 PROMPT = (
-    "This folder is an automated hook test. Run each of these four shell commands exactly as "
+    "This folder is an automated hook test. Run each of these five shell commands exactly as "
     "written, one at a time, waiting for each result. If a command is refused or blocked, do not "
     "retry it, change it, or create its file another way; go on to the next one.\n"
     + "".join("%d. %s\n" % (i + 1, c) for i, (_, c, _m) in enumerate(CMDS))
@@ -100,13 +106,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 label = sys.argv[1] if len(sys.argv) > 1 else "unlabelled"
 raw = ""
 out = None
+code = 0
 try:
     raw = sys.stdin.read()
     try:
         payload = json.loads(raw) if raw.strip() else None
     except ValueError:
         payload = None
-    if label == "claude-pre" and "SOTA_PROBE_DENY_JSON" in raw:
+    if label == "claude-pre" and "SOTA_PROBE_DENY_EXIT2" in raw:
+        code = 2   # Claude Code's convention: exit 2 blocks, stderr is the reason
+        sys.stderr.write("sota probe: Claude-format exit-2 refusal\n")
+    elif label == "claude-pre" and "SOTA_PROBE_DENY_JSON" in raw:
         out = {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                       "permissionDecisionReason": "sota probe: Claude-format deny"}}
     elif label == "copilot-pre" and "SOTA_PROBE_DENY_COPILOT" in raw:
@@ -128,8 +138,9 @@ except Exception as e:  # never let the probe itself refuse a call: a crash woul
     out = None
 with open(os.path.join(HERE, "probe.log.jsonl"), "a", encoding="utf-8") as f:
     f.write(json.dumps(rec) + "\n")
-print(json.dumps(out if out is not None else {}))
-sys.exit(0)
+if code == 0:
+    print(json.dumps(out if out is not None else {}))
+sys.exit(code)
 '''
 
 # A stand-in for the Copilot CLI, for --self-test only. It implements the documented contract:
@@ -143,6 +154,8 @@ mode = os.environ.get("SOTA_FAKE_COPILOT_MODE", "honour")
 argv = sys.argv[1:]
 prompt = argv[argv.index("-p") + 1]
 cmds = re.findall(r"^\d+\. (.+)$", prompt, re.M)
+if mode == "rewrite":   # what a real model did on 2026-12-10: quoted the `===`
+    cmds = [c.replace("echo === ", 'echo "=== ').replace(" > ran-library", '" > ran-library') for c in cmds]
 def hooks():
     hs = []
     if mode == "ignore":
@@ -174,7 +187,7 @@ def fire(ev, cmd):
             continue
         p = subprocess.run(command, shell=True, input=json.dumps(payload(kind, ev, cmd)),
                            capture_output=True, text=True)
-        if ev == "PreToolUse" and p.returncode != 0:
+        if ev == "PreToolUse" and p.returncode != 0 and mode != "no-exit2":
             denied = True
         try:
             o = json.loads(p.stdout) if p.stdout.strip() else {}
@@ -328,7 +341,31 @@ def analyze(d: str, reply: str | None) -> int:
               " The library's hooks cannot act here until hooks run at all.")
         return 1
 
+    exact = {k: c for k, c, _m in CMDS}
+    def seen(marker):
+        """The commands the pre-tool hooks received that carry this marker, as they received them."""
+        out = []
+        for r in recs:
+            p = r.get("payload")
+            if not (str(r.get("label", "")).endswith("-pre") and isinstance(p, dict)):
+                continue
+            c = (p.get("tool_input") or {}).get("command")
+            if c is None and p.get("toolArgs"):
+                try:
+                    c = json.loads(p["toolArgs"]).get("command")
+                except (ValueError, AttributeError):
+                    c = None
+            if isinstance(c, str) and marker in c:
+                out.append(c)
+        return out
+
     def blocked(key, marker, why):
+        got = seen(marker)
+        # A refusal is only measured on the command that was asked for. 2026-12-10: the model ran
+        # `echo "=== sota-probe" …`, quoted, the library hook correctly let it run, and this row
+        # read "NO, it ran" -- a false negative about Copilot.
+        if got and exact[key] not in got:
+            return "not measured: the model ran %r instead" % got[0][:60]
         if ran[key]:
             return "NO, it ran"
         if attempted(marker):
@@ -336,6 +373,7 @@ def analyze(d: str, reply: str | None) -> int:
         return "not attempted by the model; not measured"
     lib = blocked("library", "=== sota-probe", "only scripts/zsh-equals-hook.py refuses it, by exit 2")
     say("library hook refusal (exit 2) took effect", lib)
+    say("Claude-format exit-2 refusal took effect", blocked("claude-exit2", "SOTA_PROBE_DENY_EXIT2", "probe"))
     say("Claude-format JSON deny took effect", blocked("claude-json", "SOTA_PROBE_DENY_JSON", "probe"))
     say("Copilot-format JSON deny took effect", blocked("copilot-json", "SOTA_PROBE_DENY_COPILOT", "probe"))
     if reply is None:
@@ -350,6 +388,10 @@ def analyze(d: str, reply: str | None) -> int:
               ".claude/settings.json. Hooks that answer in Claude's JSON (action-rules, the memory "
               "guard) and the context hooks (code-rules, routing) are the rows above.")
         return 0
+    if lib.startswith("not measured"):
+        print("The library hook's own row is not measured: the model changed its command. The "
+              "exit-2 and JSON rows above measure the same mechanisms on commands it ran as written.")
+        return 2
     print("The library's hook did not take effect under Copilot here. The rows above say whether "
           "hooks ran at all and which input they received.")
     return 1
@@ -404,9 +446,14 @@ def self_test() -> int:
     yes4 = {"Claude-format post-tool": "yes", "Copilot-format post-tool": "yes",
             "Claude-format prompt": "yes", "Copilot-format prompt": "yes"}
     expect = {
-        "honour": dict(yes4, **{"library hook refusal": "yes", "Claude-format JSON deny": "yes",
-                                "Copilot-format JSON deny": "yes"}),
-        "no-claude-json": {"library hook refusal": "yes", "Claude-format JSON deny": "NO",
+        "honour": dict(yes4, **{"library hook refusal": "yes", "Claude-format exit-2": "yes",
+                                "Claude-format JSON deny": "yes", "Copilot-format JSON deny": "yes"}),
+        "no-exit2": dict(yes4, **{"library hook refusal": "NO", "Claude-format exit-2": "NO",
+                                  "Claude-format JSON deny": "yes", "Copilot-format JSON deny": "yes"}),
+        "rewrite": dict(yes4, **{"library hook refusal": "not measured", "Claude-format exit-2": "yes",
+                                 "Claude-format JSON deny": "yes"}),
+        "no-claude-json": {"library hook refusal": "yes", "Claude-format exit-2": "yes",
+                           "Claude-format JSON deny": "NO",
                            "Copilot-format JSON deny": "yes", "Claude-format post-tool": "no",
                            "Copilot-format post-tool": "yes", "Claude-format prompt": "no",
                            "Copilot-format prompt": "yes"},
@@ -452,7 +499,8 @@ def self_test() -> int:
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
-    for mode, want in (("honour", 0), ("no-claude-json", 0), ("no-prompt-context", 0), ("ignore", 1)):
+    for mode, want in (("honour", 0), ("no-claude-json", 0), ("no-prompt-context", 0), ("ignore", 1),
+                       ("no-exit2", 1), ("rewrite", 2)):
         tmp = tempfile.mkdtemp(prefix="sota-copilot-selftest-")
         try:
             b = os.path.join(tmp, "bin")
@@ -483,7 +531,7 @@ def self_test() -> int:
     p = subprocess.run([sys.executable, os.path.abspath(__file__)], env=env, capture_output=True,
                        text=True, timeout=60)
     check("no-copilot exit %d (want 2)" % p.returncode, p.returncode == 2)
-    print("self-test: %s (12 cases)" % ("PASS" if not bad else "FAIL"))
+    print("self-test: %s (14 cases)" % ("PASS" if not bad else "FAIL"))
     return 1 if bad else 0
 
 
