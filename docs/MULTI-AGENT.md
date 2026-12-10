@@ -151,8 +151,15 @@ default (gemini-cli `docs/cli/gemini-md.md`, fetched 2026-10-06).
     Claude-format context at neither. The library hook's row read "NO, it ran", but the model had
     run its command as `echo "=== sota-probe"`, quoted, which the hook rightly allows (replayed
     offline: exit 0), so that row measured nothing. The check now has an exit-2 command with nothing
-    to rewrite and reports a rewritten command as not measured. Measured in a project's
-    `.claude/settings.json`; whether Copilot reads `~/.claude/settings.json` is not.
+    to rewrite and reports a rewritten command as not measured. **Third run, same day (one
+    session, read back with `--analyze` after a `toolArgs` parsing fix):** every refusal took
+    effect, namely the library's zsh-equals hook by exit 2 on its unrewritten command, a probe's
+    exit 2, a Claude-format JSON deny and a Copilot-format JSON deny. Copilot-format context reached
+    the model at prompt time and after a tool; Claude-format context reached it at neither. So a
+    library hook that **refuses** works under Copilot CLI as registered for Claude Code, and one that
+    **adds context** (code-rules, the routing hook) does not. Copilot sent `toolArgs` as an object,
+    not the documented JSON string. All of it measured in a project's `.claude/settings.json`;
+    whether Copilot reads `~/.claude/settings.json` is not.
   - **Antigravity has lifecycle hooks too** (`hooks.json`; its bundled
     `agy-customizations/docs/hooks.md`, read 2026-10-12): `PreInvocation` can inject an
     `ephemeralMessage`, but before **every model call**, not once per prompt; `PreToolUse` can

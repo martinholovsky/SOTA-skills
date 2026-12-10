@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Copilot CLI hook behaviour measured (one session, macOS, `docs/MULTI-AGENT.md`).** With hooks in
+  a project's `.claude/settings.json`, every refusal took effect under Copilot CLI: exit 2 (the
+  library's zsh-equals hook included), Claude's JSON deny and Copilot's. Context reached the model
+  only in Copilot's format (top-level `additionalContext`), not in Claude's `hookSpecificOutput`.
+  So the library's refusing hooks work there as registered, and its context hooks do not.
+  User-level `~/.claude/settings.json` under Copilot is still unmeasured.
+
 - **`copilot-hook-check.py` crashed on a real Copilot CLI run:** `TypeError: the JSON object must be
   str … not dict`. GitHub's hooks reference documents `toolArgs` as a JSON string, but Copilot CLI on
   macOS sent an object (2026-12-10), and the rewritten-command check added the same day parsed only
