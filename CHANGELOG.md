@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **`copilot-hook-check.py` no longer reports a rewritten command as a refusal that failed.** On the
+  first full run (2026-12-10, macOS) the model ran the library hook's `echo === sota-probe` as
+  `echo "=== sota-probe"`, quoted, which `zsh-equals-hook.py` rightly allows; the row read "NO, it
+  ran". Each refusal row now checks the hooks saw the exact command and otherwise says "not
+  measured", and a new `SOTA_PROBE_DENY_EXIT2` command measures Claude's exit-2 convention on a
+  command with nothing to rewrite. Two new fake Copilots (ignoring exit 2; rewriting a command):
+  14 self-test cases, the rewrite one failing without the guard. The same run measured, once: both
+  JSON denies honoured, only Copilot-format context delivered (`docs/MULTI-AGENT.md`).
+
 - **`copilot-hook-check.py` could never measure a refusal.** Its control command, `echo … > file`,
   was refused by Copilot under `--allow-tool shell`: Copilot treats a redirect as a file write
   (`copilot help permissions`), and with `--no-ask-user` no one approves it. Measured 2026-12-10 by
