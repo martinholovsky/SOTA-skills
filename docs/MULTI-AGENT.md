@@ -159,7 +159,13 @@ default (gemini-cli `docs/cli/gemini-md.md`, fetched 2026-10-06).
     library hook that **refuses** works under Copilot CLI as registered for Claude Code, and one that
     **adds context** (code-rules, the routing hook) does not. Copilot sent `toolArgs` as an object,
     not the documented JSON string. All of it measured in a project's `.claude/settings.json`;
-    whether Copilot reads `~/.claude/settings.json` is not.
+    whether Copilot reads `~/.claude/settings.json` is not. **One answer for both agents, Claude
+    Code's half measured 2026-12-10** (Claude Code 2.1.341, three `claude -p` sessions, one per
+    shape): a hook printing Claude's `hookSpecificOutput.additionalContext` **and** a top-level
+    `additionalContext` reached the model at prompt time, before a tool and after it, the same as
+    Claude's format alone. The extra key only logs `[DEBUG] Hook JSON output had unrecognized keys
+    (ignored): additionalContext` once per call. A top-level key alone reached the model at none of
+    the three. Copilot's half is the check's three "Dual-format" rows, not yet run.
   - **Antigravity has lifecycle hooks too** (`hooks.json`; its bundled
     `agy-customizations/docs/hooks.md`, read 2026-10-12): `PreInvocation` can inject an
     `ephemeralMessage`, but before **every model call**, not once per prompt; `PreToolUse` can

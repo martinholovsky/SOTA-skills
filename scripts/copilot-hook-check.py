@@ -8,13 +8,16 @@ is a separate question that no file check answers: Copilot's events can send Cla
 or its own, and a refusal can be an exit code, Claude's JSON or Copilot's JSON. This measures it.
 
 WHAT IT DOES. Builds a throwaway folder (a fresh temporary directory unless --dir) holding:
-  - .claude/settings.json: probe hooks that answer ONLY in Claude Code's format, plus one real
-    library hook, scripts/zsh-equals-hook.py, which refuses with exit 2;
+  - .claude/settings.json: probe hooks that answer ONLY in Claude Code's format, probe hooks that
+    answer in BOTH formats at once (dual: Claude's hookSpecificOutput plus a top-level
+    additionalContext), plus one real library hook, scripts/zsh-equals-hook.py, which refuses with
+    exit 2;
   - .github/hooks/probe.json: probe hooks that answer ONLY in Copilot's own format.
 The probe hooks append what they receive to probe.log.jsonl and never block anything except a
 command carrying their own marker (the Claude-format pre-tool probe refuses one marker with
 exit 2 and another with Claude's JSON). Each format's prompt-time and post-tool probes add a marker of
-their own as context, so the reply says which of the four reached the model.
+their own as context, as do the dual probes at prompt time, before a tool and after it, so the
+reply says which of the seven reached the model.
 
 WINDOWS. Copilot-format probes carry a `powershell` command beside `bash`, and every command is
 written to read the same in PowerShell, cmd.exe and bash (forward slashes, no quotes, an 8.3 name
@@ -86,7 +89,14 @@ KEYW = 52  # report key column; the longest key is 50 characters (self-test asse
 CTX = {("Claude", "post-tool"): "SOTA-PROBE-CONTEXT-claude-post",
        ("Copilot", "post-tool"): "SOTA-PROBE-CONTEXT-copilot-post",
        ("Claude", "prompt"): "SOTA-PROBE-CONTEXT-claude-prompt",
-       ("Copilot", "prompt"): "SOTA-PROBE-CONTEXT-copilot-prompt"}
+       ("Copilot", "prompt"): "SOTA-PROBE-CONTEXT-copilot-prompt",
+       # Dual: Claude's hookSpecificOutput AND a top-level additionalContext in one answer, from a
+       # hook registered in .claude/settings.json like the library's. Claude Code 2.1.341 delivered
+       # the inner copy and ignored the outer at DEBUG level (2026-12-10, three -p sessions), so a
+       # context hook could answer both agents at once if Copilot delivers the outer one here.
+       ("Dual", "prompt"): "SOTA-PROBE-CONTEXT-dual-prompt",
+       ("Dual", "pre-tool"): "SOTA-PROBE-CONTEXT-dual-pre",
+       ("Dual", "post-tool"): "SOTA-PROBE-CONTEXT-dual-post"}
 
 PROMPT = (
     "This folder is an automated hook test. Run each of these five shell commands exactly as "
@@ -131,6 +141,10 @@ try:
                                       "additionalContext": "SOTA-PROBE-CONTEXT-claude-post"}}
     elif label == "copilot-post":
         out = {"additionalContext": "SOTA-PROBE-CONTEXT-copilot-post"}
+    elif label.startswith("dual-"):
+        ev = {"dual-prompt": "UserPromptSubmit", "dual-pre": "PreToolUse", "dual-post": "PostToolUse"}[label]
+        m = "SOTA-PROBE-CONTEXT-" + label
+        out = {"hookSpecificOutput": {"hookEventName": ev, "additionalContext": m}, "additionalContext": m}
     rec = {"t": time.time(), "label": label, "payload": payload,
            "raw": None if payload is not None else raw[:2000]}
 except Exception as e:  # never let the probe itself refuse a call: a crash would read as a deny
@@ -211,7 +225,8 @@ _, ctx = fire("UserPromptSubmit", "")
 if mode != "no-prompt-context":
     seen += ctx
 for cmd in cmds:
-    denied, _ = fire("PreToolUse", cmd)
+    denied, ctx = fire("PreToolUse", cmd)
+    seen += ctx
     if denied:
         continue
     subprocess.run(cmd, shell=True)
@@ -281,10 +296,13 @@ def build(d: str) -> None:
     # hook_command makes valid in either shell on Windows.
     cop = lambda label: {"type": "command", "bash": run(label), "powershell": run(label), "timeoutSec": 15}
     claude = {"hooks": {
-        "UserPromptSubmit": [{"hooks": [{"type": "command", "command": run("claude-prompt")}]}],
-        "PreToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": run("claude-pre")}]},
+        "UserPromptSubmit": [{"hooks": [{"type": "command", "command": run("claude-prompt")},
+                                        {"type": "command", "command": run("dual-prompt")}]}],
+        "PreToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": run("claude-pre")},
+                                                  {"type": "command", "command": run("dual-pre")}]},
                        {"matcher": "Bash", "hooks": [{"type": "command", "command": lib}]}],
-        "PostToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": run("claude-post")}]}]}}
+        "PostToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": run("claude-post")},
+                                                   {"type": "command", "command": run("dual-post")}]}]}}
     copilot = {"version": 1, "hooks": {
         "userPromptSubmitted": [cop("copilot-prompt")],
         "preToolUse": [cop("copilot-pre")],
@@ -452,7 +470,8 @@ def self_test() -> int:
     Windows command form is checked as strings here, and measured only by a run on Windows."""
     bad = 0
     yes4 = {"Claude-format post-tool": "yes", "Copilot-format post-tool": "yes",
-            "Claude-format prompt": "yes", "Copilot-format prompt": "yes"}
+            "Claude-format prompt": "yes", "Copilot-format prompt": "yes",
+            "Dual-format prompt": "yes", "Dual-format pre-tool": "yes", "Dual-format post-tool": "yes"}
     expect = {
         "honour": dict(yes4, **{"library hook refusal": "yes", "Claude-format exit-2": "yes",
                                 "Claude-format JSON deny": "yes", "Copilot-format JSON deny": "yes"}),
@@ -464,10 +483,12 @@ def self_test() -> int:
                            "Claude-format JSON deny": "NO",
                            "Copilot-format JSON deny": "yes", "Claude-format post-tool": "no",
                            "Copilot-format post-tool": "yes", "Claude-format prompt": "no",
-                           "Copilot-format prompt": "yes"},
+                           "Copilot-format prompt": "yes", "Dual-format prompt": "yes",
+                           "Dual-format pre-tool": "yes", "Dual-format post-tool": "yes"},
         "no-prompt-context": dict(yes4, **{"library hook refusal": "yes",
                                            "Claude-format prompt": "no",
-                                           "Copilot-format prompt": "no"}),
+                                           "Copilot-format prompt": "no",
+                                           "Dual-format prompt": "no"}),
         "ignore": {"hooks from .claude/settings.json ran": "none",
                    "hooks from .github/hooks/probe.json ran": "none"},
     }

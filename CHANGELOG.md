@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **One context answer for Claude Code and Copilot, half measured.** In Claude Code 2.1.341, a hook
+  printing Claude's `hookSpecificOutput.additionalContext` **plus** a top-level `additionalContext`
+  delivered its context at prompt time, before a tool and after it (three `claude -p` sessions, one
+  per shape). The extra key is ignored with one DEBUG line per call; a top-level key alone delivered
+  nothing. `copilot-hook-check.py` gains dual-format probe hooks registered in `.claude/settings.json`,
+  and three report rows for them. The fake Copilot now passes on pre-tool context too. The self-test
+  requires a Copilot that reads only the top level to get every dual marker, and that requirement
+  failed when the dual hook's top-level key was removed. The Copilot half waits on a run.
+
 - **Copilot CLI hook behaviour measured (one session, macOS, `docs/MULTI-AGENT.md`).** With hooks in
   a project's `.claude/settings.json`, every refusal took effect under Copilot CLI: exit 2 (the
   library's zsh-equals hook included), Claude's JSON deny and Copilot's. Context reached the model
