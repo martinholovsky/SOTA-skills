@@ -183,6 +183,10 @@ pass exists to compensate for.
   comes back empty, the instrument is broken and the absence is worth nothing. "Independent" means a different failure mode, not a
   different phrasing: two searches of a symlink tree agreed on zero and both were wrong
   (`sota-shell-scripting` rules/06 §2).
+- **A count of live resources comes from the API's own total, with stderr kept.** "0 instances"
+  from the length of a list a CLI printed is also the reading of a retired endpoint that wrote
+  its error to the stderr you discarded (`sota-shell-scripting` rules/09 §5). And a max or count
+  over a log you also sent probes through includes your own probes (rules/09 §5a).
 - **Three tells worth a second look.** A result whose size equals a round number you or the tool
   chose is a page, not a total (`sota-shell-scripting` rules/09 §5). An implausibly *large*
   result is usually an empty value that removed a filter rather than matching nothing
