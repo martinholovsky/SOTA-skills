@@ -114,7 +114,8 @@ default (gemini-cli `docs/cli/gemini-md.md`, fetched 2026-10-06).
     around a lock: it configures the deprecated Local harness, not the Copilot one (VS Code's hooks
     page, read through a summary, so treat that detail as unverified).
   - **Untested: whether the library's scripts work under Copilot.** Copilot's camelCase events send
-    `toolName` and `toolArgs` (a JSON string) with tool names such as `bash`; its PascalCase aliases
+    `toolName` and `toolArgs` (documented as a JSON string; Copilot CLI on macOS sent an object on
+    2026-12-10) with tool names such as `bash`; its PascalCase aliases
     send Claude-style `tool_name` and `tool_input`. VS Code warns that sharing a hook location "does
     not establish runtime compatibility". The library's scripts read only Claude's fields and answer
     in Claude's format or by exit code 2, so under the camelCase events they do nothing at all.

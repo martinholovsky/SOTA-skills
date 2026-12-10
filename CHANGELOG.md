@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **`copilot-hook-check.py` crashed on a real Copilot CLI run:** `TypeError: the JSON object must be
+  str … not dict`. GitHub's hooks reference documents `toolArgs` as a JSON string, but Copilot CLI on
+  macOS sent an object (2026-12-10), and the rewritten-command check added the same day parsed only
+  the string. It now reads both. The fake Copilot's `honour` mode sends the object, and the self-test
+  failed that way before the fix (14 cases). A run kept with `--keep` can be re-read with
+  `--analyze DIR`.
+
 - **Intake of a 2026-12-10 field report from a security-tool build** (`docs/ADOPTION-LOG.md`).
   - **Router rule 8** now routes anything that reaches a hosted model to `sota-llm-engineering` rules/06 §5, not only PII. That includes a client's confidential data in a field another module forwards.
   - **§5:** the boundary is the payload builder, so a test should build the real payload.
