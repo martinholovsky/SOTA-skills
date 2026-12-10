@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **`copilot-hook-check.py` could never measure a refusal.** Its control command, `echo … > file`,
+  was refused by Copilot under `--allow-tool shell`: Copilot treats a redirect as a file write
+  (`copilot help permissions`), and with `--no-ask-user` no one approves it. Measured 2026-12-10 by
+  hand: the same command ran once `--allow-tool write` was added. The run now pre-approves
+  `shell(echo)` and `write`, narrower than the unscoped `shell` it had. The installer's question and
+  the docs said "pre-approved for that folder only", which was never true: neither rule is
+  folder-scoped for shell commands, and they now say so. Self-test 12 cases, the new one failing on
+  the old setting.
+
 - **`install.sh` registers the checkout by its physical path (`pwd -P`).** A synced folder has two
   spellings (a `~/OneDrive - Org` link and `~/Library/CloudStorage/OneDrive-Org`), and every hook,
   link and MCP entry is compared to the checkout path as a string, so each run made through the

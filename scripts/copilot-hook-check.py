@@ -23,7 +23,9 @@ npm-installed `copilot.cmd` gets the prompt on one line, since cmd.exe ends a co
 session in that folder with a fixed prompt: four `echo ... > file` commands. Each command leaves
 a file only if nothing stopped it, so which files exist says which refusal took effect, without
 trusting the model's account. The session is started with `--trust-folder` (that folder's hooks,
-this one run, not saved) and `--allow-tool shell` (the shell tool, pre-approved for this run).
+this one run, not saved), `--allow-tool 'shell(echo)'` (echo commands only, pre-approved for this
+run) and `--allow-tool write` (their redirects: Copilot treats `> file` as a write, and a write
+rule cannot be scoped to the folder for shell commands, so a redirect anywhere would be approved).
 GitHub documents that managed policy still applies to such a run: an organization's lock on hooks
 is reported, not bypassed.
 
@@ -52,6 +54,15 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIB_HOOK = os.path.join(HERE, "zsh-equals-hook.py")
+
+# What the one Copilot run may do without asking. Measured 2026-12-10 (Copilot CLI, macOS): with
+# `--allow-tool shell` alone, `echo X > file` was refused under --no-ask-user, because Copilot treats
+# the redirect as a file write; an unscoped `write` rule "approves a shell command's redirection of
+# output into a file" (`copilot help permissions`). So every refusal row read "not measured" until
+# then. `shell(echo)` rather than `shell`: every command below is an echo, and nothing else should
+# run unasked. A redirect cannot be scoped to the folder (a write rule with a path "does not apply to
+# shell commands"), so the write approval is not folder-scoped either; say so wherever it is offered.
+PERMS = ["--allow-tool", "shell(echo)", "--allow-tool", "write"]
 
 # One command per refusal mechanism. Each writes a file only if it ran.
 CMDS = [
@@ -367,7 +378,7 @@ def run_copilot(d: str, timeout: int) -> str | None:
     except ValueError as e:
         print(str(e), file=sys.stderr)
         return ""
-    cmd = [exe, "-p", prompt, "--trust-folder", "--allow-tool", "shell", "--no-ask-user", "-s"]
+    cmd = [exe, "-p", prompt, "--trust-folder", *PERMS, "--no-ask-user", "-s"]
     try:
         p = subprocess.run(cmd, cwd=d, capture_output=True, text=True, encoding="utf-8",
                            errors="replace", timeout=timeout)
@@ -412,6 +423,10 @@ def self_test() -> int:
         bad += not ok
 
     # The pure parts, which the fake Copilot below cannot reach.
+    # 2026-12-10: the run must pre-approve every probe command and its redirect, and nothing wider
+    check("permissions fit the commands", "shell" not in PERMS and "write" in PERMS
+          and all(c.startswith("echo ") and " > " in c for _k, c, _m in CMDS)
+          and PERMS.count("--allow-tool") == len(PERMS) // 2)
     check("report keys fit the column", max(len("%s-format %s context reached the model" % k)
                                             for k in CTX) < KEYW)
     check("windows command: plain path", hook_command(
@@ -468,7 +483,7 @@ def self_test() -> int:
     p = subprocess.run([sys.executable, os.path.abspath(__file__)], env=env, capture_output=True,
                        text=True, timeout=60)
     check("no-copilot exit %d (want 2)" % p.returncode, p.returncode == 2)
-    print("self-test: %s (11 cases)" % ("PASS" if not bad else "FAIL"))
+    print("self-test: %s (12 cases)" % ("PASS" if not bad else "FAIL"))
     return 1 if bad else 0
 
 

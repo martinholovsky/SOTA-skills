@@ -131,7 +131,7 @@ default (gemini-cli `docs/cli/gemini-md.md`, fetched 2026-10-06).
     PowerShell, cmd.exe and bash (checked as strings by its self-test; not yet run on Windows). For
     VS Code: `--prepare DIR`, then `--analyze DIR`. Where Copilot CLI is installed, `install.sh`
     offers to run it, once and default no, never under `--yes` or without a terminal (it costs one
-    Copilot request and starts an agent with the shell tool pre-approved for that folder), and keeps
+    Copilot request and starts an agent pre-approved to run `echo` and to redirect its output into files, which Copilot cannot scope to the folder), and keeps
     the answer in `~/.local/share/sota-skills/copilot-hook-check`. No Copilot registration ships until that has
     been run where hooks may run (deferred in [ADOPTION-LOG.md](ADOPTION-LOG.md), 2026-12-03 entry;
     a 2026-12-04 report ran its own PowerShell hooks under Copilot CLI on Windows, which shows hooks
@@ -141,8 +141,10 @@ default (gemini-cli `docs/cli/gemini-md.md`, fetched 2026-10-06).
     (`tool_name` `Bash`, `tool_input`, `hook_event_name`) and the Copilot one camelCase (`toolName`
     `bash`, `toolArgs`). The Copilot-format prompt hook's context reached the model and the
     Claude-format one's did not. The control command was refused by Copilot itself after both
-    hooks allowed it (cause not measured; the run pre-approves `shell`), so the refusal rows are
-    still unmeasured and nothing is registered for Copilot yet.
+    hooks allowed it, so the refusal rows are still unmeasured and nothing is registered for
+    Copilot yet. Cause, measured the same day by hand in that folder: `--allow-tool shell` does not
+    cover a redirect, which Copilot treats as a file write; the same command with `--allow-tool write`
+    added ran and wrote its file. The check now passes `shell(echo)` and `write`.
   - **Antigravity has lifecycle hooks too** (`hooks.json`; its bundled
     `agy-customizations/docs/hooks.md`, read 2026-10-12): `PreInvocation` can inject an
     `ephemeralMessage`, but before **every model call**, not once per prompt; `PreToolUse` can

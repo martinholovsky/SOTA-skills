@@ -1427,7 +1427,7 @@ another agent the rules guide and nothing is enforced. `verify-setup.sh` row 2h 
 `python3 scripts/copilot-hook-check.py` measures on your machine whether the hook scripts would act
 under Copilot: one non-interactive Copilot CLI session in a throwaway folder (`--prepare DIR` for
 VS Code). Where Copilot CLI is installed, the installer offers to run it once, default no (it costs one
-Copilot request and starts an agent with the shell tool pre-approved for that folder), and records
+Copilot request and starts an agent pre-approved to run `echo` and to redirect its output into files, which Copilot cannot scope to the folder), and records
 the answer so it does not ask again. Detail: [docs/MULTI-AGENT.md](docs/MULTI-AGENT.md).
 
 **Without Claude Code, nothing is written under `~/.claude`.** When `scripts/claude-code-present.sh`
