@@ -145,7 +145,8 @@ sys.exit(code)
 
 # A stand-in for the Copilot CLI, for --self-test only. It implements the documented contract:
 # .claude/settings.json hooks get Claude-style input (tool_name "Bash", tool_input), .github/hooks
-# get camelCase input (toolName "bash", toolArgs as a JSON string); a pre hook that exits
+# get camelCase input (toolName "bash", toolArgs as a JSON string, or as an object, which is what
+# Copilot CLI sent on macOS on 2026-12-10); a pre hook that exits
 # non-zero or answers permissionDecision "deny" (top level or in hookSpecificOutput) refuses the
 # call; a post hook's additionalContext reaches the "model", which repeats it.
 FAKE_COPILOT = r'''#!/usr/bin/env python3
@@ -179,7 +180,10 @@ def hooks():
 def payload(kind, ev, cmd):
     if kind == "claude":
         return {"hook_event_name": ev, "tool_name": "Bash", "tool_input": {"command": cmd}}
-    return {"toolName": "bash", "toolArgs": json.dumps({"command": cmd})}
+    # GitHub's hooks reference documents toolArgs as a JSON string; Copilot CLI on macOS sent an
+    # object (2026-12-10). Mode "honour" sends the object, the others the string, so both are read.
+    args = {"command": cmd}
+    return {"toolName": "bash", "toolArgs": args if mode == "honour" else json.dumps(args)}
 def fire(ev, cmd):
     denied, ctx = False, []
     for kind, hev, matcher, command in hooks():
@@ -349,12 +353,16 @@ def analyze(d: str, reply: str | None) -> int:
             p = r.get("payload")
             if not (str(r.get("label", "")).endswith("-pre") and isinstance(p, dict)):
                 continue
-            c = (p.get("tool_input") or {}).get("command")
-            if c is None and p.get("toolArgs"):
+            ti = p.get("tool_input")
+            c = ti.get("command") if isinstance(ti, dict) else None
+            ta = p.get("toolArgs")
+            if c is None and isinstance(ta, str):   # the documented form: a JSON string
                 try:
-                    c = json.loads(p["toolArgs"]).get("command")
-                except (ValueError, AttributeError):
-                    c = None
+                    ta = json.loads(ta)
+                except ValueError:
+                    ta = None
+            if c is None and isinstance(ta, dict):  # what Copilot CLI sent on macOS, 2026-12-10
+                c = ta.get("command")
             if isinstance(c, str) and marker in c:
                 out.append(c)
         return out
