@@ -275,12 +275,11 @@ jobs:
       - name: Prove the Copilot hook check tells a working hook from an ignored one
         # scripts/copilot-hook-check.py measures whether the library's hooks act under GitHub Copilot
         # (field report 2026-12-03: Copilot never reads ~/.claude/settings.json). Its self-test runs it
-        # against fake Copilot CLIs that honour hooks, ignore Claude-format answers, or ignore hooks,
-        # and with no copilot at all. Each case asserts the exit code; the first three also assert
-        # the verdict rows that tell them apart (5, 5 and 2 rows), and the no-copilot case only its
-        # exit code. The control row and the per-hook field lists are not asserted. Mutation-checked
-        # 2026-12-03: a refusal always read as taken, the probe never denying, an always-0 exit and
-        # added context always read as delivered each fail it (4 of 4).
+        # against six fake Copilot CLIs (honouring hooks, ignoring Claude-format answers, dropping
+        # prompt context, ignoring hooks, ignoring exit 2, rewriting a command) and with no copilot at
+        # all; each asserts its exit code and the verdict rows that tell it apart (the script's
+        # self_test docstring). Mutation-checked: 4 of 4 on 2026-12-03, and on 2026-12-10 the
+        # rewritten-command guard and the dual hook's top-level key each fail it when removed.
         run: python3 scripts/copilot-hook-check.py --self-test
 
       - name: Prove the code-rules hook names the rules file for what written code does

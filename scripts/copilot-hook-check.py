@@ -465,7 +465,9 @@ def self_test() -> int:
     a Copilot honouring hooks gives 0 with every row yes; one ignoring Claude's JSON answers gives 0
     (exit 2 still refuses) with the two Claude-format rows no and the rest yes; one ignoring hooks
     gives 1; no copilot at all gives 2. One that drops prompt-time context gives 0 with only the
-    two prompt rows no. The honour case runs in a folder whose name holds a space and a `$`, so
+    three prompt rows no. One ignoring exit 2 gives 1 with both exit-2 rows NO; one that rewrites
+    the library command (as a real model did) gives 2 with that row "not measured". The dual rows
+    must stay yes where only top-level keys are read. The honour case runs in a folder whose name holds a space and a `$`, so
     the hook commands' quoting is exercised end to end. The fake Copilot is a POSIX script: the
     Windows command form is checked as strings here, and measured only by a run on Windows."""
     bad = 0
