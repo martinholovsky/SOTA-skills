@@ -255,7 +255,7 @@ check your change against it and its Audit checklist before you finish. These ru
    mechanics stay in the language skills.
 8. **LLM features split three ways.** Quality/architecture → [`sota-llm-engineering`](../sota-llm-engineering/SKILL.md); security
    (prompt injection, tool authz) → [`sota-code-security` rules/08](../sota-code-security/rules/08-llm-ai-security.md); executing model output → `sota-
-   sandboxing` [rules/05](../sota-sandboxing/rules/05-ai-agent-sandboxing.md); PII in prompts/logs → [`sota-privacy-compliance`](../sota-privacy-compliance/SKILL.md).
+   sandboxing` [rules/05](../sota-sandboxing/rules/05-ai-agent-sandboxing.md); anything reaching a hosted model (PII, or a client's confidential data, even in a field another module forwards) → [`sota-llm-engineering` rules/06](../sota-llm-engineering/rules/06-data-lifecycle.md) §5, plus [`sota-privacy-compliance`](../sota-privacy-compliance/SKILL.md) for personal data.
 9. **Infra layers split four ways.** Cloud-provider setup (accounts, VPC, compute, cost, DR) →
    [`sota-cloud-infrastructure`](../sota-cloud-infrastructure/SKILL.md); the Kubernetes platform itself (RBAC, admission, GitOps
    controllers, operators, etcd) → [`sota-kubernetes`](../sota-kubernetes/SKILL.md); pod/container/workload isolation mechanics →

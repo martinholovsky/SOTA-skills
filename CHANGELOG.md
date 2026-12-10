@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Intake of a 2026-12-10 field report from a security-tool build** (`docs/ADOPTION-LOG.md`).
+  - **Router rule 8** now routes anything that reaches a hosted model to `sota-llm-engineering` rules/06 §5, not only PII. That includes a client's confidential data in a field another module forwards.
+  - **§5:** the boundary is the payload builder, so a test should build the real payload.
+  - **`/sota-close` §3a and `sota-docs-workflow` rules/01 §4:** when a change relaxes a guarantee, search the guarantee's own wording.
+  - **`sota-secrets-management` rules/04:** two secret scanners trip on each other's suppression file. detect-secrets' `.secrets.baseline` fails gitleaks' default `generic-api-key`; reproduced on 8.30.1, and fixed by a path allowlist.
+
 - **`copilot-hook-check.py` no longer reports a rewritten command as a refusal that failed.** On the
   first full run (2026-12-10, macOS) the model ran the library hook's `echo === sota-probe` as
   `echo "=== sota-probe"`, quoted, which `zsh-equals-hook.py` rightly allows; the row read "NO, it
