@@ -14,8 +14,9 @@ Minutes are each job's completed_at - started_at, rounded UP to a whole minute p
 GitHub bills them; grouped by the runner label (linux / macos / windows / self-hosted / larger).
 It needs only `gh` logged in with repo access; no billing scope.
 
-WHY. On 2026-12-09 an account ran out of included minutes in nine days and nothing said which
-repository spent them. Two obvious instruments lie: `actions/runs/<id>/timing` returned
+WHY. On 2026-12-09 an account's included minutes were reported gone nine days into the month
+(the operator's report: the quota itself needs the token's `user` scope, which was not checked),
+and nothing said which repository spent them. Two obvious instruments lie: `actions/runs/<id>/timing` returned
 `billable.*.total_ms` = 0 for every one of 155 private-repository runs (run_duration_ms was
 not 0), and GitHub's usage pages show minutes WITHOUT the macOS/Windows multiplier. The answer
 came from job durations: one private repository's macOS jobs. sota-devsecops rules/16 §16.7.

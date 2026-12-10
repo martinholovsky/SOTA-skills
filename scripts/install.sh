@@ -1592,7 +1592,7 @@ antigravity_skill_dirs() {
 
 # --- the commands, as skills, for agents that read skills but not commands -------
 # Claude Code runs commands/*.md from ~/.claude/commands (setup_commands); no other agent reads
-# that folder, so on a Copilot-only machine /sota-init did not exist (2026-12-09). Copilot CLI
+# that folder, so under Copilot CLI /sota-init did not exist (2026-12-09). Copilot CLI
 # runs a skill as /skill-name, so each command is written as <dir>/<name>/SKILL.md, rendered by
 # scripts/command-as-skill.sh (verify-setup.sh check 1d renders it again and compares). Generated
 # files, not links: a skill needs a `name` the command's frontmatter lacks. A marker file,

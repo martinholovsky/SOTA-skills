@@ -14,8 +14,8 @@
 #
 # Evidence, any one of which counts:
 #   - `claude` on PATH (not counting a cmux terminal's cmux-cli-shims/<id>/claude: cmux puts that
-#     wrapper on PATH in every session whether or not Claude Code is installed, and it took a
-#     Copilot-only Mac for Claude Code on 2026-12-09), or at a native installer's location ($HOME/.local/bin/claude,
+#     wrapper on PATH in every session whether or not Claude Code is installed, and the first
+#     version cited it as the evidence on 2026-12-09), or at a native installer's location ($HOME/.local/bin/claude,
 #     $HOME/.claude/local/claude)
 #   - CONFIG_DIR/projects — the session store every Claude Code surface (CLI, IDE
 #     extension, desktop) writes on its first session

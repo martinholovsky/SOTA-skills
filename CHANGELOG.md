@@ -39,7 +39,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   context reached the model; the control command was refused by Copilot itself, so the refusal
   rows are still unmeasured (`docs/MULTI-AGENT.md`).
 - **What a CI run costs, and who pays: `sota-devsecops` rules/16 §16.7 and `scripts/ci-minutes.py`.**
-  On 2026-12-09 an account's included Actions minutes were gone nine days into the month and nothing
+  On 2026-12-09 an account's included Actions minutes were reported gone nine days into the month (the
+  operator's report; the quota needs the token's `user` scope to read, not checked) and nothing
   said where. Measured from job durations across its 14 private repositories: one repository ran its
   whole CI on macOS on every push, 72 macOS jobs and 271 minutes in three days, mostly lint and scan
   jobs that run the same on Linux.
