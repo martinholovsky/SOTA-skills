@@ -2084,7 +2084,8 @@ vs_probe "Claude Code found only by its .claude.json, routing removed" "2. alway
 # must read N/A, not FAIL. Routing is removed as above; a FAIL on row 2 here is that bug.
 # PATH also carries a `claude` that is not Claude Code: the cmux terminal puts a wrapper of that name
 # in a per-session cmux-cli-shims/<id> directory whether or not Claude Code is installed (read on a
-# real machine 2026-12-09), and the first detector took it for an install on a Copilot-only Mac.
+# real machine 2026-12-09), and the first detector cited it as evidence of Claude Code. (That Mac
+# had Claude Code in ~/.local/bin too, found 2026-12-10, so only the evidence was wrong there.)
 vs_probe_claude_absent() {
   local line na=0 fail=0 shim="$VS/cmuxterm/cmux-cli-shims/S1"
   shard_take || { build_fixture; return; }

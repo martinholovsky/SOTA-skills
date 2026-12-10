@@ -325,7 +325,7 @@ def analyze(d: str, reply: str | None) -> int:
     if not ran["hello"]:
         # A pre-tool hook that logged the control's marker saw the call: the hooks ran and the
         # command was stopped after them. Saying "no tool ran at all" here contradicted the rows
-        # printed just above it (a Copilot-only Mac, 2026-12-09).
+        # printed just above it (a Mac running Copilot CLI, 2026-12-09).
         if attempted("SOTA_PROBE_HELLO"):
             print("\nNot measured: the model ran the control command and the pre-tool hooks above saw "
                   "it, but ran-hello.txt was not written, so the command was stopped after the hooks "
