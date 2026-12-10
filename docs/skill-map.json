@@ -4691,12 +4691,12 @@
   "link_forms": {
     "@path import": 3,
     "generic ('the language skill')": 22,
-    "md link, other skill": 1976,
+    "md link, other skill": 1977,
     "md link, outside skills/": 3,
     "md link, same skill": 2890,
     "name (backticked)": 456,
     "name (bare)": 240,
-    "name+file (backticked)": 961,
+    "name+file (backticked)": 962,
     "name+file (bare)": 180,
     "own rules/NN": 3118
   },
@@ -4708,7 +4708,7 @@
     "md link, same skill": 0,
     "name (backticked)": 441,
     "name (bare)": 196,
-    "name+file (backticked)": 956,
+    "name+file (backticked)": 957,
     "name+file (bare)": 168,
     "own rules/NN": 3010
   },
@@ -7667,7 +7667,9 @@
         "sota-llm-engineering/rules/05-production-engineering.md",
         "sota-llm-engineering/rules/07-code-generation-evals.md"
       ],
-      "router": [],
+      "router": [
+        "sota/SKILL.md"
+      ],
       "other": [
         "sota-privacy-compliance/rules/03-consent-and-user-rights.md"
       ]

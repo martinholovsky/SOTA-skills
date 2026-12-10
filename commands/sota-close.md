@@ -149,6 +149,10 @@ comments count. Three rules keep it bounded:
 - **A generic basename is not a search.** `README.md` or `install.sh` matches half the tree.
   Search the **names** the change touched instead — a renamed flag or function, a default you
   changed, a count or a measured number you moved — which no filename search can find anyway.
+- **And the guarantee, not only the name.** When a change relaxes or replaces what enforces a
+  property ("every X requires Y", "never Z"), search that property's own words too: prose states
+  a guarantee without naming the flag behind it, so a name search leaves every copy intact
+  (field-reported 2026-12-10: 8 stale "per-action approval" lines, the agent file among them).
 - **Report the denominator** — *N files changed, M docs checked, K lines fixed* — because "no
   stale docs" over zero docs checked is the empty sweep this command exists to prevent.
 - **The loop sees only tracked files.** Run the same name searches over the agent's memory

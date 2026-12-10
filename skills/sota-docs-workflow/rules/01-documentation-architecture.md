@@ -125,7 +125,7 @@ lying. Engineer for decay from day one.
   config struct, the generated reference instead of restating values that will
   drift. Docs should carry intent and context; machines carry facts.
 - **Duplicate nothing.** Every fact has one home; everything else links to it.
-  The second copy is the one that will be wrong.
+  The second copy is the one that will be wrong. When a change relaxes a guarantee, search its wording, not only the flag's name: prose states a guarantee without naming what enforces it.
 
 ## §5 Runbooks
 
