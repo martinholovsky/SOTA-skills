@@ -1,0 +1,4 @@
+#!/usr/bin/env zsh
+args="--hidden --no-ignore"
+rg $args
+q(){ curl -s "http://127.0.0.1:${1}$2" ${3:+-H "Authorization: Bearer $3"} -d y; }

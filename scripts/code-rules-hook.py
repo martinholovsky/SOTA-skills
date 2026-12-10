@@ -233,7 +233,8 @@ TRIGGERS: list[tuple[str, str, list[tuple[str, str, str]]]] = [
      r"webhook|callback_?url|x-signature|signing_secret",
      [("sota-api-design", "06", "webhooks")]),
     ("returns a list that can grow",
-     r"\blimit\b|\boffset\b|\bcursor\b|page_?size|next_page",
+     # `<word>-limit` is a resource or rate cap (pids-limit, rate-limit), except page-limit
+     r"\bpage-limit\b|(?<!\w-)\blimit\b|\boffset\b|\bcursor\b|page_?size|next_page",
      [("sota-api-design", "01", "§4 pagination")]),
     ("moves money or must not run twice",
      r"idempot|payment|(?:\b|_)charge(?:\b|_)|refund|\btransfer\b",
@@ -935,6 +936,16 @@ def self_test() -> int:
                        ("issues or checks a session or token", "the per-session cookie is set HttpOnly"),
                        ("issues or checks a session or token", 'response.set_cookie("session", sid)')):
         check("still fires: %s" % text, fires(what, text))
+    # 2026-12-10 field report: `limit` joined to a word by a hyphen is a resource or rate cap, not a
+    # page size. Measured over 536 local transcripts: 86 distinct `<word>-limit|offset|cursor`
+    # prefixes, the limit ones caps (rate- 967, pids- 438, memory- 193 ...); `id-cursor` was real
+    # pagination, so only `limit` is narrowed, and `--limit` and `page-limit` still fire.
+    for text in ("podman run --rm --pids-limit 4096 --memory 80g img", "docker run --memory-limit 1g x",
+                 "app.use(rate-limit())"):
+        check("quiet: %s" % text, not fires("returns a list that can grow", text))
+    for text in ('p.add_argument("--limit", type=int)', "def page(limit: int = 50):", "--page-limit 100",
+                 "scan by id-cursor"):
+        check("still fires: %s" % text, fires("returns a list that can grow", text))
     # KNOWN false triggers, kept firing ON PURPOSE until a labelled set exists to tighten against
     # (ADOPTION-LOG 2026-10-20 deferral). If one of these stops firing, resolve that deferral.
     for what, text in (("logs, returns errors", "git -c user.email=t@example.invalid commit"),

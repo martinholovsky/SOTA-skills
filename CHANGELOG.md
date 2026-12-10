@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Intake of a 2026-12-10 field report from a red-team harness session** (`docs/ADOPTION-LOG.md`).
+  - **`sota-shell-scripting` rules/09 §5 "No output is not an empty list":** a parser default such as
+    `json.loads(t) if t else []` turns a silent, failed CLI into a zero.
+  - **rules/09 §5a, new row:** a max over a log you also probed includes your own probes.
+  - **`/sota-close` step 4:** read live-resource counts from the API's total, with stderr kept.
+  - **rules/06's zsh-joining probe:** now catches a positional `${3:+…}`. The fixture moved to the new probe ID, and an `.expect` pins the positional line.
+  - **code-rules hook:** `limit` hyphen-joined to a word (`--pids-limit`, `rate-limit`) no longer fires the pagination note. That is narrower than proposed, after a measurement over 536 local transcripts; `--limit` and `page-limit` still fire. Self-test 173/173.
+  - **Deferred:** refusing zsh `${x:+…}` joining in `zsh-equals-hook.py` needs a labelled replay first.
+
 - **One context answer for Claude Code and Copilot, half measured.** In Claude Code 2.1.341, a hook
   printing Claude's `hookSpecificOutput.additionalContext` **plus** a top-level `additionalContext`
   delivered its context at prompt time, before a tool and after it (three `claude -p` sessions, one

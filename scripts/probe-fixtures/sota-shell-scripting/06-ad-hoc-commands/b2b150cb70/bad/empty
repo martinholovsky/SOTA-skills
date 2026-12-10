@@ -1,3 +1,0 @@
-#!/usr/bin/env zsh
-args="--hidden --no-ignore"
-rg $args
