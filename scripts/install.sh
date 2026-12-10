@@ -1082,8 +1082,9 @@ mcp_write() {  # $1 label, $2 file, $3 kind
 # Every hook is registered in ~/.claude/settings.json, which Copilot does not read, and whether the
 # hook SCRIPTS would act under Copilot's events is unmeasured: the deferred item in
 # docs/ADOPTION-LOG.md waits on exactly this run. scripts/copilot-hook-check.py answers it, but it
-# starts a real Copilot CLI session (`copilot -p … --trust-folder --allow-tool shell`): one Copilot
-# request from the user's account, an agent with the shell tool pre-approved for a throwaway folder.
+# starts a real Copilot CLI session (`copilot -p … --trust-folder --allow-tool 'shell(echo)' --allow-tool
+# write`): one Copilot request from the user's account, an agent pre-approved to run `echo` and to
+# redirect its output into files; the redirect approval cannot be scoped to the throwaway folder.
 # So it is offered, never run: asked once, default no, never under --yes or without a terminal, and
 # the answer is kept in ~/.local/share/sota-skills/copilot-hook-check so it is not asked again.
 maybe_check_copilot_hooks() {
@@ -1106,7 +1107,7 @@ maybe_check_copilot_hooks() {
   fi
   py_at_least "$PY_MIN" || { log "python3 older than $PY_MIN — cannot run the measurement"; return 0; }
   mkdir -p "$(dirname "$stamp")" 2>/dev/null || true
-  if ! ask_yn "Measure it now? It runs ONE Copilot CLI request in a throwaway folder, with the shell tool pre-approved for that folder only" n; then
+  if ! ask_yn "Measure it now? It runs ONE Copilot CLI request in a throwaway folder, pre-approved to run echo and redirect its output into files (Copilot cannot limit a redirect to that folder)" n; then
     printf '%s: declined, not measured\n' "$(date +%Y-%m-%d)" >"$stamp" 2>/dev/null || true
     log "not measured; you will not be asked again (delete $stamp to be asked) — run it any time: python3 \"$chk\""
     return 0
