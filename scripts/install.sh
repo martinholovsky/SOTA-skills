@@ -69,9 +69,13 @@
 #
 set -euo pipefail
 
-# Repo root = parent of this script's dir, so cwd does not matter.
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-REPO="$(cd -- "$SCRIPT_DIR/.." && pwd)"; readonly REPO
+# Repo root = parent of this script's dir, so cwd does not matter. Physical (`pwd -P`), not the
+# spelling the script was reached by: every hook, link and MCP entry is compared to $REPO as a
+# string, so a checkout reached through a symlink (a synced folder has two paths: ~/OneDrive - Org
+# and ~/Library/CloudStorage/OneDrive-Org) re-pointed all of them on each run made through the
+# other spelling (field report 2026-12-10: five hooks re-pointed, the MCP entry offered as missing).
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+REPO="$(cd -- "$SCRIPT_DIR/.." && pwd -P)"; readonly REPO
 readonly SKILLS_SRC="$REPO/skills"
 
 TARGET="$HOME/.claude/skills"
@@ -1133,7 +1137,14 @@ maybe_setup_mcp() {
 $line
 EOF_MCP
     if mcp_configured "$f" "$kind"; then log "MCP server for $label — up to date"; else todo="$todo$line
-"; n=$((n + 1)); fi
+"; n=$((n + 1))
+      # Registered, but not as this checkout writes it: say what is there, so the question below is
+      # not read as "missing" (field report 2026-12-10: a symlink spelling of this same checkout).
+      if [ "$kind" != codex ] && [ -f "$f" ] && command -v jq >/dev/null 2>&1; then
+        local had; had="$(jq -r --arg n "$MCP_NAME" '.mcpServers[$n].args[0]? // empty' "$f" 2>/dev/null)" || had=""
+        [ -n "$had" ] && log "MCP server for $label is registered as $had, not this checkout's $MCP_SCRIPT"
+      fi
+    fi
   done <<EOF_T
 $(mcp_targets)
 EOF_T
@@ -1144,7 +1155,7 @@ EOF_T
   fi
   if [ "$DO_MCP" -ne 1 ]; then
     if [ "$INTERACTIVE" -eq 1 ] || [ "$ASSUME_YES" -eq 1 ]; then
-      ask_yn "Register the read-only SOTA MCP server for $n agent(s) without it ($(printf '%s' "$todo" | cut -d'|' -f1 | paste -sd, - | sed 's/,/, /g'))? Optional: they already load the skills directly." n || return 0
+      ask_yn "Register (or re-point) the read-only SOTA MCP server for $n agent(s) not set up for this checkout ($(printf '%s' "$todo" | cut -d'|' -f1 | paste -sd, - | sed 's/,/, /g'))? Optional: they already load the skills directly." n || return 0
     else
       chg "the read-only MCP server is not registered for $n agent(s) — re-run with --mcp to add it (optional)"; return 0
     fi

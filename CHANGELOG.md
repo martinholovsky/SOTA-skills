@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **`install.sh` registers the checkout by its physical path (`pwd -P`).** A synced folder has two
+  spellings (a `~/OneDrive - Org` link and `~/Library/CloudStorage/OneDrive-Org`), and every hook,
+  link and MCP entry is compared to the checkout path as a string, so each run made through the
+  other spelling re-pointed all five hooks and offered the MCP server as missing (field report
+  2026-12-10). Reproduced in a throwaway HOME through a symlink, then fixed: alternating spellings
+  now re-point nothing. An MCP entry that exists but names another path is now reported as such,
+  and the question says "not set up for this checkout" rather than "without it".
+- **Correction to 1.64.0:** the Mac called "Copilot-only" there has Claude Code installed
+  (`~/.local/bin/claude`, 2.1.289), so writing `~/.claude` on it was right. The cmux fix stands: a
+  wrapper on PATH is still no evidence of Claude Code.
+- **Copilot hook check, first macOS run:** both hook files ran; only the Copilot-format prompt
+  context reached the model; the control command was refused by Copilot itself, so the refusal
+  rows are still unmeasured (`docs/MULTI-AGENT.md`).
 - **What a CI run costs, and who pays: `sota-devsecops` rules/16 §16.7 and `scripts/ci-minutes.py`.**
   On 2026-12-09 an account's included Actions minutes were gone nine days into the month and nothing
   said where. Measured from job durations across its 14 private repositories: one repository ran its

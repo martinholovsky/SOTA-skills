@@ -135,7 +135,14 @@ default (gemini-cli `docs/cli/gemini-md.md`, fetched 2026-10-06).
     the answer in `~/.local/share/sota-skills/copilot-hook-check`. No Copilot registration ships until that has
     been run where hooks may run (deferred in [ADOPTION-LOG.md](ADOPTION-LOG.md), 2026-12-03 entry;
     a 2026-12-04 report ran its own PowerShell hooks under Copilot CLI on Windows, which shows hooks
-    run there but is not this measurement).
+    run there but is not this measurement). **First run on macOS, 2026-12-10, one session,
+    Copilot CLI with Claude Code also installed:** the project's `.claude/settings.json` hooks ran
+    as well as `.github/hooks/`; the Claude-format pre-tool hook received Claude's fields
+    (`tool_name` `Bash`, `tool_input`, `hook_event_name`) and the Copilot one camelCase (`toolName`
+    `bash`, `toolArgs`). The Copilot-format prompt hook's context reached the model and the
+    Claude-format one's did not. The control command was refused by Copilot itself after both
+    hooks allowed it (cause not measured; the run pre-approves `shell`), so the refusal rows are
+    still unmeasured and nothing is registered for Copilot yet.
   - **Antigravity has lifecycle hooks too** (`hooks.json`; its bundled
     `agy-customizations/docs/hooks.md`, read 2026-10-12): `PreInvocation` can inject an
     `ephemeralMessage`, but before **every model call**, not once per prompt; `PreToolUse` can
