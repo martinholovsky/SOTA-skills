@@ -104,6 +104,15 @@ write and can't verify.** SQLite standing in for Postgres, a fake Redis, an
 ordering guarantees. Use them only for pure-logic speed wins where semantics
 provably don't matter; otherwise containerize the real one ([`rules/04`](04-integration-contract-system.md) §4.1).
 
+**When the real implementation cannot be run here** (a vendor's binary on someone else's
+machine), no contract lane exists, and a fake written from the vendor's docs only proves the
+docs agree with themselves. Make the fake send every shape the docs leave open (a field
+documented as a JSON string also as an object), and make the code that reads the real thing
+report an unexpected shape by name rather than raise, so the first real run is a measurement,
+not a crash. Field-reported 2026-12-11: a hook-payload reader did `json.loads` on a field the
+vendor documents as a JSON string; its fake sent a string and the self-test passed; the real CLI
+sent an object, and the first run on the operator's machine raised `TypeError`.
+
 ## 3.5 Test data: builders/factories over fixture files
 
 Shared fixture files (the 600-line `seed.sql`, the `fixtures/users.json` that
