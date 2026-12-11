@@ -209,6 +209,13 @@ confidence scores.
   AGPL/SSPL always-review, GPL for statically-linked/distributed code, unknown/missing
   license = blocked until identified (unknown is not "fine", it's "no license = all rights
   reserved").
+- **A licence check that reads installed metadata sees only this platform's install.** A
+  locked package behind an environment marker (`sys_platform`, `platform_system`, an
+  emscripten- or Windows-only wheel) has no metadata here, so "nothing installed" must fail the
+  check, never pass it. Resolve it from the locked artifact, verified against the lock's hash
+  before it is opened, or from the registry's metadata for that exact version. Measured
+  2026-12-11 with uv: `pywin32; sys_platform == 'win32'` is in `uv.lock` and absent from
+  `importlib.metadata` on macOS.
 - Watch for **license changes on upgrade** (relicensing events: Mongo→SSPL, HashiCorp→BUSL,
   Redis) — the diff-aware gate catches these only if it checks licenses on version
   *changes*, not just new packages.

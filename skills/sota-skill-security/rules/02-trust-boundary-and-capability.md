@@ -126,7 +126,11 @@ Two loaded skills can:
 - **give contradicting prescriptions**, so which is followed depends on load order
   and attention, not on a decision;
 - **shadow** — a broadly-described skill absorbs tasks a specific one should have
-  taken.
+  taken;
+- **pre-empt** — a narrowly described skill with a step-by-step procedure takes a task
+  whose other half belongs to a different skill, and finishing the procedure reads as
+  finishing the task (field-reported 2026-12-11: a vendor's SDK-upgrade procedure ran to the
+  end, and no package the upgrade added got the adoption review).
 
 This is not hypothetical: two rules in *this* library once contradicted each other
 in a live build (a liveness-probe rule against a no-`await` async rule), which is

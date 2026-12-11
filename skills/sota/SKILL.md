@@ -71,7 +71,7 @@ rules files that match the code in front of you. Never load all skills at once.
    re-verify current releases and advisories before pinning or recommending —
    **and equally when you are merely *measuring* a third party's artifact**,
    which does not feel like a version decision and is where this rule is
-   skipped. **Record the end-of-life date beside the version**, every time. A
+   skipped. **Record the end-of-life date beside every platform, runtime or base-image version** (for a library, where its project publishes a support policy). A
    version can be recalled fluently and with no felt uncertainty; an EOL date
    effectively cannot, so requiring it forces the lookup that "check this is
    current" does not. A version with no EOL value beside it has not been looked

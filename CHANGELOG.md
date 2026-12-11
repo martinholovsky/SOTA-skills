@@ -5,6 +5,27 @@ All notable changes to SOTA-skills are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- **Intake of a 2026-12-11 field report from a security-tool dependency upgrade** (`docs/ADOPTION-LOG.md`).
+  - `sota-devsecops` rules/15 §15.3: an upgrade that adds packages is an adoption, once per package
+    added (a lockfile diff, `sort -u`, §15.1–§15.2 per new name); §15.4: a TLS client's trust store
+    (bundled or the OS's) is a default to review, with a measured case (`httpx2` 2.18.1 builds a
+    `truststore` context where `httpx` 0.29.0 built `ssl.SSLContext`).
+  - `sota-skill-security` rules/02 §3: **pre-empt**, a narrow step-by-step skill taking a task whose
+    other half belongs elsewhere.
+  - Router principle 1: the EOL date is required beside every platform, runtime or base-image
+    version, and for a library where its project publishes a support policy, matching §3.9 and
+    `docs/INDEX.md`, which already scoped it so.
+  - `sota-devsecops` rules/05 §5.5: a licence check reading installed metadata does not see a
+    package locked behind an environment marker; "nothing installed" must fail it.
+  - `sota-python` rules/01: `uvx ruff` runs the cached ruff (0.16.2 against 0.17.7 here); run the
+    checklist's ruff probes as `uv run ruff` where the project locks it.
+  - `scripts/action-rules-hook.py`: `ci_edit` and `src_edit` now see a path held in a variable the
+    same command assigned (`f=…ci.yml && sed -i … "$f"`). Five self-test cases, 138 → 143.
+  - `scripts/session-load-audit.py`: a warning counts Bash calls after the edit cutoff that look
+    like writes to a changed file, so a too-early cutoff is no longer silent. Self-test 96 → 97.
+
 ## [1.65.0] - 2026-12-11
 
 **Front door checked:** ci-minutes.py · copilot-hook-check.py
