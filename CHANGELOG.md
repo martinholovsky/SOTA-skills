@@ -25,6 +25,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     same command assigned (`f=…ci.yml && sed -i … "$f"`). Five self-test cases, 138 → 143.
   - `scripts/session-load-audit.py`: a warning counts Bash calls after the edit cutoff that look
     like writes to a changed file, so a too-early cutoff is no longer silent. Self-test 96 → 97.
+- **Intake of this library's own 2026-12-11 maintenance field report** (a self-intake; `docs/ADOPTION-LOG.md`).
+  - `sota-shell-scripting` rules/09 §5: a `head -N` cap produces an absence as well as a wrong
+    total, and an agent's transcript search finds its own words first.
+  - `sota-testing` rules/03 §3.4: when the real implementation cannot be run here, the fake sends
+    every shape the docs leave open and the reader reports an unexpected shape instead of raising.
 
 ## [1.65.0] - 2026-12-11
 

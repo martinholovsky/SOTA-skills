@@ -38,7 +38,10 @@ Two distinct ways to get this wrong, and the second is the one that repeats:
   question was "show me the recent ones". It silently became the answer when the question
   changed to "how many are there" — the flag is still in the scrollback, and the number it
   produced looks like a finding. Read the flags in your own command before quoting its
-  output as a total.
+  output as a total. **The same cap produces an absence**: "only in X" or "nowhere else" read
+  from `head -N` is a page. Searching an agent's transcripts, the first hits for a word you just
+  wrote are your own (field-reported 2026-12-11: `head -2` per word, both hits the session's own
+  output, recorded as "occurs only in this text" and merged; a re-run without the cap found more).
 
 **A count and a sample need different commands.** When the number is the deliverable, ask
 the API for the number rather than for the rows, or make the tool prove it reached the end:
