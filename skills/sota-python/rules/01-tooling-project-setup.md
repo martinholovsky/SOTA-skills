@@ -341,6 +341,10 @@ image by digest ([`sota-devsecops` rules/04](../../sota-devsecops/rules/04-build
 
 ## Audit checklist
 
+`uvx ruff` runs whichever ruff uvx cached, not the project's: measured 2026-12-11, `uvx ruff
+--version` printed 0.16.2 while `uvx ruff@latest` printed 0.17.7. Where the project locks ruff,
+run the probes below as `uv run ruff`; otherwise print `ruff --version` beside the result.
+
 Run from repo root. Severity guidance in brackets.
 
 - [ ] **Toolchain state** — `ls pyproject.toml uv.lock 2>/dev/null` (missing uv.lock in an app

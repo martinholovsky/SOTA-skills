@@ -19,6 +19,7 @@ Seven classes, each acted on at most once per session (src_edit once per rules f
             2026-11-18). Issued again, the same command runs.
   registry  a push, copy or retag of an image (`docker push`, `crane tag`, `skopeo copy`, ...).
   ci_edit   a write to a CI definition or a container build file from the shell, including a
+            path held in a variable the same command assigned (`f=…ci.yml && sed -i … "$f"`), a
             script in a heredoc that opens one for writing, or a heredoc that writes a CI object
             (`kind: Workflow`, `WorkflowTemplate`, a Tekton `PipelineRun`).
   scan      an image or filesystem vulnerability scan (`trivy image`, `grype`).
@@ -426,6 +427,13 @@ SRC_PATH_QUOTED = re.compile(r"(['\"])([^'\"\s]+\.(?:%s))\1" % SRC_EXT)
 
 ASSIGN_VALUE = re.compile(r"(?:^|[\s;&(])([A-Za-z_][A-Za-z0-9_]*)=['\"]?([^'\"\s;&|)]+)")
 VAR_PREFIX = re.compile(r"^\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))")
+VAR_ANY = re.compile(r"\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))")
+
+
+def expand_vars(word: str, env: dict[str, str]) -> str:
+    """`$f`, `${f}` replaced by a value the same command assigned (`f=.github/workflows/ci.yml && sed -i … "$f"`):
+    field-reported 2026-12-11, two CI edits through a variable got no ci_edit note. An unknown name is kept."""
+    return VAR_ANY.sub(lambda m: env.get(m.group(1) or m.group(2), m.group(0)), word)
 
 
 WRITE_CALL = re.compile(
@@ -485,12 +493,13 @@ def src_paths(cmd: str) -> list[str]:
     def at(p: str) -> str:
         return p if not here or p.startswith(("/", "$", "~")) else here.rstrip("/") + "/" + p
 
+    env = dict(ASSIGN_VALUE.findall(cmd))
     for seg in segments(cmd):
-        argv = argv_of(seg)
+        argv = [expand_vars(a, env) for a in argv_of(seg)]
         if argv[:1] == ["cd"] and len(argv) > 1:
             here = at(argv[1])
             continue
-        for m in REDIRECT.finditer(seg):
+        for m in REDIRECT.finditer(expand_vars(seg, env)):
             if SRC_PATH.search(m.group(2)):
                 out.append(at(m.group(2)))
         if not argv:
@@ -855,6 +864,7 @@ def classify(cmd: str, cwd: str | None = None, config=git_config_true, depth: in
     if src_paths(cmd):
         found.add("src_edit")
     here = cwd
+    env = dict(ASSIGN_VALUE.findall(cmd))
     for seg in segments(cmd):
         argv = argv_of(seg)
         if argv[:1] == ["cd"] and len(argv) > 1:
@@ -864,7 +874,7 @@ def classify(cmd: str, cwd: str | None = None, config=git_config_true, depth: in
             found.add("sign")
         if is_registry(argv):
             found.add("registry")
-        if is_ci_edit(argv, seg):
+        if is_ci_edit([expand_vars(a, env) for a in argv], expand_vars(seg, env)):
             found.add("ci_edit")
         if is_scan(argv):
             found.add("scan")
@@ -1069,6 +1079,12 @@ CASES = [
     ('S=/x/scratchpad; cd "$S/ans"\ncat > j.py <<\'EOF\'\nimport os\nEOF', (), {"src_edit"}),
     # sibling sweep 2026-11-21: heredoc opener before the redirect, other write forms, read-only paths
     ("cat <<'EOF' > .github/workflows/ci.yml\non: push\nEOF", (), {"ci_edit"}),
+    # field report 2026-12-11: the CI path held in a variable assigned earlier in the same command
+    ("f=.github/workflows/ci.yml && grep -n x \"$f\" && sed -i '' -e 's/a/b/' \"$f\"", (), {"ci_edit"}),
+    ("f=.github/workflows/ci.yml; printf 'x' > \"${f}\"", (), {"ci_edit"}),
+    ("f=.github/workflows/ci.yml; grep -n x \"$f\"", (), set()),
+    ("F=src/app.py; sed -i '' 's/a/b/' \"${F}\"", (), {"src_edit"}),
+    ("sed -i '' 's/a/b/' \"$UNSET_NAME\"", (), set()),
     ("cat <<'EOF' > internal/a.go\npackage a\nEOF", (), {"src_edit"}),
     ("echo x >| internal/a.go", (), {"src_edit"}),
     ("install -m 644 /tmp/x.go -t internal/", (), {"src_edit"}),
