@@ -387,7 +387,8 @@ found nothing** — the second reading being a conclusion about the target
   well. Scope it with that filter, or `podman rmi` the IDs
   you recorded, and keep its output, which is the only record of what it removed. In the
   2026-11-07 field case the prune ran on a shared VM with output sent to `/dev/null`, so
-  what it deleted is unknown.
+  what it deleted is unknown. It recurred on 2026-12-09, with this section never opened; the
+  library's action hook now refuses an unscoped prune once per session (`scripts/action-rules-hook.py`).
 - **Pruning a cached image whose tag moves is a version bump, not a cleanup.** `podman build`
   pulls a base image only when it is missing (`--pull` defaults to `missing`), so the cache
   was the only thing holding a `FROM …:rawhide`/`:latest`/bare-major image still. Remove it

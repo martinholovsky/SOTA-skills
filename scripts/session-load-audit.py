@@ -784,7 +784,8 @@ NOTE_CLASS = (("sign", "signs or unlocks with a person's key"), ("registry", "pu
               ("ci_edit", "writes a CI pipeline definition"), ("scan", "runs a vulnerability scan"),
               ("gate_chain", "is followed by a command that moves the checkout"),
               ("cmdline_kill", "signals processes selected by their command line"),
-              ("secret_read", "reads a secret-looking file"))
+              ("secret_read", "reads a secret-looking file"),
+              ("prune", "prunes a container store without a label filter"))
 SIGN_CHECK = re.compile(r"card-status|fido2-token\s+-I|gpgsign", re.I)
 
 
@@ -830,7 +831,7 @@ def hook_report(s: Session, by_file: dict[str, list[Access]], edits: list[Call],
             act["touched_only"] = [rel for rel in named if rel not in read and rel not in before
                                    and by_file.get(rel)]
             act["followed"] = "yes" if len(read) == len(named) else ("partly" if read else "no")
-        shape = [k for k in act.get("classes", []) if k in ("gate_chain", "cmdline_kill")]
+        shape = [k for k in act.get("classes", []) if k in ("gate_chain", "cmdline_kill", "prune")]
         if ev.kind == "refused" and ev.hook == "action-rules-hook.py" and shape:
             # Followed when the next command no longer has the refused shape (rewritten with `&&`, or
             # signalled by PID); re-sent as it was, it runs, and that is what the refusal allows.
@@ -1561,6 +1562,19 @@ def self_test() -> int:
             gc = next((a for a in build(parse([ph5]), ROOT)["hooks"]["acts"] if a["kind"] == "refused"), {})
             check(gc.get("classes") == ["gate_chain"] and gc.get("followed") == want,
                   f"a gate_chain refusal {label} is followed={want}: {gc}")
+        # 2026-12-09: prune is a shape too: followed once the next command is scoped or names its IDs
+        pr_reason = "PreToolUse:Bash hook error: " + arh.NOTES["prune"]
+        for label, nxt, want in (("scoped by label", "podman image prune -f --filter label=owner=me", "yes"),
+                                 ("re-sent unchanged", "podman image prune -f", "no (re-sent with the same shape)")):
+            hl7 = hl[:1] + [
+                asst("2026-01-04T00:00:01Z", tu("p1", "Bash", {"command": "podman image prune -f >/dev/null"})),
+                refusal("2026-01-04T00:00:01Z", "p1", pr_reason),
+                asst("2026-01-04T00:00:02Z", tu("p2", "Bash", {"command": nxt}))]
+            ph7 = Path(d) / "hooks7.jsonl"
+            ph7.write_text("\n".join(json.dumps(x) for x in hl7) + "\n", encoding="utf-8")
+            pr = next((a for a in build(parse([ph7]), ROOT)["hooks"]["acts"] if a["kind"] == "refused"), {})
+            check(pr.get("classes") == ["prune"] and pr.get("followed") == want,
+                  f"a prune refusal {label} is followed={want}: {pr}")
         # a named file the session only searched is "searched or mentioned only", not "never read"
         hl6 = hl + [asst("2026-01-02T00:00:11Z", tu("h_grep21", "Bash", {"command": f"grep -n upload /x/{cs21}"}))]
         ph6 = Path(d) / "hooks6.jsonl"

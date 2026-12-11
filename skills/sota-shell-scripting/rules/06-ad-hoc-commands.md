@@ -489,7 +489,7 @@ thing** — index it by what it is *for*.
       localises it to the reader. Required wherever a positive control is unavailable
       because nothing is known to be present in the target yet.
 - [ ] **zsh joining bugs** (§1) (the inverse of SC2086, and unlinted): in any zsh script or
-      snippet, `grep -nE -e '\$\{[a-zA-Z_]+:\+[^}]*\$' -e '[a-z] \$[a-zA-Z_]+$' <file>` for
+      snippet, `grep -nE -e '\$\{([a-zA-Z_][a-zA-Z0-9_]*|[0-9]+):\+[^}]*\$' -e '[a-z] \$[a-zA-Z_]+$' <file>` for
       `${var:+--flag $var}` and bare `cmd $args`. Each passes **one** argument in zsh
       where bash passes several. Confirm by running it: `printf "[%s]" $args` prints one
       bracket group, `${=args}` prints several. Symptom to recognise in a bug report — a

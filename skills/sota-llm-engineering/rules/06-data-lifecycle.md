@@ -160,13 +160,20 @@ Design for it on day one ([rules/03](03-rag-retrieval.md) §3 owns selection; th
 ## 5. PII in prompts, logs, and provider settings
 
 Prompts and completions are user data flowing to a third party and into your
-logs. Deep regulatory treatment: **[sota-privacy-compliance](../../sota-privacy-compliance/SKILL.md)**; security of the
+logs, and so is a client's or tenant's confidential data that is not personal
+(internal names, hosts, findings): minimise both the same way. Deep regulatory treatment: **[sota-privacy-compliance](../../sota-privacy-compliance/SKILL.md)**; security of the
 stores: [sota-code-security rules/07](../../sota-code-security/rules/07-data-exposure.md). The LLM-engineering obligations:
 
 - **Minimize at the boundary:** send the model only the fields the task
   needs — schema-projected records, not whole user objects; pseudonymize
   stable identifiers (user_123 → token) where the task allows, re-hydrate
-  after.
+  after. **The boundary is the payload builder, not your change:** adding a
+  value to a field of a record some other module sends to a model puts it in
+  the prompt without touching LLM code. When you add or widen a field, find
+  every serializer that sends that record to a model and decide per field;
+  pin the decision with a test that builds the real payload and asserts the
+  value is absent (field-reported 2026-12-10: a client's internal package names
+  reached a hosted model through an existing triage step's `evidence` field).
 - **Outbound AI traffic crosses a DLP boundary.** Calls to external model
   services go through one egress gateway (the [rules/05](05-production-engineering.md) §1 gateway, or a
   network-level one) that inspects prompts and attachments for secrets and
@@ -248,6 +255,9 @@ stores: [sota-code-security rules/07](../../sota-code-security/rules/07-data-exp
       proxied; regulated code only on self-hosted/air-gapped models with an
       approval gate (§5). **High**. Probe — provider hosts hard-coded outside
       the gateway module: `grep -rnE 'api\.openai\.com|api\.anthropic\.com|generativelanguage\.googleapis\.com' .`
+- [ ] Every serializer that sends a record to a model lists its fields explicitly (§5), and a test
+      builds the real payload and asserts confidential values are absent; a field added to that
+      record since was decided per field, not inherited.
 - [ ] Deletion requests propagate (§5) to traces, eval sets, memory, semantic
       caches, and vector indexes.
 - [ ] Provider data-retention/training-use settings explicitly configured,

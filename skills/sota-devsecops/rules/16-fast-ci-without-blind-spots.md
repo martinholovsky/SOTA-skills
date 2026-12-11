@@ -219,6 +219,51 @@ A speed change is a change to the gates, and it is reviewed as one:
   same commit (this repo's sharded harness had to aggregate to the unsharded `127/127`).
 - No lever adds `continue-on-error`, a retry that hides a red, or a skip without a printed reason.
 
+## 16.7 What a run costs, and who pays for it
+
+Speed and cost are different budgets: sharding (§16.4) cuts wall-clock and raises minutes, and the
+runner's operating system moves the bill more than any lever above. GitHub's documentation, read
+2026-12-09 (verify the current figures before quoting them):
+
+- **Public repositories run free** on standard GitHub-hosted runners, and self-hosted runners are
+  free everywhere. **Larger runners are billed even on a public repository.**
+- **Private repositories** draw on the plan's included usage, then pay per minute. Each job is
+  **rounded up to a whole minute**, so ten 10-second jobs bill ten minutes.
+- **List prices per minute**: Linux 2-core $0.006, Windows $0.010, macOS $0.062. **A macOS minute
+  costs about ten Linux minutes.** GitHub's usage pages show minutes **without** that multiplier.
+
+**Before adding or widening a job in a private repository, estimate it and ask.** Runs per month ×
+each job's rounded minutes × its rate, against the plan's included usage. Ask the operator before a
+macOS or Windows job runs on every `push` or `pull_request`, or when the estimate passes what the
+plan includes; the plan is theirs to know and cannot be read without a billing-scoped token. The
+default to offer: OS-independent checks (lint, formatting, secret and dependency scans, workflow
+linters) on Linux, and the OS matrix on tags, in the merge queue or on a schedule, so it still runs
+before anything ships (§16.3). Measured 2026-12-09, an account's included minutes went in three
+days to one private repository whose whole CI ran on macOS on every push: 72 macOS jobs, 271
+minutes (about $17 at list price, the cost of some 2,800 Linux minutes), and most of the 72 were
+lint and scan jobs that run the same on Linux.
+
+**After a run, say what it consumed.** Sum each job's `completed_at - started_at`, rounded up per
+job, by runner label. Do not read `actions/runs/<id>/timing`: its `billable` totals read 0 on every
+one of 155 private-repository runs measured 2026-12-09, including runs of 25 seconds, while its
+`run_duration_ms` did not. A minutes figure read from an account's usage page has no multiplier in it.
+
+```bash
+# rounded minutes per runner label for one run (sum over runs for a month)
+gh api "repos/OWNER/REPO/actions/runs/RUN_ID/jobs?per_page=100" --jq '.jobs[]
+  | select(.started_at and .completed_at)
+  | [(.labels | join(",")), (((.completed_at | fromdate) - (.started_at | fromdate)) / 60 | ceil)]
+  | @tsv'
+```
+
+**When hosted runners are unavailable** (no capacity, a spending limit, an outage), a run refused
+by the platform is not a pass ([rules/01](01-pipeline-security.md) §1.11). Running the workflow on a
+maintainer's machine and posting its verdicts as commit statuses keeps PRs moving, at three costs
+to say out loud: the check is no longer independent of the author's machine; it runs pull-request
+code on a workstation, so a fork's PR must never be run that way; and branch protection that
+accepts a status from any source accepts it from anyone with write access. Treat it as a fallback
+with an end date, not as the way to save money on a public repository, where hosted runs are free.
+
 ## Audit checklist
 
 - [ ] **Per-job and per-step durations were measured over several runs before any speed change, and the critical path is named** (§16.1) — Info: optimising without it; Low: a cache added to a job that was never on the critical path
@@ -232,3 +277,5 @@ A speed change is a change to the gates, and it is reviewed as one:
 - [ ] **A sharded check's verdict is an `always()` aggregator under the required name** (§16.4) — it fails unless every shard succeeded, proves the union ran each unit once, and ships known-bads for a missing shard, a gap and an overlap; a required check set on the individual shards, or an aggregator without `always()` = High
 - [ ] **Superseded PR runs are cancelled and default-branch runs are not** (§16.5) — `cancel-in-progress` true on a push to the default branch or on a deploy = Medium
 - [ ] **A speed change kept the required names and measured equivalence** (§16.6) — same totals on the same commit, before and after; no `continue-on-error`, hidden retry or silent skip introduced
+- [ ] **A macOS or Windows job on every `push` or `pull_request` in a private repository** (§16.7) — `grep -rnE --include='*.yml' --include='*.yaml' -e 'runs-on:.*(macos|windows)' -e '(macos|windows)-(latest|[0-9])' .github/workflows`, then read each hit's `on:` — Low by default; Medium where the jobs it runs (lint, scans, formatting) are OS-independent, since a Linux job would do the same work at about a tenth of the cost; Info on a public repository, where standard runners are free
+- [ ] **CI cost is reported from job durations, not from a billing field** (§16.7) — a minutes report built on `actions/runs/<id>/timing` `billable` totals, or on usage pages read as billed minutes = Low (it reads 0, or omits the OS multiplier)

@@ -57,6 +57,14 @@ n=$(gh pr list --state merged --limit 100 --json number -q '.[].number' | wc -l)
 [ "$n" -eq 100 ] && echo "AT THE CAP — this is a page, not a total" >&2
 ```
 
+**No output is not an empty list.** `json.loads(t) if t else []`, `${out:-[]}` and `jq '. // []'`
+turn a command that printed **nothing** into a count of **zero**. A retired endpoint that writes its
+error to stderr, with stderr discarded, reads as "0 instances". Refuse empty input (`if not t:
+sys.exit("empty response")`), keep stderr, and read the API's own total (`total_count`,
+`total_instances`) rather than the length of what a CLI printed (field-reported 2026-12-10: a cloud
+CLI's deprecated listing printed a 410 to stderr, and a closure pass reported 0 live VMs from the
+empty stdout; the 410 had already appeared once that session).
+
 **Then check the two methods against each other — and read the disagreement.** Writing
 this section, the server count said **330** and the paginated read said **339**. The
 pagination was right; the *predicate* was wrong — `state=closed` includes the 9 PRs that
@@ -83,8 +91,8 @@ harder to see: nothing truncated, nothing silent, no rule broken. The selector w
 and answered a question one step to the left of the one asked. Three in one session, a
 fourth field-reported 2026-09-26, a fifth 2026-10-22, a sixth and seventh from another
 report the same day, an eighth from the session that took those in, a ninth on 2026-11-01, a
-tenth on 2026-11-07, an eleventh and twelfth from two reports of 2026-11-24, and a thirteenth
-from a report of 2026-11-29:
+tenth on 2026-11-07, an eleventh and twelfth from two reports of 2026-11-24, a thirteenth
+from a report of 2026-11-29, and a fourteenth from a report of 2026-12-10:
 
 | the question | the selector typed | what it actually returns |
 |---|---|---|
@@ -101,6 +109,7 @@ from a report of 2026-11-29:
 | "the commits since that day" | `git log --since=2026-10-24` | the commits since **that date at the current clock time**: git attaches the time of day you run it to a bare date, so the morning silently drops out, exit 0. Reproduced 2026-11-01, git 2.55.0, run at 22:23 over four commits made that day: 0 with the bare date, 4 with `'2026-10-24 00:00'` or `2026-10-24T00:00:00` (field-reported the same day: 2 of 19, read as "no work since the handoff"). Write the time, or select by commit: `<last-known-sha>..HEAD` |
 | "the distinct commits" (any distinct lines) | `sort -u -k2,3` | one line per distinct **key**: with `-k`, `-u` judges uniqueness on the key fields only, so two different lines whose keys match collapse into one, exit 0. Reproduced 2026-11-07 on BSD sort 2.3-Apple and GNU coreutils 9.7: 4 lines, 3 distinct, came out as 2 (field-reported the same day: two commits made in the same minute, 16 rows listed as 14). To dedupe whole lines in key order, sort with `sort -k2,3` and pipe the result into `uniq`. That works only because sort breaks a key tie on the whole line, which puts identical lines next to each other; add `-s` and a duplicate that was not adjacent in the input survives |
 | "which value does this code pass" | `grep` for the candidate names over its source | the **declarations**: an enum or `#define` listing every candidate, and the struct of each. The call that picks one need not contain your needle at all. Read the call site in full before naming the value (field-reported 2026-11-29: a grep for the candidates' names returned both classes' enum lines and structs, the wrong class went into a plan and a commit 53 s later, and the call passed the other) |
+| "how slow is the system" | a max, mean or count over a log you also sent probes through | the system's traffic **plus your own**: a cold-start probe of yours can be the max. Tag your probes at the source (a header, a parameter) or exclude them by id before aggregating, and read one full record first (field-reported 2026-12-10: a reported 6.7 s max was the author's own first probe; the system's max was 2.9 s) |
 
 `sort -V | tail -1` is the obvious way to get "the latest" and it is simply not "the
 default". Each of the three is the correct answer to a question nobody asked.

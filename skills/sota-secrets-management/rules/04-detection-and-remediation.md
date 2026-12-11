@@ -73,6 +73,12 @@ non-git surfaces: S3 buckets, container images, CI logs exports — secrets leak
 
 - **Allowlists are path- and fingerprint-scoped, reviewed in PRs.** A blanket
   `allowlist regex = '''.*test.*'''` silently exempts `tests/prod_credentials.py` — Medium.
+- **Two scanners: each one's suppression file is in the other's scope.** detect-secrets records a
+  false positive as a hex SHA-1 under `"hashed_secret"` in `.secrets.baseline`, and gitleaks'
+  default `generic-api-key` flags that line (reproduced 2026-12-10, gitleaks 8.30.1: rc=1 with one
+  entry, rc=0 with `"results": {}`). Allowlist exactly that path in the other scanner (a
+  `[[allowlists]] paths` entry, which took the same file to rc=0) or change the flagged value's
+  shape so neither fires; never disable a rule to make the pair agree.
 - **`--redact` everywhere**: scanner output goes to CI logs; unredacted output re-leaks the
   secret into a new surface.
 - **Inline `# gitleaks:allow` comments require justification** in the same line/commit; audit
@@ -379,6 +385,8 @@ inventory that does not name the transcript path = **Medium**.
 
 - [ ] gitleaks (or equivalent) pre-commit hook in `.pre-commit-config.yaml` (§1) and documented in
       dev setup; custom rules cover internal token prefixes.
+- [ ] With two secret scanners, each one's suppression file (e.g. `.secrets.baseline`) is path-
+      allowlisted in the other (§1), and no rule is disabled to make the pair agree.
 - [ ] Blocking CI secret-scan on every PR; (§2) scheduled full-history scan; built images scanned;
       scanner output redacted.
 - [ ] **The history pass reads merge commits (§1):** it runs with `--log-opts="--all -m"` (or `-m` on
