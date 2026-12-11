@@ -97,6 +97,13 @@ affordable:
   per NVD's record (read 2026-11-22). Where you build from a release tarball, diff it against
   a checkout of its tag and account for every file only the tarball carries — generated
   `configure` scripts and `.m4` macros are where a build-time payload hides.
+- **An upgrade that adds packages is an adoption, once per package added.** Diff the lockfile
+  before and after (for uv: `git diff <base> -- uv.lock | grep '^+name = ' | sort -u`; a name
+  can print twice) and run §15.1–§15.2 on every new name, transitive ones included, and §15.4 on
+  any that sits on a trust boundary (TLS, authentication, parsing, outbound network). A vendor's
+  upgrade guide covers the API it ships, not what its new dependencies change, so finishing the
+  guide is not finishing the upgrade. Field-reported 2026-12-11: an SDK's major bump added five
+  packages, none reviewed, one of which switched its HTTP client's TLS trust anchors (§15.4).
 - **Record the review** where the next reviewer will find it (a `cargo vet` audit entry,
   or a note in the PR that bumps the version), so that the same version is not reviewed
   twice or skipped because someone assumed it had been read.
@@ -113,7 +120,11 @@ security documentation and set the security-relevant options **explicitly**:
 - **Parsers**: external-entity and DTD handling for XML, object-instantiating modes for
   YAML or JSON, size and depth limits ([`sota-code-security` rules/01](../../sota-code-security/rules/01-input-injection.md) §6, §8).
 - **TLS clients**: certificate verification on, minimum protocol version set, no
-  "insecure" switch left from a quick-start example.
+  "insecure" switch left from a quick-start example, and **which trust store** it verifies
+  against: a bundled CA set or the operating system's, which includes any interception CA
+  installed on that machine. That can change in an upgrade with no API change: measured
+  2026-12-11, `httpx2` 2.18.1's `create_ssl_context()` returns a `truststore` (OS store) context,
+  where `httpx` 0.29.0's returns a plain `ssl.SSLContext`.
 - **Deserialisation**: allowlists of types, never "load anything"
   ([`sota-code-security` rules/01](../../sota-code-security/rules/01-input-injection.md) §8).
 - **Debug and admin features**: debug mode, stack traces in responses, introspection

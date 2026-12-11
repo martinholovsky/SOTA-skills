@@ -1072,10 +1072,11 @@ def code_edit_cutoff(s: Session, repo: Path, changed: Iterable[str]) -> str:
     it was not in front of the session while the code was written. 2026-11-15 field report: five rules
     files read while WRITING THE REPORT were tabled as 'loaded', which turned a routing gap into 'rule
     shape'. "" when no such edit is recorded (code written by Bash, or in another session).
-    OPEN (2026-11-16, not measured): a session that edits the diff's files partly through Bash
-    (`sed -i`, a heredoc) gets a cutoff from its Edit/Write calls alone, which can be too EARLY, and
-    a read made between that edit and a later Bash edit is then tabled as 'read only after the code
-    was written'. Resolving a Bash command's target files is what `accesses()` does for reads.
+    PARTLY ADDRESSED (2026-11-16 open; first measured case 2026-12-11, one Write then 15 Bash writes):
+    a session that edits the diff's files partly through Bash (`sed -i`, a heredoc) gets a cutoff from
+    its Edit/Write calls alone, which can be too EARLY. bash_writes_after() now counts those calls and
+    the report prints a warning; the cutoff itself is unchanged, since resolving a Bash command's
+    write targets exactly is what `accesses()` does for reads and is not built.
     Every worktree of REPO's repository counts, not only REPO: the --diff refusal for a tree full of
     untracked files recommends a clean `git worktree add`, while the session's edits are recorded
     under the checkout it worked in, so matching REPO alone gave "" (2026-11-24 field report)."""
@@ -1083,6 +1084,22 @@ def code_edit_cutoff(s: Session, repo: Path, changed: Iterable[str]) -> str:
     hits = [c.ts for c in s.calls if c.name in EDIT_TOOLS and c.ts and c.file_path
             and str(Path(c.file_path).resolve()) in targets]
     return max(hits, default="")
+
+
+BASH_WRITE_HINT = re.compile(r"\bsed\s+(?:-\w+\s+)*-i|\bperl\s+-\w*i|>>?\s*[\"']?[^&\s|]|\btee\b"
+                             r"|open\([^)]*,\s*(?:mode\s*=\s*)?['\"][wax]|\.write_(?:text|bytes)\(")
+
+
+def bash_writes_after(s: Session, cutoff: str, changed: Iterable[str]) -> int:
+    """Bash calls after CUTOFF that name a changed file and look like a write (`sed -i`, a redirect,
+    `open(…, "w")`, `write_text`, `tee`). A heuristic: it says the cutoff may be too early, never by
+    how much. Field-reported 2026-12-11: one early Write set the cutoff, and 15 Bash calls after it
+    wrote most of the diff, with no warning (the OPEN case in code_edit_cutoff's docstring)."""
+    if not cutoff:
+        return 0
+    names = {Path(c).name for c in changed}
+    return sum(1 for c in s.calls if c.name == "Bash" and c.ts and c.ts > cutoff
+               and BASH_WRITE_HINT.search(c.command) and any(n in c.command for n in names))
 
 
 def worktree_roots(repo: Path) -> list[Path]:
@@ -1167,6 +1184,10 @@ def diff_markdown(d: dict, j: dict, show_hits: bool) -> str:
                f"every read, including any made after the code was written." if j.get("edits_elsewhere") else
                "No Edit/Write of a changed file in the transcript (written by Bash, or elsewhere): "
                "loaded counts every read, including any made after the code was written.")]
+        if j.get("bash_writes_after_cutoff"):
+            L += [f"Warning: {j['bash_writes_after_cutoff']} Bash call(s) after that cutoff name a changed file and "
+                  f"look like writes (heuristic): the code may have been written later than the cutoff says, so a "
+                  f"read tabled 'read only after the code was written' may have come before part of it."]
     L += ["", "| Rules file | Loaded x new hit |", "|---|---|"]
     L += [f"| `{q['rules_file']}` | {q['quadrant']} |" for q in j["quadrants"]] or ["| none | |"]
     L += ["", "Verdict walk (met / not met / not applicable with reason / not checked, per checklist item):"]
@@ -1245,6 +1266,8 @@ def main(argv: Sequence[str]) -> int:
         j = join(r, d, code_edit_cutoff(s, repo_top, changed))
         if not j["code_edit_cutoff"]:
             j["edits_elsewhere"] = edits_outside(s, worktree_roots(repo_top))
+        else:
+            j["bash_writes_after_cutoff"] = bash_writes_after(s, j["code_edit_cutoff"], changed)
         if not a.show_hits:
             for h in d["hits"]:
                 h.pop("where")
@@ -1651,6 +1674,12 @@ def self_test() -> int:
             subprocess.run(g + ["worktree", "add", "-q", "--detach", str(wt), "HEAD"], check=True)
             check(code_edit_cutoff(sess, wt, ["app/new.go", "app/old.go"]) == "2026-11-15T19:35:00Z",
                   "a linked worktree as --repo still matches edits recorded under the main checkout")
+            late = Session(calls=sess.calls + [
+                Call("b1", "Bash", "2026-11-15T20:00:00Z", 3, command="sed -i '' 's/a/b/' app/old.go"),
+                Call("b2", "Bash", "2026-11-15T20:05:00Z", 4, command="grep -n x app/old.go"),
+                Call("b3", "Bash", "2026-11-15T19:00:00Z", 0, command="cat > app/new.go <<'EOF'\nEOF")])
+            check(bash_writes_after(late, "2026-11-15T19:35:00Z", ["app/new.go", "app/old.go"]) == 1,
+                  "a Bash write to a changed file after the cutoff is counted; a read, or a write before it, is not")
             other = Path(d) / "elsewhere"
             other.mkdir()
             check(code_edit_cutoff(sess, other, ["app/new.go"]) == ""

@@ -215,6 +215,8 @@ ledger entry, with the command that produced the label: **verified** (reproduced
      `read only after the code was written`. Check first-read times in an older paste by hand,
      and in any paste from before 2026-11-25 whose `--repo` was a separate worktree: it matched
      edits under `--repo` alone, so it printed "No Edit/Write of a changed file" and no cutoff.
+     From 2026-12-11 a warning under the cutoff counts Bash calls after it that look like writes to
+     a changed file; with that warning present, a `read only after` row is not settled by the table.
    - **Process gaps are findings about rule shape** (category 2): a rules file governing the
      work whose checklist was never read or never re-read after the last edit (BUILD step 4),
      or an audit session that ran none of a loaded file's probes. Record them even when the
