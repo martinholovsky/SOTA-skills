@@ -226,6 +226,7 @@ trying to do**, not by file. (Kept in sync by hand; if a link rots, open an issu
 | Cut a release | [RELEASING.md](../RELEASING.md) |
 | Keep fast-moving claims accurate (sweep runbook + named high-rot targets) | [MAINTENANCE.md](MAINTENANCE.md) |
 | See which external ideas were adopted/rejected and why | [ADOPTION-LOG.md](ADOPTION-LOG.md) |
+| Declare and check **the tools, runtimes and services a repository expects** (versions, EOL dates, pin files), and keep that list current | [sota-devsecops rules/17](../skills/sota-devsecops/rules/17-toolchain-manifest.md); `python3 scripts/toolchain-check.py` (`--scaffold` drafts the table); this repository's own table in [CONTRIBUTING.md](../CONTRIBUTING.md#toolchain) |
 | See which **types of failure field reports keep finding**, per month (every finding row tagged: silent zero, routing miss, rule broken in context, unverified claim, hook false trigger or blind spot, …) | `python3 scripts/ledger-tags.py` over [adoption-log-tags.tsv](adoption-log-tags.tsv); `--check` after an intake |
 | See what's planned / open | [ROADMAP.md](ROADMAP.md) |
 | Find **duplicated guidance that has drifted** between skills (81 leads from the 2026-10-25 unification sweep, unverified until reconciled) | [unification-2026-10-25](unification-2026-10-25/README.md) · [ROADMAP 79](ROADMAP.md) |
