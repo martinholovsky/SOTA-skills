@@ -22,6 +22,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     figure next to a citation is quoted from it with a locator or marked "estimate, not measured".
   - `commands/sota-report.md` E3, `commands/sota-audit.md`, `docs/FIELD-REPORT-PROMPT.md`, README:
     the `late` verdict, and the untracked-file reading of an older diff paste.
+- **Failure-type tags on every field-report finding row** (`scripts/ledger-tags.py`,
+  `docs/adoption-log-tags.tsv`). 13 tags (silent zero, routing miss, rule broken in context, unverified
+  claim, hook false trigger, hook blind spot, status lost, shared state, instrument defect, library
+  wrong, coverage gap, worked, other) on all 379 finding rows, keyed by heading + claim so they survive
+  line shifts; the script prints counts per tag per month, `--untagged` and `--check`. The intake
+  procedure now asks for the tags; whether an untagged row fails CI is deferred with a trigger. First
+  count and reading in `docs/ADOPTION-LOG.md` (2026-12-12): unverified claims, routing misses, rules
+  broken in context and instrument defects do not fall over October–December; lost exit statuses do.
 
 ## [1.65.1] - 2026-12-12
 

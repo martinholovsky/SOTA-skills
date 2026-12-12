@@ -249,4 +249,8 @@ Then run the intake the way [ADOPTION-LOG.md](ADOPTION-LOG.md) records it:
 - **Read the "considered and NOT proposed" section** — it has a high adoption rate.
 - **Expect `adopted with a correction` to be the common verdict**, not the exception.
 - **Write the ledger entry**, including placements that differ from what was proposed and why.
+- **Tag every finding row** (since 2026-12-12): `python3 scripts/ledger-tags.py --untagged` lists the new
+  rows; add each key to `docs/adoption-log-tags.tsv` with its failure types, primary first (the taxonomy
+  is in the file's header), and `--check` must pass. The tags are what turns "does this keep happening?"
+  into a count per month instead of a re-read of every intake.
   Invariant 31 requires the entry; the reasoning is what makes it useful later.
