@@ -25,7 +25,8 @@ git does not hold, each step asked for, and **`git revert` does not undo those m
 
 Invoke the `sota-docs-workflow` skill **now** and read `sota-docs-workflow` rules/01 §8 (the
 documentation baseline), `sota-docs-workflow` rules/01 §10 (day zero) and its `rules/06` (where
-project data lives). Invoke the
+project data lives). Invoke the `sota-devsecops` skill and read its `rules/17` (the toolchain a
+repository expects) before step 4 writes the agent file. Invoke the
 `sota-shell-scripting` skill and read its `rules/06` (ad-hoc commands) before the first search:
 step 1 reports absences, and a search that silently matched nothing reads exactly like "not
 present". The parentheses below point into those files; they are not substitutes for them.
@@ -53,6 +54,7 @@ positive control in the same command as each absence search: a file you know exi
 | Gates | lint, format, type check, tests, dependency audit: in a hook config or CI |
 | Agent file | `AGENTS.md`, `CLAUDE.md`, `CLAUDE.local.md`, and what each actually contains |
 | Where project data lives | a section with that title in the agent file (`sota-docs-workflow` rules/06 §2) |
+| Toolchain | a `## Toolchain` table in the agent file (`sota-devsecops` rules/17 §17.1), and the native pin files: `.tool-versions`, `mise.toml`, `.python-version`, `.nvmrc`, `go.mod`, `rust-toolchain.toml`, `global.json`, `engines` in `package.json` |
 | README, CHANGELOG | present at the root |
 | Manifests | `pyproject.toml`, `package.json`, `Cargo.toml`, `go.mod`, `pom.xml`/`build.gradle*`, `*.csproj`, `composer.json`, `Gemfile`, `Package.swift` |
 
@@ -112,6 +114,11 @@ the agent file, shown to the user first.
    add a short **project section outside the managed markers**, holding only what an agent
    would get wrong without it (`sota-docs-workflow` rules/01 §7): the commands step 1 ran, the
    deviations from the language's defaults, the paths nothing may touch.
+   Then a **`## Toolchain`** section (`sota-devsecops` rules/17): `<library>/scripts/toolchain-check.py
+   --scaffold` drafts it from the pin files present, with `TODO` in every cell nobody has looked
+   up. Add a row for each tool step 2's gates call and each command step 1 ran, look up every
+   runtime's EOL date (never recall one), and set `Verified:` to today. A drafted table fails
+   the check until it is filled in, which is intended.
 5. **"Where project data lives"**: the section from `sota-docs-workflow` rules/06 §2, with the
    places agreed in step 2. Its first line says when it applies. For an existing project with
    data already scattered, stop at declaring the places: the audit and any moves are Phase 2,
@@ -124,12 +131,17 @@ the agent file, shown to the user first.
    surface, a decision being made) and offer that file alone.
 8. **CI**, only on the yes from step 2: invoke the `sota-devsecops` skill and read its
    `rules/01` (pipeline security) first: actions pinned to a commit SHA, least-privilege
-   `permissions:`, no secrets in pull-request workflows from forks.
+   `permissions:`, no secrets in pull-request workflows from forks. Then read `sota-devsecops` rules/16 §16.7
+   and ask once whether the repository is private and which plan pays for its Actions minutes. In a
+   private one, put OS-independent checks on Linux, and ask before any macOS or Windows job runs on
+   every `push` or `pull_request`.
 
 ## 4. Verify, then commit once
 
 - Run `<library>/scripts/verify-setup.sh` in the repository. It is read-only. Report each FAIL
   and each UNVERIFIED row; an UNVERIFIED row is not a pass.
+- Run `python3 <library>/scripts/toolchain-check.py` from the repository root. A missing tool is
+  a question for the user (install it, or approve a container), not a row to delete.
 - Run the gates once (`pre-commit run --all-files`). Formatters may change files: show the diff
   and ask before keeping it.
 - Read `git status --porcelain` by eye. Stage **by path**, only the files this pass created,

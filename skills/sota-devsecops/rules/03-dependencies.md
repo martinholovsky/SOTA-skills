@@ -461,7 +461,7 @@ So require a second value that **cannot** be produced from plausibility:
   that do not satisfy its premise. Name the assumption and name which members violate it;
   the member where a method fails is disproportionately the one that matters commercially.
 - **Give the matrix an expiry.** A platform table is a decision with a review date
-  (§3.7.1's discipline for a pin): the nearest EOL in the table *is* that date.
+  (§3.7.1's discipline for a pin): the nearest EOL in the table *is* that date. A repository's own toolchain table, checked by a script: [rules/17](17-toolchain-manifest.md).
 - **Then automate the lookup over the whole inventory, on a schedule.** The column is read only
   when someone edits the row. A scheduled job matches the SBOM inventory (§3.5) against EOL data
   and alerts on anything past EOL or inside a warning window: `endoflife.date`'s v1 API gives

@@ -22,6 +22,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     figure next to a citation is quoted from it with a locator or marked "estimate, not measured".
   - `commands/sota-report.md` E3, `commands/sota-audit.md`, `docs/FIELD-REPORT-PROMPT.md`, README:
     the `late` verdict, and the untracked-file reading of an older diff paste.
+- **A declared toolchain per repository, checked and kept current** (new `sota-devsecops` rules/17,
+  `scripts/toolchain-check.py`). A `## Toolchain` table in the agent file lists each tool, runtime and
+  service a working copy needs: the command that prints its version, the version expected, its EOL
+  date and the native pin file holding it. The checker runs each check (a bare program on PATH with
+  version-query words only, no shell: a cloned repository's table cannot make it run code), fails on
+  a missing tool, a version out of range, a past EOL without a dated `accepted until`, or a table not
+  verified in 183 days, and `--scaffold` drafts the table from the pin files present. `/sota-init`
+  writes the section and `/sota-resume` runs the check at session start. This repository's own
+  table is in CONTRIBUTING.md, where it records the Python 3.9 floor (EOL 2025-10-31) as accepted
+  until 2027-06-30 for stock macOS. `/sota-init` also asks once, before adding a macOS or Windows CI
+  job, whether the repository is private and which plan pays (a deferral from 2026-12-09, resolved).
 - **Failure-type tags on every field-report finding row** (`scripts/ledger-tags.py`,
   `docs/adoption-log-tags.tsv`). 13 tags (silent zero, routing miss, rule broken in context, unverified
   claim, hook false trigger, hook blind spot, status lost, shared state, instrument defect, library

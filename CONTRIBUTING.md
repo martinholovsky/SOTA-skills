@@ -814,6 +814,26 @@ CI scans the full git history, the pre-commit hook scans each commit.
     opens a PR that would make the bad tree good: close the PR, and dismiss the alert as
     `not_used` with a comment naming the fixture (399 were dismissed so on 2026-10-27).
 
+## Toolchain
+
+What a working copy of this repository needs, checked by
+`python3 scripts/toolchain-check.py --file CONTRIBUTING.md` (format and rules: `sota-devsecops`
+rules/17). CI runs it with `--no-run`, so the dates and pins are checked on every PR; run it without
+that flag locally to check the tools themselves. Each EOL was looked up on the date below, never recalled.
+
+Verified: 2026-12-12
+
+| Tool | Kind | Check | Expect | EOL | Pinned in | Needed by |
+|---|---|---|---|---|---|---|
+| Python | runtime | `python3 --version` | >=3.9 | 2025-10-31 for the 3.9 floor (endoflife.date/python), accepted until 2027-06-30: stock macOS `/usr/bin/python3` is 3.9.6 and the installer's `PY_MIN` keeps scripts users run working there | — | every script and hook |
+| bash on PATH | runtime | `bash --version` | >=4 | none published (no endoflife.date entry, 2026-12-12) | — | gate scripts (`#!/usr/bin/env bash`); `install.sh` itself must keep running on stock 3.2 |
+| git | tool | `git --version` | any | none published (endoflife.date/git lists no EOL dates, 2026-12-12) | — | everything |
+| pre-commit | tool | `pre-commit --version` | any | n/a | — | both hook stages |
+| gitleaks | tool | — | 8.30 | n/a | .pre-commit-config.yaml | pre-commit secret scan (pre-commit installs the pinned rev) |
+| zizmor | tool | — | 1.33 | n/a | .pre-commit-config.yaml | workflow lint (pre-commit and CI install the pinned rev) |
+| shellcheck | tool | `shellcheck --version` | any | n/a | — | pre-push CI mirror (a local shellcheck can be older than CI's) |
+| gh | tool | `gh --version` | any | n/a | — | opening PRs, `scripts/local-ci.py` |
+
 ## Local setup
 
 ```sh

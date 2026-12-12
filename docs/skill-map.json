@@ -257,8 +257,9 @@
     {
       "from": "sota-devsecops",
       "to": "sota-code-security",
-      "weight": 27,
+      "weight": 28,
       "targets": [
+        "rules/01 \u00a73",
         "rules/01 \u00a76",
         "rules/01 \u00a78",
         "rules/08",
@@ -3426,6 +3427,14 @@
       ]
     },
     {
+      "from": "sota-devsecops",
+      "to": "sota-docs-workflow",
+      "weight": 1,
+      "targets": [
+        "rules/01 \u00a77"
+      ]
+    },
+    {
       "from": "sota-docs-workflow",
       "to": "sota-ux-writing",
       "weight": 1,
@@ -4691,14 +4700,14 @@
   "link_forms": {
     "@path import": 3,
     "generic ('the language skill')": 22,
-    "md link, other skill": 1977,
+    "md link, other skill": 1979,
     "md link, outside skills/": 3,
-    "md link, same skill": 2890,
+    "md link, same skill": 2895,
     "name (backticked)": 456,
     "name (bare)": 240,
-    "name+file (backticked)": 962,
+    "name+file (backticked)": 964,
     "name+file (bare)": 180,
-    "own rules/NN": 3118
+    "own rules/NN": 3123
   },
   "link_forms_linked": {
     "@path import": 0,
@@ -4708,9 +4717,9 @@
     "md link, same skill": 0,
     "name (backticked)": 441,
     "name (bare)": 196,
-    "name+file (backticked)": 957,
+    "name+file (backticked)": 959,
     "name+file (bare)": 168,
-    "own rules/NN": 3010
+    "own rules/NN": 3015
   },
   "rules_index_style": {
     "link": 42
@@ -5359,6 +5368,7 @@
         "sota-api-design/rules/07-security-operations.md",
         "sota-c-cpp/rules/04-security.md",
         "sota-devsecops/rules/15-dependency-adoption.md",
+        "sota-devsecops/rules/17-toolchain-manifest.md",
         "sota-dotnet/rules/04-security.md",
         "sota-golang/rules/05-security.md",
         "sota-identity-access/rules/02-idp-operations.md",
@@ -6445,7 +6455,8 @@
         "sota-devsecops/rules/12-scm-ci-platform-governance.md",
         "sota-devsecops/rules/13-vulnerability-remediation.md",
         "sota-devsecops/rules/14-sbom-component-inventory.md",
-        "sota-devsecops/rules/15-dependency-adoption.md"
+        "sota-devsecops/rules/15-dependency-adoption.md",
+        "sota-devsecops/rules/17-toolchain-manifest.md"
       ],
       "router": [
         "sota/SKILL.md"
@@ -6604,7 +6615,8 @@
         "sota-devsecops/rules/07-runtime-ops.md",
         "sota-devsecops/rules/08-registry-security.md",
         "sota-devsecops/rules/11-after-the-gate-fails.md",
-        "sota-devsecops/rules/16-fast-ci-without-blind-spots.md"
+        "sota-devsecops/rules/16-fast-ci-without-blind-spots.md",
+        "sota-devsecops/rules/17-toolchain-manifest.md"
       ],
       "router": [],
       "other": [
@@ -6736,6 +6748,16 @@
         "sota-testing/rules/07-suite-health-and-ci.md"
       ]
     },
+    "sota-devsecops/rules/17-toolchain-manifest.md": {
+      "index": [
+        "sota-devsecops/SKILL.md"
+      ],
+      "same": [
+        "sota-devsecops/rules/03-dependencies.md"
+      ],
+      "router": [],
+      "other": []
+    },
     "sota-docs-workflow/rules/01-documentation-architecture.md": {
       "index": [
         "sota-docs-workflow/SKILL.md"
@@ -6747,7 +6769,9 @@
       "router": [
         "sota/SKILL.md"
       ],
-      "other": []
+      "other": [
+        "sota-devsecops/rules/17-toolchain-manifest.md"
+      ]
     },
     "sota-docs-workflow/rules/02-api-reference-changelogs.md": {
       "index": [

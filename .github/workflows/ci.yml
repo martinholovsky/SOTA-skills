@@ -259,6 +259,16 @@ jobs:
           python3 scripts/check-invisible-chars.py --self-test
           python3 scripts/check-invisible-chars.py
 
+      - name: Prove the toolchain check refuses what it must, and this repository's table holds
+        # scripts/toolchain-check.py reads a ## Toolchain table (sota-devsecops rules/17). The self-test
+        # holds a known-bad for each failure (missing tool, version outside Expect, past or missing EOL,
+        # expired acceptance, stale table, unsafe check refused and not run, empty scope). The second line
+        # checks this repository's own table's dates, acceptances and pins; --no-run, because CI does
+        # not install every local tool.
+        run: |
+          python3 scripts/toolchain-check.py --self-test
+          python3 scripts/toolchain-check.py --file CONTRIBUTING.md --no-run
+
       - name: Prove the ledger tags parse and their check can fail
         # scripts/ledger-tags.py joins docs/adoption-log-tags.tsv to docs/ADOPTION-LOG.md rows by a
         # stable key (heading + claim cell). The self-test holds a known-bad for an untagged finding row,
