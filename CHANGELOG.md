@@ -5,6 +5,20 @@ All notable changes to SOTA-skills are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- **Intake of a second 2026-12-12 field report from a red-team harness session** (`docs/ADOPTION-LOG.md`).
+  - `scripts/action-rules-hook.py`: `secret_read` no longer refuses a command that writes a
+    secret-named file. An output redirect's target (`> master.key`, `2> err.key`, `>>app.key`) is
+    written, never printed, so it is dropped before the file-operand and interpreter checks; a quoted
+    `'>'` pattern is not mistaken for one. Reads beside a redirect (`cat .env > copy.txt`) are still refused.
+  - `sota-llm-engineering` rules/01 §3: a judge reply cut at `max_tokens` (a reasoning judge can spend
+    the whole cap thinking) is void, left out of agreement and calibration counts, never scored wrong.
+  - `sota-ml-engineering` rules/04 §4: a known-good set held out from the instrument's own source corpus
+    measures familiarity; draw one from the population being graded. Pointer in `sota-code-security` rules/15 §2.2.
+  - `scripts/session-load-audit.py`: a transcript passed by path brings its subagent transcripts along,
+    so `commands/sota-report.md` no longer asks for a glob.
+
 ## [1.66.0] - 2026-12-12
 
 **Front door checked:** toolchain-check.py · ledger-tags.py · Toolchain

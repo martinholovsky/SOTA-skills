@@ -1627,7 +1627,8 @@ base; 30 such calls in 11 sessions of 42,507 replayed; `set -e` and `pipefail` a
 or `kill $(pgrep -f …)` without `-P`, also inside `ssh host '…'` or `bash -c`, which matches its own
 shell on Linux (7 calls in 6 sessions). Since 2026-11-26 a fourth, `secret_read`: a reader that prints
 content (`cat`, `cut`, `grep`, `jq`, `python3 -c`, …) given a secret-looking file (`.env*`, a private
-key, `credentials`, a service-account JSON, `.npmrc`; templates and `.pub` exempt), because a field
+key, `credentials`, a service-account JSON, `.npmrc`; templates and `.pub` exempt, and so is a file a
+redirect only writes, `> master.key`), because a field
 session's `cut -d= -f1` over a JSON key file printed a private key into the transcript; replayed over
 44,314 Bash calls it acts on 88 in 15 sessions, every one naming a real secret-file type. Since
 2026-12-09 a fifth, `prune`: `podman`/`docker` `image|system|volume|container|builder|network prune` with no

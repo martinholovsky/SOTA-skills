@@ -4,7 +4,8 @@ its transcript: skills invoked, rules files read or searched (and by which tool)
 file's Audit checklist was read and re-read after the last edit, and which of its runnable probes
 were executed.
 
-  python3 scripts/session-load-audit.py TRANSCRIPT.jsonl [MORE.jsonl ...]  # one session (+ subagents)
+  python3 scripts/session-load-audit.py TRANSCRIPT.jsonl [MORE.jsonl ...]  # one session; subagents
+                                                                         # beside it are found
   python3 scripts/session-load-audit.py --cwd /path/to/project            # newest session for that dir
   python3 scripts/session-load-audit.py --cwd DIR --diff BASE [--repo R]  # + probes over the built code
   python3 scripts/session-load-audit.py --diff BASE --show-hits           # PRIVATE: where each new hit is
@@ -1070,6 +1071,14 @@ def config_dir() -> Path:
     return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
 
 
+def subagent_transcripts(main: Path) -> list[Path]:
+    """The subagent transcripts Claude Code keeps beside a session: `<id>/**/*.jsonl` next to `<id>.jsonl`.
+    None is fine. Found here so a reporter never types a glob for them (field report 2026-12-12, F5: zsh
+    aborted `$S/subagents/*.jsonl` because the folder held only a `.jsonl.record`)."""
+    d = main.parent / main.stem
+    return sorted(d.glob("**/*.jsonl")) if d.is_dir() else []
+
+
 def newest_for_cwd(cwd: str) -> list[Path]:
     """The newest main transcript whose entries record this working directory, plus its subagents."""
     want = os.path.realpath(cwd)
@@ -1091,9 +1100,7 @@ def newest_for_cwd(cwd: str) -> list[Path]:
             continue
     if best is None:
         return []
-    main = best[1]
-    subs = sorted((main.parent / main.stem).glob("**/*.jsonl")) if (main.parent / main.stem).is_dir() else []
-    return [main, *subs]
+    return [best[1], *subagent_transcripts(best[1])]
 
 
 def loaded_rules(r: dict | None) -> set[str] | None:
@@ -1312,6 +1319,8 @@ def main(argv: Sequence[str]) -> int:
             out = json.dumps(_sanitize({"diff": d, "join": j}), indent=2) + "\n" if a.json else diff_markdown(d, j, a.show_hits)
             return _write(out)
     paths = list(a.transcripts)
+    for p in list(paths):                     # a session given by path brings its subagents along
+        paths += [q for q in subagent_transcripts(p) if q not in paths]
     if a.cwd:
         found = newest_for_cwd(a.cwd)
         if not found:
@@ -1789,12 +1798,23 @@ def self_test() -> int:
                 x.pop("where", None)
             md5 = diff_markdown(dp, j_in, False)
             check("app/" not in md5 and "old.go" not in md5, "privacy: a hit path leaked without --show-hits")
+    # ---- a session given by path finds its subagent transcripts, recursively; a non-.jsonl is not one
+    with tempfile.TemporaryDirectory() as d:
+        top = Path(d) / "s1.jsonl"
+        top.write_text("", encoding="utf-8")
+        check(subagent_transcripts(top) == [], "a session with no subagent folder has none")
+        (Path(d) / "s1" / "subagents" / "deep").mkdir(parents=True)
+        (Path(d) / "s1" / "subagents" / "a.jsonl").write_text("", encoding="utf-8")
+        (Path(d) / "s1" / "subagents" / "deep" / "b.jsonl").write_text("", encoding="utf-8")
+        (Path(d) / "s1" / "subagents" / "calls.jsonl.record").write_text("", encoding="utf-8")
+        got = [q.name for q in subagent_transcripts(top)]
+        check(got == ["a.jsonl", "b.jsonl"], f"subagent discovery: want a.jsonl, b.jsonl; got {got}")
     if fails:
         print(f"FAIL self-test: {len(fails)} of {ran[0]} checks\n  " + "\n  ".join(fails))
         return 1
     print(f"ok self-test: {ran[0]} checks over synthetic transcripts (dedupe, Bash readers and pipes, "
           "checklist range, re-read ordering, probe match, language heuristic, privacy, control chars, "
-          "empty refusal, heredoc bodies, hook acts and follow-through)")
+          "empty refusal, heredoc bodies, hook acts and follow-through, subagent discovery)")
     return 0
 
 
