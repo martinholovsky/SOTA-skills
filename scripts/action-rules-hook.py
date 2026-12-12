@@ -530,8 +530,45 @@ def src_paths(cmd: str) -> list[str]:
     return [x for x in out if not (x in seen or seen.add(x))]
 
 
+def _same_path(a: str, b: str) -> bool:
+    return a == b or a.endswith("/" + b) or b.endswith("/" + a)
+
+
+def written_content(cmd: str, path: str) -> str:
+    """The text this command plausibly writes to PATH, for the code-rules hook's trigger matching.
+
+    Field-reported 2026-12-12: the whole command was passed as every path's content, so a trigger
+    word in Markdown prose bound for a `.md` file was credited to a `setup.sh` edited by the same
+    heredoc ("decides who may do what", from `role` in the prose). In order: the heredoc body
+    whose opener redirects or tees to PATH; the body of a script that names PATH as a literal
+    write target; the shell segment that names PATH (`sed -i` expression, `echo … > a.py`);
+    else nothing, so a computed target gets the language pointer and no trigger matching."""
+    env = dict(ASSIGN_VALUE.findall(cmd))
+    for m in HEREDOC.finditer(cmd):
+        opener = expand_vars(cmd[cmd.rfind("\n", 0, m.start()) + 1:m.start()] + m.group(3), env)
+        targets = [t.group(2) for t in REDIRECT.finditer(opener)]
+        for seg in segments(opener):
+            argv = argv_of(seg)
+            if argv[:1] == ["tee"]:
+                targets += [a for a in argv[1:] if not a.startswith("-")]
+        if any(_same_path(t, path) for t in targets):
+            return m.group(4)
+    literal = script_write_targets(cmd) or []
+    if any(_same_path(t, path) for t in literal):
+        q = re.compile(r"['\"]%s['\"]" % re.escape(path.rsplit("/", 1)[-1]))
+        body = next((m.group(4) for m in HEREDOC.finditer(cmd) if SCRIPT_WRITE.search(m.group(4))
+                     and (q.search(m.group(4)) or any(q.search(v) for v in env.values()))), None)
+        return body if body is not None else cmd
+    for seg in segments(cmd):
+        if any(_same_path(expand_vars(w, env), path) for w in argv_of(seg)) or \
+                any(_same_path(expand_vars(t.group(2), env), path) for t in REDIRECT.finditer(seg)):
+            return seg
+    return ""
+
+
 def code_rules_note(paths: list[str], cmd: str, event: dict) -> str:
-    """The code-rules hook's own note for these paths, as if each had been written with Write."""
+    """The code-rules hook's own note for these paths, as if each had been written with Write,
+    each with only the text written to it (written_content), never the whole command."""
     import importlib.util
     spec = importlib.util.spec_from_file_location(
         "sota_code_rules_hook", os.path.join(os.path.dirname(os.path.realpath(__file__)), "code-rules-hook.py"))
@@ -541,7 +578,7 @@ def code_rules_note(paths: list[str], cmd: str, event: dict) -> str:
     spec.loader.exec_module(mod)
     notes = []
     for path in paths:
-        out = mod.respond({"tool_name": "Write", "tool_input": {"file_path": path, "content": cmd},
+        out = mod.respond({"tool_name": "Write", "tool_input": {"file_path": path, "content": written_content(cmd, path)},
                            "session_id": event.get("session_id"), "transcript_path": event.get("transcript_path")})
         if out:
             notes.append(json.loads(out)["hookSpecificOutput"]["additionalContext"])
@@ -1206,6 +1243,30 @@ def self_test() -> int:
         if "code-rules hook" not in ctx or "rules/" not in ctx:
             fails += 1
             print("FAIL a Go file written by a heredoc did not get the code-rules note: %r" % ctx[:160])
+    # 2026-12-12 field report: one heredoc edited a .md (prose) and setup.sh through a helper taking the
+    # path (a computed target); a trigger word in the prose was credited to setup.sh. Known-bad arms carry
+    # "role"; each must give setup.sh its language note and no authorization rules file.
+    with tempfile.TemporaryDirectory() as d:
+        import uuid
+        for prose in ("needs an os:operator-or-higher role to restart a service",
+                      "needs an elevated role to restart a service", "needs elevated rights", "x"):
+            mixed = ("python3 -I - <<'EOF'\nfrom pathlib import Path\ndef sub(path, old, new):\n"
+                     "    p = Path(path); p.write_text(p.read_text().replace(old, new))\n"
+                     "sub('docs/review.md', 'TBD', '%s')\nsub('setup.sh', '# a', '# b')\nEOF" % prose)
+            evm = {"tool_name": "Bash", "tool_input": {"command": mixed}, "session_id": "m-" + uuid.uuid4().hex,
+                   "transcript_path": ""}
+            ctx = ((decide(evm, os.path.join(d, uuid.uuid4().hex)) or {}).get("hookSpecificOutput") or {}).get(
+                "additionalContext", "")
+            if "03-authorization" in ctx or "setup.sh" not in ctx:
+                fails += 1
+                print("FAIL prose bound for a .md was matched as setup.sh's code (%r): %r" % (prose, ctx[:200]))
+    for c, p, want in (("cat > a.py <<'EOF'\nimport os\nEOF\necho role > b.md", "a.py", "import os"),
+                       ("sed -i 's/x/role/' setup.sh && echo hi", "setup.sh", "sed -i 's/x/role/' setup.sh"),
+                       ("f=src/a.py; tee \"$f\" <<'EOF'\nprint(1)\nEOF", "src/a.py", "print(1)"),
+                       ("python3 - <<'EOF'\nopen(sys.argv[1], 'w').write('role')\nEOF", "x.sh", "")):
+        if written_content(c, p) != want:
+            fails += 1
+            print("FAIL written_content(%r, %r) = %r, want %r" % (c[:50], p, written_content(c, p), want))
     got = src_paths("python3 - <<'EOF'\np = 'scripts/hook.py'; s = open(p).read()\ncases = ['/w/Tests/A.swift']\n"
                     "open(p, 'w').write(s)\nEOF")
     if got != ["scripts/hook.py"]:

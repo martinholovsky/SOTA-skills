@@ -190,9 +190,9 @@ every refusal, ask, context note and Stop block a library hook produced, by `too
 For an **ask**, the transcript records the hook's answer and never how it was resolved: say whether a
 prompt reached the person, and if you do not know, say that (a permission mode may resolve it). For a
 note that names rules files it says whether each was **read after the note**, only before it, or
-never; for a signing refusal, whether you read the PIN counter or the signing config, or asked the
-person, before the retry. Paste it with E's appendix, then for **every note marked `followed no` or
-`partly`, and every refusal retried without a check, say why**: you judged the file irrelevant (say
+never, and `late` when the read came only after a later write to the file the note was about; for a signing refusal, whether you read the PIN counter or the signing config, or asked the
+person, before the retry. Paste it with E's appendix, then for **every note marked `followed no`,
+`partly` or `late`, and every refusal retried without a check, say why**: you judged the file irrelevant (say
 why), it was already in context (cite the earlier read), or you missed it. That answer is the
 evidence on whether a hook changes behaviour; the replay that justified each hook could only show
 where it fires. A hook that ran and printed nothing leaves no record, so a row of zeros is not

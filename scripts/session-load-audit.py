@@ -20,14 +20,16 @@ WHAT IT CAN AND CANNOT SAY. The transcript half proves PROCESS: a file was read,
 lines were inside the range read, a probe ran as published. A re-read is not compliance. The
 --diff half looks at the ARTIFACT: every runnable checklist probe over the files changed since
 BASE, hits counted on added lines only, joined with the transcript into loaded x new-hit. A hit is
-a lead (first real run: 4 of 9 sampled were real), no hit is not compliance (only the items with a
+a lead (first real run: 4 of 9 sampled were real; untracked files count whole, and since 2026-12-12 a
+hit in one older than the transcript is tabled pre-existing, by mtime), no hit is not compliance (only the items with a
 runnable probe can hit; the count is printed), and the per-item "was it followed" is the bounded
 verdict walk /sota-report check E2 asks for.
 
 HOOKS (2026-11-18). A "Hooks that acted" section counts what each library hook (scripts/*-hook.py)
 did: refusals (a tool result carrying "hook error:"), context notes and Stop blocks (an attachment
 whose stdout holds the hook's JSON), and errors. For a note that names rules files it says whether
-each was read after the note, only before it, or never; for a signing refusal by the action-rules
+each was read after the note, only before it, or never, and `late` (2026-12-12) when the read came
+only after a later write to a file the noted call wrote; for a signing refusal by the action-rules
 hook, whether the PIN counter or signing config was read, or the person asked, before the retry.
 Claude Code records a hook run only when the hook printed something, so a silent hook leaves no
 trace: a row of zeros cannot tell "never triggered" from "not registered".
@@ -734,6 +736,16 @@ def diff_probes(repo: Path, base: str, lib: Path) -> tuple[dict, str]:
            "staged_files": 0, "skipped_files": 0, "probes_total": 0, "probes_not_applicable": 0,
            "probes_missing_path": 0, "probes_run": 0, "probes_broken": [], "hits": []}
     out["checklist_items"], out["checklist_items_with_probe"] = probe_coverage(lib)
+    # 2026-12-12 field report: 5 of 15 changed files were untracked files older than the session, and
+    # their hits read as "not loaded + new hit: routing gap". Count them always; keep each untracked
+    # file's mtime (no path) so mark_pre_existing_untracked can table them once the transcript is read.
+    mtimes: dict[str, float] = {}
+    for path in filter(None, _git(repo, "ls-files", "--others", "--exclude-standard", "-z").stdout.split("\0")):
+        try:
+            mtimes[path] = (repo / path).stat().st_mtime
+        except OSError:
+            continue
+    out["untracked_files"] = len(mtimes)
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp) / "diff"
         stage.mkdir()
@@ -762,7 +774,7 @@ def diff_probes(repo: Path, base: str, lib: Path) -> tuple[dict, str]:
                 if rc not in (0, 1, 123) and not only_missing:
                     out["probes_broken"].append(pid)
                     continue
-                new, pre, unattributed, where = 0, 0, 0, []
+                new, pre, unattributed, where, umt = 0, 0, 0, [], []
                 for line in stdout.splitlines():
                     m = _HIT.match(line)
                     if not m:
@@ -770,11 +782,13 @@ def diff_probes(repo: Path, base: str, lib: Path) -> tuple[dict, str]:
                     elif int(m.group(2)) in added.get(m.group(1), set()):
                         new += 1
                         where.append(f"{m.group(1)}:{m.group(2)}")
+                        if m.group(1) in mtimes:
+                            umt.append(mtimes[m.group(1)])
                     else:
                         pre += 1
                 if new or pre or unattributed:
                     out["hits"].append({"probe": pid, "rules_file": rel, "new": new, "pre_existing": pre,
-                                        "unattributed": unattributed, "where": where})
+                                        "unattributed": unattributed, "where": where, "untracked_mtimes": umt})
     return out, ""
 
 
@@ -799,11 +813,27 @@ def _named_rules(text: str) -> list[str]:
     return out
 
 
+def _same_path(a: str, b: str) -> bool:
+    return a == b or a.endswith("/" + b) or b.endswith("/" + a)
+
+
+def _written_paths(c: "Call | None") -> list[str]:
+    """What a call writes: an Edit/Write/NotebookEdit's file, or the source files a Bash command writes
+    (the action-rules hook's own src_paths, so the two agree on what a shell write is)."""
+    if c is None:
+        return []
+    if c.name in ("Edit", "Write", "MultiEdit", "NotebookEdit") and c.file_path:
+        return [c.file_path]
+    if c.name == "Bash" and c.command:
+        return arh.src_paths(c.command)
+    return []
+
+
 def hook_report(s: Session, by_file: dict[str, list[Access]], edits: list[Call], bash: list[Call]) -> dict:
     """What each library hook did, and whether the session acted on it.
 
     A note that names rules files is FOLLOWED when every named file is read (a read, not a search)
-    after the note; a signing refusal is FOLLOWED when, before the command is issued again, the
+    after the note and before the next write to a path the noted call wrote (else LATE); a signing refusal is FOLLOWED when, before the command is issued again, the
     session read the PIN counter or the signing config, or asked the person (AskUserQuestion).
     Follow-through is process, as everything here: a file read is not a rule applied.
     """
@@ -831,6 +861,19 @@ def hook_report(s: Session, by_file: dict[str, list[Access]], edits: list[Call],
             act["touched_only"] = [rel for rel in named if rel not in read and rel not in before
                                    and by_file.get(rel)]
             act["followed"] = "yes" if len(read) == len(named) else ("partly" if read else "no")
+            # 2026-12-12 field report: "Read it before the next edit", then a second write to the same file,
+            # then the read 2.5 h later, printed "followed yes". A read counts only before the next write to
+            # a path the noted call wrote; after it, the note is `late`, with the writes it came after.
+            targets = _written_paths(calls.get(ev.tool_use_id))
+            writes = [c for c in s.calls if c.ts > ev.ts and c.id != ev.tool_use_id
+                      and any(_same_path(t, w) for t in targets for w in _written_paths(c))] if targets else []
+            if read and writes:
+                firsts = [min(a.ts for a in by_file[rel] if a.kind in {"read", "invoke"} and a.ts > ev.ts) for rel in read]
+                if max(firsts) > writes[0].ts:
+                    n = sum(1 for c in writes if c.ts < max(firsts))
+                    act["writes_before_read"] = n
+                    act["followed"] = f"late ({n} write{'s' if n != 1 else ''} before the read)" + (
+                        "" if len(read) == len(named) else ", partly")
         shape = [k for k in act.get("classes", []) if k in ("gate_chain", "cmdline_kill", "prune")]
         if ev.kind == "refused" and ev.hook == "action-rules-hook.py" and shape:
             # Followed when the next command no longer has the refused shape (rewritten with `&&`, or
@@ -1015,7 +1058,8 @@ def hooks_markdown(h: dict) -> list[str]:
     L += ["", "A hook that ran and said nothing leaves no record, so a row of zeros cannot tell \"never "
               "triggered\" from \"not registered\": check the settings for that. An \"ask\" records the hook's "
               "answer, never how it was resolved. A note is followed when "
-              "every rules file it names was read after it; a signing refusal is followed when the counter "
+              "every rules file it names was read after it and before the next write to the file it was "
+              "about (after that write: late, with the count of writes); a signing refusal is followed when the counter "
               "or config was read, or the person asked, before the retry. Process, not compliance."]
     return L
 
@@ -1121,6 +1165,26 @@ def edits_outside(s: Session, roots: Iterable[Path]) -> int:
                and not str(Path(c.file_path).resolve()).startswith(tuple(prefixes)))
 
 
+def mark_pre_existing_untracked(d: dict, since: str) -> None:
+    """Move new hits in untracked files last modified before SINCE (the transcript's first timestamp)
+    from `new` to `pre_existing_untracked`: the session did not write them (heuristic: mtime; a copy
+    that preserves it, `cp -p`, reads as older). Always drops the private per-hit mtimes."""
+    cut = None
+    if since:
+        import datetime
+        try:
+            cut = datetime.datetime.fromisoformat(since.replace("Z", "+00:00")).timestamp()
+        except ValueError:
+            cut = None
+    d["pre_existing_untracked_hits"] = 0
+    for h in d.get("hits", []):
+        n = sum(1 for t in h.pop("untracked_mtimes", []) if cut is not None and t < cut)
+        if n:
+            h["new"] -= n
+            h["pre_existing_untracked"] = n
+            d["pre_existing_untracked_hits"] += n
+
+
 def join(r: dict | None, d: dict, cutoff: str = "") -> dict:
     """The 2x2 per rules file: loaded (transcript) x new probe hits (built code), and the bounded
     verdict-walk set /sota-report asks for: every loaded rules file plus every file with a new hit.
@@ -1158,15 +1222,20 @@ def diff_markdown(d: dict, j: dict, show_hits: bool) -> str:
     d, j = _sanitize(d), _sanitize(j)
     L = ["", f"## Diff probe audit (working tree vs `{d['base']}`)", "",
          f"- Changed files: {d['changed_files']} ({d['added_lines']} added lines); staged "
-         f"{d['staged_files']}, skipped {d['skipped_files']} (symlink, non-regular or > {MAX_BYTES_EACH} bytes)",
+         f"{d['staged_files']}, skipped {d['skipped_files']} (symlink, non-regular or > {MAX_BYTES_EACH} bytes); "
+         f"untracked {d.get('untracked_files', 0)} (counted whole, whatever their age)"
+         + (f"; {d['pre_existing_untracked_hits']} hit(s) in untracked files older than the transcript are tabled "
+            f"as pre-existing, not new (mtime heuristic)" if d.get("pre_existing_untracked_hits") else ""),
          f"- Probes: {d['probes_run']} run of {d['probes_total']} runnable "
          f"({d['probes_not_applicable']} not applicable: their --include matches no changed file; "
          f"{d['probes_missing_path']} name a path the diff does not contain); "
          f"broken: {len(d['probes_broken'])}" + (" — " + ", ".join(d["probes_broken"]) if d["probes_broken"] else ""),
          "", "| Probe | Rules file | New (added lines) | Pre-existing | Unattributed |", "|---|---|---|---|---|"]
-    shown = [h for h in d["hits"] if h["new"] or h["pre_existing"]]
+    shown = [h for h in d["hits"] if h["new"] or h["pre_existing"] or h.get("pre_existing_untracked")]
     for h in shown:
-        L.append(f"| `{h['probe']}` | `{h['rules_file']}` | {h['new']} | {h['pre_existing']} | {h['unattributed']} |")
+        pre = f"{h['pre_existing']}" + (f" (+{h['pre_existing_untracked']} untracked, older than the transcript)"
+                                        if h.get("pre_existing_untracked") else "")
+        L.append(f"| `{h['probe']}` | `{h['rules_file']}` | {h['new']} | {pre} | {h['unattributed']} |")
     if not shown:
         L.append("| none | | | | |")
     only_file = len(d["hits"]) - len(shown)
@@ -1235,6 +1304,7 @@ def main(argv: Sequence[str]) -> int:
         if err:
             return _fail(err, a.json)
         if not a.transcripts and not a.cwd:
+            mark_pre_existing_untracked(d, "")
             j = join(None, d)
             if not a.show_hits:
                 for h in d["hits"]:
@@ -1262,6 +1332,7 @@ def main(argv: Sequence[str]) -> int:
                      f"format changed; refusing to report an empty audit", a.json)
     r = build(s, lib)
     if d is not None and repo_top is not None:
+        mark_pre_existing_untracked(d, r["first_ts"])
         changed, _ = diff_scope(repo_top, a.diff)
         j = join(r, d, code_edit_cutoff(s, repo_top, changed))
         if not j["code_edit_cutoff"]:
@@ -1568,6 +1639,20 @@ def self_test() -> int:
         ln = next((a for a in build(parse([ph4]), ROOT)["hooks"]["acts"] if a["hook"] == "code-rules-hook.py"), {})
         check(ln.get("named") == ["skills/sota-python/SKILL.md"] and ln.get("followed") == "yes",
               f"a language note naming SKILL.md is followed by a later Skill call: {ln}")
+        # 2026-12-12 field report: note -> write to the same file -> read -> write printed "followed yes".
+        # Known-bad: a second Edit of /w/a.py before the Skill call is late by one write; a write to
+        # ANOTHER file in the same place (the control) leaves it followed.
+        for label, path, want in (("same file", "/w/a.py", "late (1 write before the read)"),
+                                  ("another file", "/w/b.py", "yes")):
+            # whole seconds: timestamps compare as strings, and "01.5Z" sorts before "01Z"
+            hl4b = hl4[:3] + [
+                asst("2026-01-03T00:00:02Z", tu("L_edit2", "Edit", {"file_path": path, "old_string": "b", "new_string": "c"})),
+                asst("2026-01-03T00:00:03Z", tu("L_skill", "Skill", {"skill": "sota-skills:sota-python"})),
+                asst("2026-01-03T00:00:04Z", tu("L_edit3", "Edit", {"file_path": "/w/a.py", "old_string": "c", "new_string": "d"}))]
+            ph4b = Path(d) / "hooks4b.jsonl"
+            ph4b.write_text("\n".join(json.dumps(x) for x in hl4b) + "\n", encoding="utf-8")
+            lb = next((a for a in build(parse([ph4b]), ROOT)["hooks"]["acts"] if a["hook"] == "code-rules-hook.py"), {})
+            check(lb.get("followed") == want, f"a note with a write to {label} before its read is followed={want!r}: {lb}")
         # 2026-11-21: the refusing shapes (gate_chain, cmdline_kill) are followed when the next command
         # no longer has the shape; each class phrase must be in the hook's live note, or no act is classed
         for k, phrase in NOTE_CLASS:
@@ -1643,6 +1728,21 @@ def self_test() -> int:
                   "a probe naming a path the diff lacks (a workflow dir) is counted as such, not as run")
             _, bad = diff_probes(repo, "no-such-ref", ROOT)
             check("does not resolve" in bad, "an unresolvable base must be refused, never read as clean")
+            # 2026-12-12 field report: an untracked file older than the session is not the session's new
+            # code. new.go (untracked, one hit) is dated 2026-01-01; a transcript starting later tables its
+            # hit as pre-existing untracked; the control, a transcript starting earlier, keeps it new.
+            import copy
+            os.utime(repo / "app/new.go", (1767225600, 1767225600))          # 2026-01-01T00:00:00Z
+            du = diff_probes(repo, "HEAD", ROOT)[0]
+            check(du.get("untracked_files") == 2, f"untracked files counted (new.go, link.go): {du.get('untracked_files')}")
+            for since, want_new, want_pre in (("2026-06-01T00:00:00.000Z", 1, 1), ("2025-06-01T00:00:00.000Z", 2, 0)):
+                dc = copy.deepcopy(du)
+                mark_pre_existing_untracked(dc, since)
+                hc = next((x for x in dc["hits"] if x["probe"] == pid), {})
+                check(hc.get("new") == want_new and hc.get("pre_existing_untracked", 0) == want_pre
+                      and "untracked_mtimes" not in hc,
+                      f"transcript from {since}: want new={want_new} pre_untracked={want_pre}, got {hc}")
+            check("untracked 2" in diff_markdown(dc, join(None, dc), False), "the untracked count is printed")
             j_none = join(None, dp)
             check(any(q["quadrant"].startswith("unknown") for q in j_none["quadrants"]), "no transcript -> unknown")
             fake = {"files": [{"file": crypto, "kinds": ["read"]}]}
