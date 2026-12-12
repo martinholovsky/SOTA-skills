@@ -381,3 +381,13 @@ d1d18ab932c0	routing-miss	F2: rules/06 not loaded until `/sota-close` step 0, ~7
 88fd4cf594ba	instrument-defect	F5: pre-existing untracked files produced two false "routing gap" leads
 8e4b79f394b4	instrument-defect	F5: the warning at ~:726 did not fire because 5 untracked against 15 is under th
 0baa881063d4	worked	F6: the zsh-equals hook refused `echo ===` at 12:00:20Z
+b032ba261d82	hook-false-trigger	F1: `secret_read` refused `python3 -c '…' > "$P/master.key"`, a command that wri
+91521aa2b258	hook-false-trigger,unverified-claim	F1 mechanism: a separated redirect target stays in `argv`; an attached one (`>ou
+0e266bb0ba59	silent-zero,routing-miss	F2: a reasoning juror returned empty content on 78 of 84 items at `max_tokens=60
+0c809c47cb47	coverage-gap,routing-miss	F2: rules/01-evals §3 (the judge section) says nothing of `max_tokens`, cut repl
+312caeaa2db7	routing-miss	F2: the rule exists in rules/02, never read that session; the action-rules note 
+f6815199327c	silent-zero,coverage-gap	F3: a lexicon form check passed AUC ≥ 0.989 on held-out sentences of its own tre
+870c2e182e50	coverage-gap	F3: no rule says a known-good reference must come from the target's domain
+8ba12912be35	routing-miss	F3 routing note: nothing routes a Python instrument (a grader writing a scorecar
+f375816cd578	worked	F4: `/sota-close` step 4 caught four wrong numbers already committed (66 for 60 
+112b8df65043	in-context-broken,instrument-defect	F5: zsh aborted `"$S.jsonl" $S/subagents/*.jsonl` because the folder held only `

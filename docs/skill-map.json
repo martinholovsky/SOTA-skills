@@ -1012,6 +1012,19 @@
       ]
     },
     {
+      "from": "sota-ml-engineering",
+      "to": "sota-code-security",
+      "weight": 7,
+      "targets": [
+        "rules/08",
+        "rules/08 \u00a74",
+        "rules/11",
+        "rules/15 \u00a72.2",
+        "rules/18 \u00a71",
+        "rules/23 \u00a71"
+      ]
+    },
+    {
       "from": "sota-network-security",
       "to": "sota-identity-access",
       "weight": 7,
@@ -1232,18 +1245,6 @@
         "rules/10",
         "rules/14 \u00a714.6",
         "rules/16 \u00a716.2"
-      ]
-    },
-    {
-      "from": "sota-ml-engineering",
-      "to": "sota-code-security",
-      "weight": 6,
-      "targets": [
-        "rules/08",
-        "rules/08 \u00a74",
-        "rules/11",
-        "rules/18 \u00a71",
-        "rules/23 \u00a71"
       ]
     },
     {
@@ -3226,6 +3227,14 @@
     },
     {
       "from": "sota-code-security",
+      "to": "sota-ml-engineering",
+      "weight": 1,
+      "targets": [
+        "rules/04 \u00a74"
+      ]
+    },
+    {
+      "from": "sota-code-security",
       "to": "sota-confidential-computing",
       "weight": 1,
       "targets": [
@@ -4700,14 +4709,14 @@
   "link_forms": {
     "@path import": 3,
     "generic ('the language skill')": 22,
-    "md link, other skill": 1979,
+    "md link, other skill": 1981,
     "md link, outside skills/": 3,
-    "md link, same skill": 2895,
+    "md link, same skill": 2896,
     "name (backticked)": 456,
     "name (bare)": 240,
-    "name+file (backticked)": 964,
+    "name+file (backticked)": 966,
     "name+file (bare)": 180,
-    "own rules/NN": 3123
+    "own rules/NN": 3124
   },
   "link_forms_linked": {
     "@path import": 0,
@@ -4717,9 +4726,9 @@
     "md link, same skill": 0,
     "name (backticked)": 441,
     "name (bare)": 196,
-    "name+file (backticked)": 959,
+    "name+file (backticked)": 961,
     "name+file (bare)": 168,
-    "own rules/NN": 3015
+    "own rules/NN": 3016
   },
   "rules_index_style": {
     "link": 42
@@ -5828,6 +5837,7 @@
         "sota-devsecops/rules/09-gates-that-hold.md",
         "sota-devsecops/rules/11-after-the-gate-fails.md",
         "sota-kubernetes/rules/04-gitops-controllers.md",
+        "sota-ml-engineering/rules/04-evaluation-validation.md",
         "sota-rust/rules/07-tooling-ci.md",
         "sota-secrets-management/rules/04-detection-and-remediation.md",
         "sota-shell-scripting/rules/02-robustness-correctness.md",
@@ -7765,7 +7775,9 @@
         "sota-ml-engineering/rules/07-security-governance.md"
       ],
       "router": [],
-      "other": []
+      "other": [
+        "sota-code-security/rules/15-instruments-and-guards.md"
+      ]
     },
     "sota-ml-engineering/rules/05-deployment-serving.md": {
       "index": [
