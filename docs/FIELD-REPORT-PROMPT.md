@@ -217,6 +217,10 @@ ledger entry, with the command that produced the label: **verified** (reproduced
      edits under `--repo` alone, so it printed "No Edit/Write of a changed file" and no cutoff.
      From 2026-12-11 a warning under the cutoff counts Bash calls after it that look like writes to
      a changed file; with that warning present, a `read only after` row is not settled by the table.
+     Untracked files count whole as changed files; from 2026-12-12 the "Changed files" line prints how
+     many are untracked, and a hit in an untracked file older than the transcript is tabled
+     pre-existing (by mtime), not as a new hit. In an older paste, a `not loaded + new hit` row whose
+     hit sits in an untracked file is a lead to check the file's age, not a routing gap yet.
    - **Process gaps are findings about rule shape** (category 2): a rules file governing the
      work whose checklist was never read or never re-read after the last edit (BUILD step 4),
      or an audit session that ran none of a loaded file's probes. Record them even when the
@@ -232,7 +236,7 @@ ledger entry, with the command that produced the label: **verified** (reproduced
      only where you can reproduce the artifact (step 4: your own repos, a public diff). Elsewhere
      the verdicts are labelled **not reproducible here**, like any other claim you cannot re-run.
    - **The hooks section is the outcome evidence for a hook** (check E3, since 2026-11-18). Every
-     note marked `followed no` or `partly`, and every signing refusal retried without a check, needs
+     note marked `followed no`, `partly` or `late` (since 2026-12-12: read only after a later write to the file it was about), and every signing refusal retried without a check, needs
      the reporter's reason. A missing reason is unverified; a pattern of unfollowed notes on one
      hook is a finding about that hook's text or trigger, not about the session. A row of zeros
      says nothing about registration: a silent hook leaves no record.

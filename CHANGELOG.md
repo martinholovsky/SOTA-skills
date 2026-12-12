@@ -5,6 +5,24 @@ All notable changes to SOTA-skills are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- **Intake of a 2026-12-12 field report from a docs-only workspace session** (`docs/ADOPTION-LOG.md`).
+  - `scripts/action-rules-hook.py`: a shell write's code-rules note now matches triggers against the
+    text written to each path (`written_content`), not the whole command. One heredoc that edited a
+    `.md` and `setup.sh` through a helper credited `role` in the Markdown prose to `setup.sh` and named
+    the authorization rules file; a computed target now gets the language note only. Self-test arms
+    from the report's reproduction; reverting the fix fails the two `role` arms.
+  - `scripts/session-load-audit.py`: a note is `late (N writes before the read)` when the file it
+    named was read only after a later write to the file the note was about, where it printed
+    `followed yes`. On the reporter's transcript: `yes` at HEAD, `late (1 write before the read)` now.
+  - `scripts/session-load-audit.py --diff`: the "Changed files" line prints the untracked count, and
+    a hit in an untracked file older than the transcript (mtime) is tabled pre-existing, not new.
+  - Router principle 7: the number-is-a-claim rule covers design docs and decision records, and a
+    figure next to a citation is quoted from it with a locator or marked "estimate, not measured".
+  - `commands/sota-report.md` E3, `commands/sota-audit.md`, `docs/FIELD-REPORT-PROMPT.md`, README:
+    the `late` verdict, and the untracked-file reading of an older diff paste.
+
 ## [1.65.1] - 2026-12-12
 
 **Front door checked:** action-rules-hook.py · session-load-audit.py

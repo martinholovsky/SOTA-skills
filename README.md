@@ -1812,7 +1812,8 @@ The report then does a verdict walk over just those rules files,
 fixing nothing. It proves process and finds leads; it does not prove a rule was applied (in its
 first real run 4 of 9 sampled hits were real), and it prints no command text or project paths.
 Since v1.56.0 it ends with **Hooks that acted**: every refusal, note and Stop block a library hook
-produced, and whether each file a note named was read after it. Since 2026-12-01 it also counts each
+produced, and whether each file a note named was read after it (since 2026-12-12, `late` when only after a
+later write to the file the note was about). Since 2026-12-01 it also counts each
 **ask** (a hook handing the decision to a permission prompt), whose resolution the transcript does not
 record. `/sota-report` (check E3) and
 `/sota-audit` paste it and ask why each note was not followed, which is the evidence on whether a
