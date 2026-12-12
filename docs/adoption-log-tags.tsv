@@ -1,0 +1,383 @@
+# Failure-type tags for docs/ADOPTION-LOG.md rows: key<TAB>tags (primary first)<TAB>claim excerpt (for humans; not read).
+# Key = sha256(section heading + NUL + claim cell)[:12]. Maintained with scripts/ledger-tags.py (--check, --untagged).
+# Taxonomy: silent-zero = a check returned a false absence, zero, empty or pass (the agent's own command, a tool's default, a probe); routing-miss = the owning skill or rules file never loaded for the work, or a routing reminder had no effect; in-context-broken = a rule was in context and broken anyway (report category 2); unverified-claim = a number, status, cause or summary went into an answer or a durable artifact without a check; hook-false-trigger = a library hook fired on text that was not the thing it guards; hook-blind-spot = a library hook did not see a shape, a write path or a platform it should cover; status-lost = an exit status was lost or a gate did not gate (pipe, newline, process substitution, chain); shared-state = an action hit state beyond the session (another session, a VM, a remote, a transcript, memory); instrument-defect = a library script, command or gate that measures or checks mis-measured or missed; library-wrong = library text was wrong or contradicted another rule (report category 1 or 5); coverage-gap = real surface with no rule in the library; worked = a control or rule caught something (report category 6); other = none of the above
+# First tagged 2026-12-12 by one reader (the maintainer session), all 379 field-report finding rows then present.
+e85cd42bc6df	silent-zero	F1 — an empty operand list hands the callee its default scope; zsh `NOMATCH` ins
+5447d32b4c38	silent-zero	F2 — `\s` silently matches nothing in `git grep -E` on macOS; §2f named only wor
+66c30f36f9ac	coverage-gap	F3 — nothing says whether a stack profile may set a severity
+7dde3eb53237	other	F4 — a delegated "name the chain" pass had its output withheld by a safety class
+1e78934d23a1	worked	F5 — refuter, positive controls, "every test must be able to fail" paid for them
+a85a01c44a41	routing-miss	F1 — with routing in place, agents invoke the router and stop (20/20 router, 0/2
+683e6d1a2665	silent-zero,coverage-gap	F2 — rules/02's bolded rule is scoped to counts; a no-match *extraction* in `$( 
+b9d877c9daf9	coverage-gap	F3 — billing meter lag and in-flight credit reservation are undocumented
+c4cf999fcea3	unverified-claim	F1 — a coverage doc was script-generated, then hand-edited; a later data change 
+83909d096112	silent-zero	F2 — a working-tree `gitleaks detect --source .` passed a high-entropy canary to
+febe1e4c2ddd	other	F1 — the default install puts mostly off-target rules text into context. About 9
+f35c4a1fbb62	unverified-claim	F2 — I restated a summary line ("partial reads → NULL") as a measured result
+9b42d8f23be0	other	F3 — in an agent shell whose stdin is an open socket, a bare `cat > f` blocks un
+c56fb4c54e93	status-lost,silent-zero	F4 — `cd "$UNSET" 2>/dev/null \|\| cd <fallback>` never falls back in zsh: `cd "
+d4ae4a19a207	unverified-claim	(SOTA-skills F1) `/sota-resume` handed a "report it upstream" deferral to the op
+4b94a9aca115	shared-state	(SOTA-skills F2) a branch-delete command built from the session's own `--delete-
+02f15b7b5ac7	in-context-broken,silent-zero	(SOTA-skills F3 + red-team F1) zsh `EQUALS` on an `echo =====` separator: two se
+2506a6d217f2	shared-state	(ML-proxy F1) selecting processes by command-line substring matches the selector
+7dbf00945fdc	silent-zero	(ML-proxy F2) a decision-rule report printed only passes, and a suffix filter dr
+e093e15e82f5	coverage-gap	(ML-proxy F5) an operating threshold set at a quantile of training-row scores
+6f444f616e7f	unverified-claim	(ML-proxy F3) a brief to other agents restated a premise from the author's summa
+2a893418cb3e	hook-blind-spot	(red-team F3) the authorization trigger's `\brole\b` misses `require_role`, `.ro
+fe4f09fbf3a5	hook-false-trigger	(SOTA-skills F5 + ML-proxy F4 + red-team F3) bare-keyword false triggers: `\bema
+a285721ef253	worked	(red-team F4, ML-proxy W1–W4, SOTA-skills F4) mutation probes that must fail for
+bee9a4b1eb66	library-wrong	(SOTA-skills F6) `sota-python` rules/05 §8b said the 3.14 docs print the undersc
+6319ebd85f32	in-context-broken	(F1) the rules/06 `EQUALS` row was read at 07:30:02Z and broken at 07:31:02Z: a 
+edad046b542c	silent-zero	(F2) BSD `find` on a symlinked starting point returns only the link; rules/06 §2
+c37d7d5e02e7	instrument-defect,silent-zero	(F1) checklist probes that never ran: `sota-javascript-typescript` rules/02:323 
+c5ffbd4a0df7	instrument-defect	(F1) a gate that runs every checklist `grep` probe
+61283566874d	in-context-broken,silent-zero	(F2) zsh reads `"$v[…]"` as a subscript, even in double quotes (`"$v[A-Z_]*"` → 
+7fabb3b761f6	instrument-defect	(F3) the denylist's reach stops at the tree; a branch name published an internal
+20c92230ee7c	status-lost	(F4) an unasserted scripted edit of remote text (a PR body)
+d278e863a268	silent-zero	(F1) by default ShellCheck does not report an unset ALL-CAPS name (SC2154), so a
+a45699fc7174	coverage-gap	(F2) a load/modify/dump edit of a hand-maintained JSON file rewrites untouched l
+99b2f474d620	routing-miss	(F3) building an argparse CLI never routed to `sota-cli-ux`, whose rules/02:113 
+84c9ebd7154f	silent-zero	(F4a) a round-trip property passed while the real consumer crashed, because enco
+19a7762e47ef	hook-false-trigger	(F4b) two more false triggers of the code-rules hook: `\b403\b` on an HTTP-statu
+4fbbd459c757	instrument-defect	(F1) `/sota-resume` classifies a deferral by its *form* (does it name a trigger?
+f80783d13d96	shared-state	(F2) `podman machine stop && start`, run "to speed up a long gate run", ended a 
+384e878260c7	shared-state	(F3) a `127.0.0.1:2222` NAT forward reached another VM; `accept-new` pinned its 
+15c7c93867ad	in-context-broken,hook-blind-spot	(F4) the zsh `EQUALS` cut again with rules/06 §1 loaded; the hook was not wired 
+c232b0074311	worked	(F5) a mutation probe found a self-test case that could not fail; a mutation tha
+613b0383bf39	in-context-broken,hook-blind-spot	(EDR-B F1) zsh `NOMATCH` slipped three times with rules/06 loaded, and the `EQUA
+e71cc8f664cf	hook-blind-spot	(EDR-B F1, the hook half) refuse an unquoted glob in a flag value
+795254c24305	hook-false-trigger	(EDR-B F2) bare `session` fires the code-rules hook on an ETW tracing session
+7d4cec9d241f	routing-miss	(Desktop F1) routing never reached host hardening: every rules file read came fr
+cb2372130932	coverage-gap	(Desktop F2) forcing AppArmor's shipped `flags=(unconfined)` profiles into compl
+ca5eeb5651d7	status-lost,silent-zero	(Desktop F3) zsh leaves `BASH_REMATCH` unset, so an "N/N checks passed" guard ac
+de8ff25c4101	coverage-gap	(Desktop F4) `pam_faillock` fails open when its tally directory is unreadable to
+3dc2898d0e8a	hook-blind-spot	(Desktop F5 + the morning EDR report's F4) a `git pull` brings a new default-on 
+615b755bb69b	in-context-broken	(Desktop F6) a severity was raised without first asking, with principle 2 in con
+9556785d3043	library-wrong	(SAST F1) `sota-rust` rules/07 §4a says `rustc-wrapper` "ran on `cargo check` (n
+4ed9b3d622c5	library-wrong	(SAST F2) R7.2's example reads as "build-mode `none` is safe"; for CodeQL Rust i
+2d3c33421e4d	routing-miss	(SAST F3) router rule 13 did not fire for "change how the SAST wrapper invokes a
+63afa4b525e7	instrument-defect	(SAST F4) `/sota-close` step 1's list of where a wrong claim travels omits **a d
+8b7906ad49f2	hook-blind-spot	(SAST F5) the zsh `EQUALS` hook is plugin-only on a symlink install
+d82ed254067f	library-wrong	(Maint. F1) AGENTS.md said the negative-control harness reads the COMMITTED tree
+0d392a2a1425	in-context-broken,status-lost	(Maint. F2, F4) zsh no-word-splitting and a `;`-sequenced verifier after a faile
+c2952ff304c4	in-context-broken,unverified-claim	(Maint. F3) four unmeasured mechanisms written into rule text in one session, wi
+fcc8fc23d734	other	(Maint. F5) the router line cap blocks every new code-rules hook trigger
+edce48447331	library-wrong,shared-state	(F1) rules/08 §3's "point the output elsewhere" (`CARGO_TARGET_DIR`) led an A/B 
+3ff2109e7c6a	in-context-broken,status-lost	(F2) rules/01 §2a's re-raise form was broken 11/11 in backgrounded commands; pro
+7ff7e0a88430	instrument-defect	(F3) `/sota-close` step 1's propagation search and step 3a's loop stop at the re
+686c49342909	silent-zero,instrument-defect	(F1) `/sota-close` says to grep the memory directory; on the reporter's install 
+4339b5dba1b5	unverified-claim,routing-miss	(F2) a slowdown was blamed on a co-tenant build, written into an agent file, mem
+8543d53c015c	unverified-claim	(F3) a shared VM resetting every connection was called "wedged"; `last -x` showe
+8e39424e6029	unverified-claim	(F4) "which volume holds this VM's disk" answered from its default path, whose p
+43568674d48a	silent-zero	(F5) a skip-if-done prefix glob `r_${name}_*` matched a sibling's card, so a 236
+55cc526a072e	shared-state	(F6) a cloud CLI's `create … --raw` output printed a live credential into the tr
+8014132a8f27	silent-zero	(F7) `%(upstream:track)` compares against the local remote-tracking ref, so a br
+343b7039f56e	instrument-defect	(F3) deferrals without the `**DEFERRED —` marker are invisible to invariant 27 a
+209f7e55fc65	other	(F1) a symlink install whose checkout is on a feature branch serves unreleased t
+787432c8c59b	unverified-claim	(F4) a search tool's summary was cited as the page
+96dcd04144d1	unverified-claim	(F5) regex counts quoted without a sample of their matches, four times in one se
+39b8580a3d94	library-wrong	(F1) `sota-python` rules/05 §2's memory cap, `preexec_fn` + `setrlimit(RLIMIT_DA
+83d1a4f2ee89	shared-state	(F2) an ad-hoc analyzer run reached 28.4 GB resident and swapped the host; rules
+11f26ee6697e	unverified-claim	(F3) after compaction, a number from the summary was written into an agent file 
+cc0ccdfd3ff0	worked	(F4) a second positive control on a before/after harness caught a defect that wo
+42b94607fe5d	hook-blind-spot	(F5) the symlink-install branch warning runs only at SessionStart; a long sessio
+d365a55c1156	hook-false-trigger	(F6) four code-rules-hook false triggers (`Bearer`, `Authoriz`, a `Session` clas
+53782a971f26	silent-zero	(F1) `rg` skips a **tracked**, force-added file under an ignored glob; rules/06'
+dc27a335e291	in-context-broken	(F1, broken-rule half) rules/06 §2's same-invocation control and §2d's no-stderr
+40613603b41c	worked	(F2) `/sota-close` step 1 caught three committed wrong claims; sharpen it with "
+e46f265e8e6a	instrument-defect	(F3) `/sota-resume` §1 cannot see work nobody described: another session's outpu
+6cc8ca9fdb92	shared-state	(F4) a remote `pkill -f` inside `ssh vm '…'` is the suspected cause of a masked 
+a5d520cccff8	hook-false-trigger	(F5) the code-rules hook fired login and session rules on a red-team corpus gene
+ca4484dab9b7	status-lost	F1: a newline in a multi-line command is a `;`, so an edit that asserts its repl
+c7d1c99b8f3b	shared-state	F2: a `/proc/*/cmdline` kill loop sent over ssh killed its own shell
+6e2bbc0250b6	hook-blind-spot	F3: `set -- $p` in zsh sets one parameter (`ssh -p "$2"` → `Bad port ''`), and t
+76e81aab7e40	hook-blind-spot	A hook check for F1 or F2
+c33331b8be56	unverified-claim	F1: an agent's count restated with a different noun reached the release notes ("
+f0ac78eeb08b	instrument-defect	F2: invariant 42 C4 reads only the physical line carrying a link, so a wrapped B
+c31aa4bb8553	unverified-claim	F2 count: "three agents observed it"
+466fa5b4e740	instrument-defect	F3: invariant 43's cite-placement rule is written only in the ledger and the par
+f10128ff8b2c	instrument-defect	F3 option (b): make a parenthesised `(§N)` always local
+0da0c0c40e5c	library-wrong	F4: refuted claims sat "in duplicated copies, not in owners"
+b0feff994c64	coverage-gap	F1 — intentionally vulnerable test data feeds the dependency graph (399 alerts, 
+c966c6aea978	unverified-claim	F2 — counts summed from subagent prose went into a ledger record
+2b5902ce0940	hook-blind-spot	F3 — a PreToolUse refusal for `\b`/`\<`/`\>` under `git grep -E` on macOS
+d2a82d2d75fc	worked	F4 — the zsh `===` hook refused a command the always-loaded rule had not prevent
+c20042181e57	worked	F5 — a second scanner caught what the first passed
+f6df7fde9c47	worked	F6 — the harness distinguished "caught for the wrong reason"
+714b21e91546	library-wrong	F7 — rules/06 §2d is incomplete for `grep -q`
+7d7ee87debda	library-wrong	F1: a rule's runnable recipe sat beside its own "not measured" caveat, and the u
+a89ee8ee6c12	in-context-broken	F2: rules in context broken anyway (zsh `EQUALS` and word splitting, a regex `$(
+d1ff17fb84d0	library-wrong	F3: JEP 483's documented `--illegal-native-access` ban, AsyncHTTPClient's "only 
+83389e1bd832	shared-state	F4: a harness task-stop left half-deleted, still-registered worktrees
+dc2b0f997f89	shared-state	F5: branch cleanup derived from PR state has no answer for a branch with no PR, 
+884f09b2962c	worked	F6: mechanisms that paid (the zsh hook, invariants 39 and 44, the pre-commit inv
+94d5eb6c81a9	routing-miss	(F1) the mutation-probe hazard (`inject && run; revert` shell chains, three of s
+98b955a9cebd	silent-zero	(F2) a non-leading `^` in a literal needle matches different lines under ugrep a
+d47cf76359d7	routing-miss	(F1) a hardware-key signing task never reached `sota-cli-ux` rules/03 §9; two of
+b9dd9af852ea	silent-zero	(F2) after the lower PR of a stack squash-merges, a plain `git merge-tree` repor
+7c91be8ccba3	silent-zero	(F3) an unknown lint in a lint level is only a warning (E0602), so the control i
+54061c3d6a8b	hook-false-trigger	(F4) the code-rules hook fires on a CSV reader and on `short_circuit`
+1685cc5a0e38	worked	(F5, F6) the zsh hook caught `echo ======` and a `\b` in `git grep -E` after the
+f56b93535e0e	library-wrong	(F1) `commands/sota-resume.md:33` tells you to run `git log --since=<handoff dat
+31e0b3ef08e8	silent-zero	(F2) a heredoc to `podman exec` without `-i` never reaches the program, and the 
+cb12e73bf69a	unverified-claim	(F3) a script's failure message that asserts a guessed diagnosis is rules/06 §2e
+dcf761516c21	other	(F4) shrinking an agent file into topic files dropped a trap from the always-loa
+927374a114fa	silent-zero	(F1) ugrep 7.8.4 refuses two-sided bounded repetition (`.{0,50}X.{0,50}`) with `
+a93299d57e05	routing-miss,silent-zero	(F2) the router's "load rules/06 on any verify-by-command task" did not fire, a 
+2076466c1393	worked	(F3, F4) the zsh hook refused `echo ======` with no skill loaded; `/sota-close` 
+e0c1e3895a63	unverified-claim	(F1) a count changed its unit across a compaction ("10 Certificate files" → "all
+bbcc535bac60	coverage-gap	(F2) "alert at 30/14/7 days" fires from issuance on a 7-day internal certificate
+ed6c317c052b	coverage-gap	(F3) a provider that requires the key in the URL path; Go's `*url.Error` puts th
+d3cfc7f2e57f	status-lost	(F4) a gate's output filtered to the lines you expect showed five "passed" lines
+baa9d10c477d	silent-zero,in-context-broken	(F1) zsh `NOMATCH` aborted every `rg` in a counting loop because one operand (`c
+4818ebfc68d0	silent-zero	(F2) `git stash` as "measure as of HEAD" left the new untracked file in place, s
+cff70e150692	routing-miss	(F3) the router's "load rules/06 on any task verified by command" and step 4's g
+9f4bf66a3a5f	status-lost	(F1, mechanism) `rsync --info=progress2 … 2>&1 \| tail -1 && next` ran `next` af
+c3f81c1646b0	routing-miss	(F1, "rules/06 was loaded, rules/04 was never opened")
+71492f00f413	library-wrong	(F1, "the always-on block teaches `&&` without the pipe caveat")
+932ffd75b346	unverified-claim	(F1) a plan's "untried … zero in-repo prior art" was repeated as a recommendatio
+dae36b6a4ff4	instrument-defect	(F2, gap) nothing joins *measured limits* (results files, non-gating CI output, 
+54aa0716827f	routing-miss	(F3) the routing hook was in context on every prompt and did not fire for a "wri
+0c8803f63e36	worked	(F4) worked: the zsh-EQUALS hook refused a `======` separator before rules/06 wa
+d6326bdc599e	status-lost	(F1, mechanism and "repeat of 2026-08-26") a `done < <(producer)` loop exited 0 
+fe9db69adcbe	hook-blind-spot	(F1, "`code-rules-hook.py` is silent on a `.sh` Write with `< <(`, while a `.js`
+9ee240c3ca07	silent-zero	(F2, mechanism) `!contains(string!(.message), "probe")` also matched the JSON ke
+28cc2eba1afe	coverage-gap	(F2, "the observability rules/01 audit item misses it")
+75fd0a659bdd	silent-zero	(F3, mechanism) `sort -u -k2,3` dedupes on the key, not the line
+8f21c852d412	hook-blind-spot	(F1, full report) a candidate second hook row, `\|\s*head\b` under pipefail, dec
+b1a5a6aa06b9	coverage-gap	(F2, full report: owner check) detection rules/02 §2 covers a source going silen
+5baaadff387b	silent-zero	(F4, full report) a LogsQL `{field="…"}` stream selector returns 0 on a store wi
+a3966885cf01	library-wrong	(F5, full report: mechanism) `sota-docs-workflow` rules/02 §1 says to escape `\|
+ff73adbbf65f	silent-zero	(F1, mechanism) a jq neutraliser built as `gsub("[\\u0000-\\u001f]"; "")` kept E
+1cca31d0a9e5	coverage-gap	(F1, gap) nothing tells a reader to verify a neutraliser on bytes; jq regex synt
+1cb2b32846de	silent-zero	(F5) in jq, `x?` on a wrong type yields no value; `nothing as $v` ends the progr
+01a6f0ff6011	instrument-defect	(F3, gap) the repository has no gate for invisible or bidi code points, though `
+3fd35aaa9d92	other	(F3, mechanism) whether the model emitted U+202E or a `\u202e` escape was decode
+249b055c93fc	hook-blind-spot	(F4) `TEST_PATH` matches `test_*` and `*_test.*` but not `test-*` or `*-test.*`;
+c75bcc04b143	hook-false-trigger	(F4, data) `\bSELECT\b` under `re.I` matches jq's `select(`; `session` matches a
+7bee5029d7b1	unverified-claim	(F2) router principle 7 did not fire for paraphrased vendor facts in a shipped R
+b42e53037d72	silent-zero	(F1) the rules/09 invisible-code-point probe returns a false zero where `grep` i
+0fe0247888d2	instrument-defect	(F1) "411 of 4,318 checklist lines start a probe with `grep`, 0 with `command`/`
+7e51f64eb735	worked	(F1) "without the control the sweep would have certified files holding literal U
+dff42b3a7727	silent-zero	(F1) rules/06 lines 188-199 document this wrapper; `sota-skill-security` rules/0
+0bb337d693e7	routing-miss	(F2) rules/06 never opened during the build; three NOMATCH aborts; the hook refu
+e8f952ad0142	routing-miss	(F3) the Go language skill never loaded with 7 `.go` files edited; the hook fire
+bc16c0441b38	hook-false-trigger	(F4) two triggers matched code comments
+b2cb521283aa	coverage-gap	(F5) Go accepts the invisible characters; `gofmt` rejects only the BOM
+2f2634b5811f	worked	(F6, worked) the positive control, a golden set, mutation probes, pre-commit gat
+9ee08327a536	library-wrong	(F1) rules/06:436's "one-sided `X.{0,200}` … compile" is false for a starred cla
+368258de6d00	silent-zero	(F1, found on the way) the report's BRE `…[^;]\{0,200\}` run as `ugrep` by name
+fe58f3a20e5e	library-wrong	(F1) the quoted clause has one copy, rules/06:436; ADOPTION-LOG 9310 records the
+8eb4a4123da9	in-context-broken,hook-blind-spot	(F2) `--include=*.rs` (11-13 12:55:20Z) and `for f in $L` over a `$(…)`-filled `
+17409c46bfa5	hook-false-trigger	(F3) the code-rules hook told the reporter to read pagination rules for `offset(
+32b453fd3236	worked	(F4, worked) sota-close step 1 found three wrong claims already pushed, step 3a 
+b7d4f8fe514c	silent-zero	(F5) a fixed 48-byte read past short datagrams passed on glibc and failed under 
+69c4be03b182	coverage-gap	(F5) no rule says "vary the bytes after the input"
+d01424529b2a	unverified-claim	(F1) the audit report said nine rules files' checklists were "walked, item by it
+9f92cff2e998	instrument-defect	(F2) the load audit drops a read made through `cd <skills dir> && … <relative pa
+47231190d074	hook-blind-spot	(F3) `for p in $progs` after `progs=$(…)` ran once over 25 names in zsh; the hoo
+0635cc5531d5	coverage-gap	(F4) a gate's hand-kept list replaced by one derived from source disarms a renam
+1dea18d9aa00	hook-false-trigger	(F5) the pagination row fired on "offset maps" in a CI script
+8022f4150c66	worked	(F6, worked) the `EQUALS` hook blocked `======`; the repository's gates carried 
+a42815253c98	library-wrong	(F1) a bound `$parent` compared with an indexed record-link field plans a `Table
+617df17c2c7e	library-wrong	(F1) mechanism "the bound form defeats the index; the rule presents parameterisa
+57b99d216d05	library-wrong	(F1, second instance) `UPDATE … WHERE key = $k AND (score != $s …)` scans; the s
+6479841bb0c6	library-wrong	(F2) `Iterate Index` is stale; 3.2.6 reports `IndexScan`/`TableScan`
+41a03c84dbb5	silent-zero	(F2) `EXPLAIN` on an `UPDATE` returns `[]`
+489aec9f6841	routing-miss	(F3) `sota-databases` was never loaded although the work was query and index tun
+fa382e01561e	other	(F3) the `--diff` table: golang rules/04 "loaded + new hit", rules/01 "not loade
+14689e3de08b	coverage-gap	(F4) `if _, ok := ctx.Deadline(); ok { return ctx }` lets a long job deadline re
+794059b2e62f	coverage-gap	(F5) a p99 in the `+Inf` bucket is reported as the largest finite bucket edge
+a564df6bcdcb	coverage-gap	(F5) neither point is covered
+d33f68ce8c34	silent-zero	(F6) framework Python's rewritten command line makes `pgrep -f 'python3 …'` miss
+9840f8b62616	worked	(F7) the EQUALS hook blocked `echo ===`; a positive control caught a case-sensit
+683b371d4a62	library-wrong	(F1) for `count() … WHERE f = <v> GROUP ALL` only a literal plans `IndexCountSca
+bafa6041ac9b	library-wrong	(F1) the mechanism is the bind form; a CBOR SDK or another version might differ
+b0c25d3312bd	library-wrong	(F1) `x != NONE AND x > 0` loses it where `x > 0` keeps it
+79cd245b6c6a	library-wrong	(F1) the bound plan used a different index and counted 139,863 against 189,042; 
+37a21854a41f	silent-zero	(F2) interactive zsh runs a `#` line as a command; `NOMATCH` on `(…)`; text afte
+336b1dfee734	coverage-gap	(F2) no coverage
+cf89ed3ab2a7	other	(F3) the handed-over command was retyped and dropped the timeout the agent's own
+38df0122e591	routing-miss	(F4) the upgrade never routed; `sota-devsecops` rules/03 was never opened before
+8a4f712a6674	coverage-gap	(F4) §3.7.1 covers only writing the hold, not reading one before moving the pin
+cf16e7c451d3	routing-miss	(F5) the threshold guarded tracked allocation; the OOM came from untracked memor
+cba141208b31	routing-miss	(F1) the signing steps ran with neither owning rules file opened; no `gpg --card
+dc941ee17744	routing-miss,in-context-broken	(F1) the router was loaded 29 s before the first signing and its BUILD step 2 wa
+4e4cfcb9028b	routing-miss	(F1) devsecops's description has no word for signing a commit or a tag, GPG, Ope
+f3a1894b701e	routing-miss	(F1) the 2026-11-01 intake rejected trigger words because "the pointer from the 
+d6c4708d63c3	other	(F2) the repository requires signed tags only; the agent signed every commit; `-
+c56fd5760d29	unverified-claim	(F3) twice in one session a doc's silence was written down as "no" and merged
+161f5a657ed2	worked	(F4) the zsh hook refused `--include=*.yml` and `echo ======`; rules/06 §1 says 
+f3916389015a	worked	(F5) `/sota-resume`'s publishing obviation test found the real blocker
+d69f51b45bb5	coverage-gap	(F1) rules/09 writes the candidate as one reused name, and none of its three req
+ca9f3c243b2a	coverage-gap	(F1) twice a fresh push of a reused candidate was served at an older digest by e
+6db886e8a1b8	coverage-gap	(F2) observability rules/04 has no `for:`-window guidance; "my `for:` control al
+6e3d040dcf0c	coverage-gap	(F2) `for:` resets on any evaluation where the expression is false, so `rate(x[W
+0f9b7c66fc0b	coverage-gap	(F3) rules/13 §13.6 does not cover a fixed build missing from the base's package
+1b26c065ac0d	library-wrong	(F4) a bound string that parses as a UUID arrives as `uuid`; writes into a `stri
+4486a2fe5c57	instrument-defect	(F5) the probe runner strips `2>/dev/null` from inside a quoted pattern, so `gre
+f5862b91443f	instrument-defect	(F5, broader) every fixture's `good/` should hold the needle's nearest non-match
+107a75913397	routing-miss,in-context-broken	(F6) `sota-devsecops` was invoked for the work and its BUILD step 1 says to read
+ced3e64a64fb	coverage-gap	(F7) rules/16 has no fail-open guidance for a cache
+e6d0f4f4862d	hook-blind-spot	(F1) 126 Bash calls wrote Go source files against 20 Edit/Write, so the code-rul
+b9c6b4d76364	hook-blind-spot	(F1) the code-rules hook keys on Edit/Write; `ci_edit` covers heredoc writes but
+c7f1ccb65d0e	routing-miss	(F1) the route reminder rode on every prompt (41 records) and produced no re-rou
+86fe458e7b99	coverage-gap	(F1) a real fail-open defect in code written this session: a robots.txt fetch di
+a595e9d12b71	coverage-gap	(F2) `kubectl port-forward svc/X` binds one backing pod
+407c5975bf2c	coverage-gap	(F2) per-pod refusals 183 on one writer, 0 elsewhere; OOMKills; concentration as
+a7fc9cbba607	coverage-gap	(F2) `sota-databases` rules/02 §3 says nothing about which frontend absorbs a ba
+53dbd4973608	in-context-broken	(F3) two code-rules notes during auth edits were not followed; no defect shown
+a1834fce022f	worked	(F4) the zsh hook prevented a one-pass loop and a `\b` false zero; `/sota-close`
+9d73257e98ce	in-context-broken,shared-state	(F1) `pkill -INT -f '<pytest command line>'` at 09:39:19Z, 3 h 56 min after rule
+8fcd45354aef	shared-state	(F1) "the follow-up `ps` listed three `zsh -c` wrapper shells; the test processe
+d09a0528251f	shared-state	(F1) "whether `pkill` signalled my own wrapper shell was not verified"
+be7e805513ef	hook-blind-spot	(F1) no library hook inspects `pkill`/`pgrep`
+a136f28c8346	shared-state	(F1, G) the prior intake is "2026-10-24 (F2 there)" with a refusal hook rejected
+071c7f1beb6a	shared-state	(F1, falsifier) replay the local corpus for `pkill -f`/`pgrep -f` before and aft
+7152dfdb46a4	unverified-claim	(F2) "typically completes in under an hour" written at 22:45:49Z from four watch
+30fe24af5309	coverage-gap	(F2) rules/04 §1 "says nothing about whether the evidence is a representative sa
+739dbbba374e	coverage-gap	(F2, falsifier) rules/02 §6 may already require sample provenance
+29e440fa0862	instrument-defect	(F3) `--diff` refuses any repo with more than 500 untracked files, and "pass a n
+6aa029028033	in-context-broken,status-lost	(F1) `gh pr merge 42 --rebase 2>&1 \| tail -2; git stash push … && git switch -q
+6830b2a96c40	in-context-broken	(F1) the rule was in context: the block's `&&` line (`~/.claude/CLAUDE.md`:25, f
+e3da20affdf3	status-lost	(F1, G) has it happened before
+0192db48a96c	silent-zero	(F2) the wrong-password VM test (toolu …M7Qk, "written 12:10Z") passed because p
+2417b9a86a8a	routing-miss	(F2) the rule exists (`sota-testing` rules/09:31-36) and no hook routes to sota-
+d82a49ba7236	routing-miss	(F2) the 2026-10-30 report's item (2) and router rule 20
+b4e65611588d	coverage-gap	(F3) the library has no Ansible owner: `Ansible` 0, `playbook` 17 (none Ansible)
+0f017f912c73	coverage-gap	(F3a) a `that:` assert `policy_text is not search('(?m)action:\s*(?!Post\b)\w+')
+3ffe21e2d4c3	coverage-gap	(F4) polkit facts: (1) a kept authorization is per action id and subject; `imply
+f9563fe52555	hook-false-trigger	(F5) three code-rules false triggers: PAM on a watched-path list, session on `DB
+5005093070dc	instrument-defect	(F5) the audit's hooks table and file table disagree (rules/03 "never read" at 1
+44479dea52fb	hook-false-trigger	(F5) the action hook's upload note fired on a heredoc copying a script into a VM
+83b5ad17c754	worked	(F6) the VM caught six defects; mutation probes; `/sota-close` 3a; two zsh refus
+1df2a7a888cc	silent-zero	(F1) in the agent shell `find` is a snapshot function running bfs (`# Shadow fin
+f97fe7dc76d2	library-wrong,silent-zero	(F1) `sota-ruby` rules/04:351 ships `find . -name .rubocop_todo.yml -newermt "6 
+3bcfe47bc6ec	silent-zero	(F1) `-mtime -183` is a portable rewrite; four other flag sets agree between bfs
+6461f8bc5d4a	silent-zero	(F1) exposure: 1 probe line uses `find … -newer*`; 75 lines in 349 skill files u
+5257e97bf603	instrument-defect	(F1, "why") `check-probes-under-agent-grep.py` replays probes under the snapshot
+ab200da38d06	silent-zero,in-context-broken	(F2) `sed -n '/G1[89]\|y/p'` prints nothing on macOS; `sed -E` with a bare `\|` 
+65eea22c170b	library-wrong	(F2) §2f's heading list (`\b \< \s \w \d`) omits `\|`, and "the heading names `g
+1f7badab8ef8	hook-blind-spot	(F3) `c=abc; echo $c:libs/x` prints `abcibs/x`; `zsh-equals-hook.py --check` on 
+325105eb36ce	in-context-broken	(F3) rules/06 row 7 documents this (adopted 2026-10-18); not live text at the in
+56e1f6813920	hook-blind-spot,routing-miss	(F4) ~150 lines of Node code written as string literals in Python files through 
+9b019a6fbdb0	coverage-gap	(F4) 0 hits for `registerHooks`/`module.register` across 551 `.md` files
+22901658c56d	coverage-gap	(F4) hooks registered from an `--import` preload break `require()` of ESM; from 
+474a7b5ef91c	worked	(F5) zsh hook refusals 13 across the session; it survived three compactions
+0ba7178e161a	worked	(F5) mutation probing and `/sota-close` step 4 caught defects
+27f140ca69e8	silent-zero	(F1) `gh pr checks <pr> --watch` on a fresh PR returns at once with `no checks r
+50349f2e8411	silent-zero	(F1) evidence: 19 transcript hits for `no checks reported`, 56 `--watch` invocat
+59682a44618c	worked	(F1) the session merged only after a separate bucket read and `mergeStateStatus`
+04c6aaceaea1	silent-zero	(F1) the related "pending" variant is "noted twice in the ADOPTION-LOG"
+06785ab2986b	coverage-gap	(F1) `gh pr checks --watch` has 0 hits in `skills/`
+76fb5437133c	routing-miss	(F1) rules/09 is about 95 lines; shell rules/01 §3 was "loaded via SKILL at turn
+edd051ccd802	shared-state	(F2) `git add -A` during a running background job swept its in-flight files into
+0efda205a2c2	coverage-gap	(F2) the "never `git add -A` blind" rule lives only in `/sota-close`; `sota-shel
+f91083f975f9	worked	(F3) the action-rules hook refused a `gh pr merge … \| tail -1; git switch` chai
+59c3e172f776	worked	(F4) the zsh hook refused six `echo ===`/`=cmd` separators the reporter wrote
+8faa63b407d9	shared-state	(F1) `$!` after `a && b && cmd &` names a bash subshell, while zsh returns `cmd`
+91f9b97933c5	unverified-claim	(F2) three committed numbers were differences of totals reported as per-item cou
+4b8b8b4df55f	coverage-gap	(F2) coverage: "discordant" 0, "McNemar" 1, "per-probe" 0, "net change" 0, "a re
+c591c1fb166e	hook-blind-spot	(F3) the zsh hook skips a spaced double-quoted value containing `$` (l.588-589 a
+5f3e06a9509d	silent-zero	(F4) a second server failed to bind a port nginx held; `/readyz`, the PID read-b
+ef8cea1337d5	coverage-gap	(F5) bf16 CPU and CUDA disagree on 2 of 21 near-threshold verdicts; float32 agre
+cb1a17530930	silent-zero	(F6) `ssh host 'ls; tar czf - …' > f` corrupted the archive, then `zcat < f \| g
+a1615628f584	hook-false-trigger	(F7) four code-rules notes on outbound-client and data code (`r["role"] == role`
+341292d6421f	routing-miss	(F1) the router was never invoked; the only skill touched was `sota-shell-script
+4a0bd1654673	routing-miss	(F1) the reminder "ROUTE BEFORE YOU ACT" appears in 22 user-prompt records, noti
+dc27cccfc32a	routing-miss	(F1) routing misses are already in the ledger (:8338, :9658)
+7abc6535dc49	silent-zero	(F2) `cargo tree -p <agent> -e dev -i url` printed nothing while `url` arrived t
+0f4917cbdbb2	silent-zero	(F2) mechanism: `-e dev` keeps only dev edges; the default is `normal,build,dev`
+056e1c7a6ebf	coverage-gap	(F2) vocabulary over 355 `skills/` + `commands/` files: `cargo tree` 6, `-e dev`
+3e5dcb6fe026	worked	(F3) the zsh hook refused `echo ======` while writing the report; rules/06 read 
+0df881bbb275	worked	(F4) `/sota-close` step 1 caught three committed overclaims and one in conversat
+ea044e904443	silent-zero,shared-state	(F1) `gh run list --commit <short sha>` returns `[]` at exit 0, `.[0]` renders `
+f4072d3a0697	routing-miss	(F1, loaded?) rules/08 §4 never read, rules/09 §5d read only during the closure,
+03a8b99cd34a	silent-zero	(F2) the agent shell's `find` is a bfs function whose order changes per run; pai
+a18fd16e845a	silent-zero	(F3) `git grep -F 'Time Machine backs up'` returned 0 over a hard-wrapped copy; 
+166ed2ecbdee	coverage-gap	(F3, coverage) no rule in `sota-shell-scripting` on phrase searches over wrapped
+6ba1a5cb3204	unverified-claim	(F4) "54,761 files, 1.16 GB" restated a count with a new noun and summed `999M` 
+008736932770	unverified-claim	(F4, optional wording) a `du -h` clause on router principle 7
+78ba21bcc54d	unverified-claim	(F5) an operator-labelled "re-check" fact was written unchecked; `tmutil` later 
+dba186f8395d	instrument-defect	(F1) `--diff … --repo <clean worktree>` (the route the refusal recommends) compu
+6bc584fd1d5d	silent-zero	(F2) `grep -l -E 'A.*B\|B.*A'` returned 0 and was reported as "no file does B to
+1fa98d513bbc	coverage-gap	(F2, coverage) no section covers a line-level AND standing in for a file-level o
+568f4126fb8c	shared-state,routing-miss	(F1) `cut -d= -f1` over a JSON service-account file printed a private key into t
+257d98741a0a	shared-state	(F2) rules/06 §3's class-4 check is scoped to tracked docs; a file cited only in
+fa578c3cc153	other	(F3) `cd <alias> && claude -p` gives the session the resolved path: 8 of 8 probe
+6f8be0adb2e1	unverified-claim	(F4) per-folder `du -sh` summed to ~2.6G against 1.2G for the parent, reported w
+d25e19ac156d	hook-false-trigger	(F6) code-rules on `session` in a docstring; action-rules on a `"roles"` key and
+2216cde8aea9	unverified-claim,routing-miss	(F1) a pre-run gate was replayed only on runs remembered as bad, restricted to t
+33a9595f19a6	in-context-broken,unverified-claim	(F2) four numbers written from recall into durable docs with router principle 7 
+91e259d884b0	instrument-defect	(F3) the invisible-code-point probe (rules/09 §4 checklist) flags ZWNJ inside Pe
+ecbdcf13fe86	status-lost	F1: cmd.exe expands `%ERRORLEVEL%` when it reads the line, so `cmd & echo EXIT=%
+9002f2950651	other	F2: `git commit -C` copies authorship including the date, and `--amend` keeps it
+a09ca05b020e	silent-zero	F3: a grep over a raw file returned the declarations of every candidate value, a
+75036caf391e	silent-zero	F1: a gate keyed on `ZIZMOR_OFFLINE == "1"` runs offline under `ZIZMOR_OFFLINE=t
+aeefba59325a	silent-zero	F2: subjects published to a JetStream work-queue stream with no matching consume
+55339a7672f4	coverage-gap	F3: a fail-closed, `matchConditions`-scoped Kyverno change passed offline tests 
+7a8afaadb2b9	coverage-gap	F4: the rules/08 index row in `sota-shell-scripting/SKILL.md` says nothing about
+18ef7bb65704	status-lost	F5: a step appended after a hook's "nothing of type X staged → exit 0" never run
+b5dcbbb2da42	instrument-defect	F1: `init-gates.sh` exits 1 with no reason when `core.hooksPath` is set
+e1b13efa35d1	instrument-defect	F2: `verify-setup.sh` check 8 FAILs gitleaks wired through `core.hooksPath` whil
+c8530e118430	instrument-defect	F3: checks 10a/10b count a zero-step refused run as executed and as a rejection
+73bc0c5dc4b3	instrument-defect	F4: `/sota-init` inventories a checkout without checking that it is current
+2dab05fb6252	in-context-broken,silent-zero	F6: zsh `NOMATCH` aborted a `for` loop mixing literal paths with an unquoted glo
+f57150d97f31	unverified-claim	F7: an OSV record's second `affected[]` entry was read as "no fix" for the wrong
+4814a76243c2	silent-zero	F8: a file-type ignore pattern dropped committed evidence silently
+37bb02510398	hook-blind-spot	F1: Copilot does not read the user-level `~/.claude/settings.json`, where the in
+a52b7c82f5e8	instrument-defect	F2: 13 of 43 skills reach Copilot as names only while row 1b says PASS
+2803c08114dc	coverage-gap	F3: Copilot's session log `~/.copilot/session-state/<id>/events.jsonl` held the 
+e09ed1a0aa9a	shared-state	F4: a backup, mutate, test and revert sequence issued as one parallel batch of t
+72c5b95fe2a1	in-context-broken,unverified-claim	F5: status words without evidence in the first half, with the standing rules in 
+7df621c40864	library-wrong	F1: over JSON `/rpc` on 3.3.5, a bound string shaped like `ident:ident` arrives 
+330b86164e0d	routing-miss	F1: the session never loaded `sota-databases` while writing SurrealQL bind sites
+20ae0466b2be	hook-blind-spot	F1: a code-rules-hook trigger that sends SurrealQL code to rules/08
+b2cc56a4f4de	library-wrong	F2: an instant `ALERTS{alertstate="firing"}` query reads firing alerts as not fi
+35665da0c8e8	library-wrong	F3: `sota-golang` "string-built SQL is CRITICAL, no exceptions" contradicts the 
+852970dd264c	library-wrong	F4: rules/08 prescribes `CONCURRENTLY` on live tables; a project record says it 
+d7886d4ab467	library-wrong	F4: reproduce the wedge on a distributed storage engine
+8be6ca130b81	library-wrong	F1: whether an SDK's CBOR transport converts the same strings
+5dd4feb8b1c4	in-context-broken,unverified-claim	F5: three absence or number claims sent with the rule against them in context
+9ec2ec7827fe	worked	F6: `/sota-close` and the zsh hook paid for themselves
+9ac2b6b43cdf	unverified-claim	F1: "runner minutes ran out" was written into `ci.yml`, `docs/LOCAL-CI.md`, a co
+d7e4a036b287	shared-state,routing-miss	F2: an unscoped `podman image prune -f >/dev/null` on a shared VM repeated §7.7'
+664c36405b1e	instrument-defect	F3: two install-time defects passed the negative-control harness and failed on a
+c5c4220b8fd5	instrument-defect	F4: `local-ci.py:573` prints a failed job's log tail raw (CWE-150)
+1a8b32565f3e	hook-blind-spot	F4: "whether the hook's pattern missed `argparse` was not checked"
+a16bd6991ea0	hook-blind-spot	F4 follow-on: rank the per-edit picks by relevance rather than table order
+fd92c25419ad	worked	F5: invariants 42, 27, 44, the pre-push CI mirror, the zsh hook, counting before
+6ce5a5643529	routing-miss	F1: router rule 8 sends only "PII in prompts/logs", to `sota-privacy-compliance`
+a55d15cb724d	instrument-defect	F2: `/sota-close` §3a searches for the *names* a change touched, so a relaxed gu
+88e459758c2d	other	F3: detect-secrets' `.secrets.baseline` `hashed_secret` trips gitleaks' `generic
+4bc693725c52	silent-zero	F1: a closure pass reported "0 instances" from a retired cloud listing endpoint;
+b15d6d19ecbd	unverified-claim	F3: a latency max for a third party included the author's own cold-start probe (
+0f1b9b484bf1	hook-false-trigger	F4: the pagination note fired on `--pids-limit 4096`
+d2eb889b2772	routing-miss	F1: an SDK major bump ran a vendor skill's step-by-step upgrade guide to the end
+f4ca0d26cddc	library-wrong	F2: router principle 1 says "Record the end-of-life date beside the version, eve
+7057a26721f7	library-wrong	F2 option A: scope principle 1 to platform, runtime and base-image versions; a l
+a0bef5bc633c	unverified-claim	F3: delegated release-note claims went into tracked docs before they were checke
+bb8a856bcb97	other	F3 aside: a vendor skill's provenance line for the HTTP fork is contradicted by 
+ae51c312c275	coverage-gap	F4: a licence gate reading installed metadata failed closed on a package locked 
+4dce6dcd06f6	hook-blind-spot	F5: the action-rules hook's `ci_edit` misses `f=<workflow> && sed -i … "$f"`
+217cda4dc237	in-context-broken,worked	F6: the zsh `===` reflex, four refusals over two days with the rule always loade
+fed852107a41	instrument-defect	F7: `session-load-audit.py` takes the cutoff from Edit/Write only, so one early 
+c6bbea85c67c	library-wrong	F8: the `sota-python` rules/01 suppression probe runs whatever ruff uvx cached (
+8637555ddd10	silent-zero,unverified-claim	F1: a search capped at `head -2` per word, whose two hits for `query-limit` were
+be6b683b574f	in-context-broken	F1 "Loaded?": rules/09 was read 5 h 49 min before the incident
+6b95fc8b1e17	coverage-gap	F2: `copilot-hook-check.py` parsed `toolArgs` with `json.loads` (documented as a
+8de24e6a2011	coverage-gap	F2: `sota-testing` rules/03 §3.4 assumes a reachable real implementation; §3.3 n
+8a412065a8db	unverified-claim	F1: "100×–10,000× more compute per event" written 34 s after the cited README's 
+b75c2d14eda4	unverified-claim	F1: router principle 7's number-is-a-claim sentence is scoped to agent files, tr
+e2e3b88f7a3d	unverified-claim	F1 §G: no rule covers numbers beside citations in prose
+84482905c3ed	unverified-claim	F1 second instance: "`setup.sh --clone` can now clone" asserted untested
+d1d18ab932c0	routing-miss	F2: rules/06 not loaded until `/sota-close` step 0, ~70 verification commands ea
+40a82ae1f519	routing-miss	F2: the fifth report of the shape; cites :9311 and :9350
+81653507d6d7	hook-false-trigger	F3: `code_rules_note` passes the whole command as every path's content (`action-
+576bdf79faf0	hook-false-trigger	F3: with a computed target, `src_paths` falls back to every quoted source path
+96ba9142939a	hook-false-trigger	F3 reproduction: 5 arms, rules/03 named only when the prose holds `role`
+0798454f6fb4	instrument-defect	F4: "followed yes" for a note read 2.5 h later, after an intervening write to th
+97530ac1c12f	in-context-broken	F4, category 2 on the reporter's side: the note was judged "mostly formality"
+88fd4cf594ba	instrument-defect	F5: pre-existing untracked files produced two false "routing gap" leads
+8e4b79f394b4	instrument-defect	F5: the warning at ~:726 did not fire because 5 untracked against 15 is under th
+0baa881063d4	worked	F6: the zsh-equals hook refused `echo ===` at 12:00:20Z

@@ -259,6 +259,13 @@ jobs:
           python3 scripts/check-invisible-chars.py --self-test
           python3 scripts/check-invisible-chars.py
 
+      - name: Prove the ledger tags parse and their check can fail
+        # scripts/ledger-tags.py joins docs/adoption-log-tags.tsv to docs/ADOPTION-LOG.md rows by a
+        # stable key (heading + claim cell). The self-test holds a known-bad for an untagged finding row,
+        # a stale key, an unknown tag, a duplicate key and an empty scope. --check is not run here: whether
+        # an untagged row should fail CI is a deferred decision (docs/ADOPTION-LOG.md, 2026-12-12).
+        run: python3 scripts/ledger-tags.py --self-test
+
       - name: Prove the session-load audit reads a transcript truthfully
         # /sota-report check E pastes its output as evidence of what a session loaded. The self-test
         # runs synthetic transcripts against this checkout's rules text. Mutation-checked 2026-11-11:
