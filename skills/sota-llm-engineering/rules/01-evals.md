@@ -118,6 +118,12 @@ Known judge biases — design around them:
   it anchors; if you don't, it hallucinates a standard. Decide deliberately
   per criterion (faithfulness → show context; format → no reference needed).
 
+**A judge reply cut short is void, never a verdict.** Check `finish_reason`/`stop_reason` before
+parsing it: a reasoning judge can spend the whole `max_tokens` thinking and return empty content
+([rules/02](02-prompt-context-engineering.md) §6). Leave void replies out of agreement and calibration
+counts and report how many there were; scored as "no answer = wrong", a working judge fails its own
+controls and reads as a bad judge (field report 2026-12-12: 78 of 84 replies empty at a 600-token cap).
+
 Judge calls are LLM calls: pin the judge model version, trace them, and keep
 the judge prompt versioned in the repo. A silent judge-model auto-upgrade
 invalidates every historical score (High finding).
@@ -431,7 +437,8 @@ published claim rested on that 0.00 for several hours.
 - [ ] Any LLM-as-judge validated against ≥50 human labels with measured
       agreement; re-validated on judge model/prompt change; judge model
       pinned and traced; judge prompt versioned in the repo; a judge from a
-      different model family where the eval compares providers (§3).
+      different model family where the eval compares providers; a judge reply cut at
+      `max_tokens` (empty, or `finish_reason: length`) is counted void, not wrong (§3).
 - [ ] Pairwise comparisons run in both orders; verbosity/position bias
       addressed; the judge's consistency rate is reported beside accuracy (§3).
 - [ ] Evals run automatically in CI on prompt/template/retrieval-config/model/pipeline

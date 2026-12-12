@@ -139,8 +139,8 @@ directions.** It ships with the library:
 
 `<library>` is two levels above `readlink ~/.claude/skills/sota` for a symlink install, or the
 plugin's root under `~/.claude/plugins` (look for `scripts/session-load-audit.py`). `--cwd` picks
-the newest transcript recorded for that directory; pass the `.jsonl` (and any subagent files) when
-that is not this session. Paste its output **unedited** as the report's first appendix. It lists,
+the newest transcript recorded for that directory; pass the session's `.jsonl` when that is not this
+session (its subagent transcripts beside it are found and listed, so no glob is needed). Paste its output **unedited** as the report's first appendix. It lists,
 by unique `tool_use` id with timestamps: the skills invoked; every library file read, searched or
 edited and **by which tool** (a rules file read with `cat`, `sed` or `grep` counts); whether each
 file's Audit checklist was inside a range you read, and re-read after your last edit; and which of

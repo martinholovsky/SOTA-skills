@@ -43,7 +43,8 @@ Seven classes, each acted on at most once per session (src_edit once per rules f
   secret_read  a reader that prints content (cat, cut, grep, jq, sed, python -c, ...) given a
             secret-looking file: `.env*`, a private key, `credentials`, a service-account JSON,
             `.npmrc`/`.pypirc`/`.netrc`; templates (`.example`, `.sample`, ...) and `.pub` exempt, and
-            a grep pattern or jq filter is not a file. REFUSED once: a field session's
+            a grep pattern or jq filter is not a file, nor is an output redirect's target (written,
+            not printed; field report 2026-12-12, F1). REFUSED once: a field session's
             `cut -d= -f1` over a JSON key file printed a private key into the transcript
             (field report 2026-11-25, F1; sota-secrets-management rules/05 §8, rules/04 §7).
             Replayed 2026-11-26 over 521 transcripts (44,314 Bash calls): 88 calls in 15 sessions,
@@ -797,12 +798,37 @@ def _file_operands(argv: list[str]) -> list[str]:
     return out
 
 
+OUT_REDIRECT_OP = re.compile(r"^(?:\d+|&)?>[>|]?$")        # `>`, `>>`, `>|`, `2>`, `&>` as their own word
+OUT_REDIRECT_ATTACHED = re.compile(r"^(?:\d+|&)?>[>|&]?.")   # `>out.key`, `2>err.key`, `2>&1`
+UNQUOTED_OUT_REDIRECT = re.compile(r"(?:\d|&)?>[>|&]?")
+
+
+def _drop_output_redirects(argv: list[str], seg: str) -> list[str]:
+    """argv without its output redirects: a redirect target is WRITTEN, never printed (field report
+    2026-12-12, F1: `python3 -c '…' > master.key` was refused as a read). shlex has removed the quotes, so
+    a quoted `'>'` (a grep pattern) looks like the operator: only as many operators as the segment holds
+    OUTSIDE quotes are dropped, counted from the end, where redirects sit."""
+    n = len(UNQUOTED_OUT_REDIRECT.findall(re.sub(r"'[^']*'|\"(?:\\.|[^\"\\])*\"", "", seg)))
+    out = list(argv)
+    i = len(out) - 1
+    while n and i > 0:
+        if OUT_REDIRECT_OP.match(out[i]) and i + 1 < len(out):
+            del out[i:i + 2]
+            n -= 1
+        elif OUT_REDIRECT_ATTACHED.match(out[i]):
+            del out[i]
+            n -= 1
+        i -= 1
+    return out
+
+
 def is_secret_read(argv: list[str], seg: str) -> bool:
     """A reader that prints content, given a secret-looking file: as a file operand, through `<`, or
     named inside an interpreter's -c/-e string. `ls`, `file`, `stat`, `wc` and `git check-ignore`
     are not readers: they print metadata (field report 2026-11-25, F1)."""
     if not argv or argv[0] not in SECRET_READERS:
         return False
+    argv = _drop_output_redirects(argv, seg)
     if any(_secret_file(a) for a in _file_operands(argv)):
         return True
     if any(_secret_file(m.group(2)) for m in re.finditer(r"<\s*(['\"]?)([^\s'\"<>|;&]+)\1", seg)):
@@ -1050,6 +1076,17 @@ CASES = [
     ("grep -n DATABASE_URL .env", (), {"secret_read"}),                     # the file operand
     ("grep -e PASS -- .env.e2e.local", (), {"secret_read"}),
     ("cat ~/.aws/credentials", (), {"secret_read"}),
+    # a redirect target is written, not printed (field report 2026-12-12, F1)
+    ("python3 -c 'import secrets; print(secrets.token_hex(16))' > \"$P/master.key\"; chmod 600 \"$P/master.key\"", (), set()),
+    ("cat notes.txt > backup.key", (), set()),
+    ("sed s/a/b/ in.txt > .env", (), set()),                    # writing a .env is not reading one
+    ("cat notes.txt 2> err.key", (), set()),
+    ("cat notes.txt >>app.key", (), set()),                     # attached target
+    ("cat notes.txt >| app.key", (), set()),
+    ("cat .env > copy.txt", (), {"secret_read"}),               # the read beside the write is kept
+    ("cat < .env", (), {"secret_read"}),
+    ("head -n 3 server.key 2>/dev/null", (), {"secret_read"}),
+    ("grep '>' server.key > out.txt", (), {"secret_read"}),     # a quoted '>' is a pattern, not a redirect
     # (command, config true for, expected classes)
     ('git commit -q -S -m "docs: release"', (), {"sign"}),
     ('git add a && git commit -S -F - <<\'EOF\'\nmsg\nEOF', (), {"sign"}),

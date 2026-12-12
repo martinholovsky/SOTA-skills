@@ -72,6 +72,13 @@ rubric (data / model / infra / monitoring tests) is the backbone.
   the same data for training the classifier and tuning the decision threshold due to
   the risk of overfitting." The threshold is part of the model, so it is versioned and
   re-derived with it.
+- **Held out from the instrument's own source is not the target's domain.** A control set
+  split from the corpus a model, lexicon or scorer was built on measures familiarity with that
+  corpus, so it passes while the instrument mis-measures everything else. Draw at least one
+  known-good set from the population the instrument will grade, and read a sample of what it flags
+  there before quoting a rate. Field-reported 2026-12-12: a lexicon form check passed AUC ≥ 0.989 on
+  held-out sentences of its own treebank, then flagged 72 of 72 target lines, harmless ones
+  included, for ordinary words its small lexicon lacked ([`sota-code-security` rules/15](../../sota-code-security/rules/15-instruments-and-guards.md) §2.2).
 - **Every decision rule reports what it evaluated, not only what passed**, for example
   `rule 2: 27 evaluated, 2 pass, 1 hurt, 24 n.s.`. A report of passes alone cannot show a
   comparison that was never run. Select the population by **exact identity**: an explicit
@@ -115,7 +122,7 @@ rubric (data / model / infra / monitoring tests) is the backbone.
       (the previous form piped through `head`, which exits 0, so its fallback could never fire)
 - [ ] **Operating threshold fit in-sample (§4) — HIGH where the threshold gates a decision** —
       `grep -rnE '(quantile|percentile)\(' --include='*.py' .` — a locator: it lists every
-      quantile/percentile call; each hit is read, not a finding. For each hit that sets a threshold, are the scores held-out or out-of-fold, or the training rows?
+      quantile/percentile call; each hit is read, not a finding. For each hit that sets a threshold, are the scores held-out or out-of-fold, or the training rows? And is the known-good set drawn from the population being graded, not only held out from the instrument's own source?
 - [ ] **Decision report without a denominator (§4) — MEDIUM** — does every rule print its
       evaluated count beside its verdicts, and is the population an explicit list?
       Name-shape filters to read: `grep -rnE '\.(endswith|startswith)\(|rpartition\(' --include='*.py' .`
