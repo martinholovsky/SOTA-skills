@@ -345,7 +345,7 @@ Then four things a findings table cannot carry, and which are the point of this 
   library hook produced during the audit, with whether each rules file a note named was read after
   it. Paste it beside the coverage table. An audit mostly reads, so the edit hooks act only in the
   fix phase, while a scanner run (step 4) draws the action-rules note on remediation. For every note
-  marked `followed no` or `partly`, say why, as `/sota-report` check E3 asks: judged irrelevant (and
+  marked `followed no`, `partly` or `late` (read only after a later write to the file it was about), say why, as `/sota-report` check E3 asks: judged irrelevant (and
   why), already in context (cite the read), or missed. A missed note on a file the audit's scope
   covers means that file was not walked.
 - **Depth reached** — for anything you checked by running something, what the check could

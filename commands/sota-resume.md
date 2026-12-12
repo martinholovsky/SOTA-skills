@@ -16,6 +16,13 @@ and that file owns how such a sweep fails silently. The parentheses below are po
 not substitutes: a citation loads nothing. Field-reported 2026-10-11: a resume pass ran ten
 sweeps with this command's paraphrase alone, and two of its defects were ones rules/06 prevents.
 
+**Then check the toolchain before the work needs it.** If the agent file has a `## Toolchain`
+section, run `python3 <library>/scripts/toolchain-check.py` (`<library>` is the SOTA-skills
+checkout or plugin root) and report its problems with the inventory: a missing tool, a version
+out of range, an EOL date passed or an acceptance expired, a table not verified in six months.
+Each is an item, and a missing tool is a question for the operator, never a skip. For what each
+means, invoke the `sota-devsecops` skill and read its `rules/17`.
+
 ## 1. Inventory — and prove the search works before trusting it
 
 Search widely before concluding anything, **in a checkout that is current**: `git fetch origin &&
