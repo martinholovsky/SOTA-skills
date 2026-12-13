@@ -1520,7 +1520,11 @@ is the one exact source for the skill-listing budget checks, since nothing outsi
 session can know the window. The transcript is read **incrementally**: a per-transcript cache in
 `~/.claude/sota-skills-data/statusline/` keeps the byte offset already scanned and the skills
 found, so a render reads only what was appended (on a 33 MB transcript, 441 ms → 54 ms per
-render, measured 2026-11-20). Wire it up in `settings.json` (requires `jq`):
+render, measured 2026-11-20). `scripts/install.sh` offers to set it (since 2026-12-13): it asks
+when you run it in a terminal, sets it under `--yes` or `--statusline`, skips it with
+`--no-statusline`, and never replaces a `statusLine` you already have (it names yours and leaves
+it). Without the status line the listing-budget checks assume a 200K window. To wire it by hand in
+`settings.json` (requires `jq`):
 
 ```json
 "statusLine": { "type": "command", "command": "/path/to/SOTA-skills/scripts/statusline.sh" }

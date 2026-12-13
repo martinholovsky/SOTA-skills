@@ -269,6 +269,13 @@ EXCLUDE = {
         r"|\btokens?\.(extend|append\w*)\b|rustc_session\w*"
         r"|(?:\b|_)(max|input|output|prompt|completion|reasoning|thinking|total|cached?|cache_\w+)_?tokens?\b"
         r"|\btokens?_?(count|usage|used|budget|limits?|logprob\w*)\b|\btokens? (count|usage|budget|limits?|bucket|per)\b"
+        # LLM-usage prose with a space ("output tokens", "Tokens spent"), field report 2026-12-13. Of
+        # 1,740 local code lines these and "this session used" match (154,200 files, 2026-12-13), 10
+        # carry an auth word and all of those still fire on another word. Measured and left OUT:
+        # "cached token" and "token returned/generated", which sat in real auth code ("a stale cached
+        # token would deny", "If new refresh token returned", "the token generated when running `hf
+        # auth login`") and would have gone quiet.
+        r"|\b(max|input|output|prompt|completion|reasoning|thinking|total) tokens?\b|\btokens? spent\b"
         r"|token[- ]bucket|\btokeni[sz]\w*|\b\d[\d,.]*k?\+?\s*tokens?\b|tokens?/s\b|\bper[- ](\w+ )?tokens?\b|chars?/token"
         r"|\b(special|control|sentinel|canary|inert|benign|unique)[ _-](\w+[ _-])?tokens?\b"
         r"|design[- ]system tokens?|\bDS tokens\b|tokens/[\w-]+\.css"
@@ -291,9 +298,17 @@ EXCLUDE = {
         # in this session", "given for a server in this session" and every verb-less "this
         # session" (Session.swift, mod_session, gnutls) firing. Found when the row fired on a prompt
         # string ("…anywhere in what you received in this session…", ADOPTION-LOG 2026-12-05).
+        # "skills this session used": the run again, led by what the session did (2026-12-13, an
+        # installer prompt string fired the row while this change was being written).
+        r"|\bthis session (used|invoked|loaded)\b"
         r"|\b(received|named|written|created|read|loaded|built|build|seen|pinned|enabled|opened"
         r"|delivered|edited|invoked|run|ran)( (earlier|already|so far))? in this session\b",
         re.I),
+    # A jq filter's `| select(`, not SQL: all 195 local code lines holding `| select(` were jq
+    # (154,200 files, 2026-12-13; the 2 that held FROM/WHERE/JOIN-like words were jq too). Found
+    # when this row named the SQL rules for an installer's `jq ... | select(contains($sig))`.
+    # Elixir/Ecto's `|> select(` is a query and is not blanked: the `>` breaks the match.
+    "builds a database query": re.compile(r"\|\s*select\(", re.I),
 }
 
 
@@ -980,9 +995,9 @@ def self_test() -> int:
                        # hard-coded loopback URL inside a --network none container
                        ("calls something that can fail or hang", 'LINTS = ["clippy::short_circuit_statement"]'),
                        ("fetches a URL", 'r = urllib.request.urlopen("http://127.0.0.1:8080/readyz")'),
-                       # 2026-11-10 field report: jq's select() in a shell script (re.I), and a status
-                       # line that only reads session_id from its input
-                       ("builds a database query", "jq -r '.items[] | select(.ok)' <in.json"),
+                       # 2026-11-10 field report: a status line that only reads session_id from its input.
+                       # Its jq `| select(` companion is excluded since 2026-12-13 (EXCLUDE, 195 of 195
+                       # local lines jq) and is tested above as quiet.
                        ("issues or checks a session or token", 'key="$(printf %s "$session_id" | cksum)"')):
         check("known false trigger still fires (see the deferral before changing): %s" % what,
               fires(what, text))
@@ -999,7 +1014,10 @@ def self_test() -> int:
                  "if os.environ.get('XDG_SESSION_TYPE') == 'wayland':",
                  # a run's span, not session management (2026-12-05: a prompt string fired the row)
                  '"phrase that appeared anywhere in what you received in this session, copied"',
-                 "// A provisional handle (row created earlier in this session, not yet approved)"):
+                 "// A provisional handle (row created earlier in this session, not yet approved)",
+                 # LLM-usage prose with a space (field report 2026-12-13)
+                 "# Tokens spent but not returned (run 1: 6,000 tokens, ...)", "# output tokens spent",
+                 "# input tokens: 512", 'ask "It shows which skills this session used"'):
         check("excluded sense alone does not fire the session row: %s" % text, not fires(sess, text))
     for text in ("resp = client.create(max_tokens=256)\nsession_start()",
                  "let ts = TokenStream::new();\nif token != expected { deny() }",
@@ -1008,8 +1026,20 @@ def self_test() -> int:
                  'env = f"DBUS_SESSION_BUS_ADDRESS={bus}"\nsession.set_cookie("sid", token)',
                  # the same phrase family with an auth verb, and a verb-less "this session", still fire
                  "/* Clears all the credentials previously set in this session. */",
-                 "/// This session's unique identifier. Usually a cookie value."):
+                 "/// This session's unique identifier. Usually a cookie value.",
+                 # measured auth phrasings deliberately left out of the 2026-12-13 senses
+                 "// a stale cached token would deny every file forever",
+                 "// TODO: If new refresh token returned, use it.",
+                 "`True`, will use the token generated when running `hf auth login`"):
         check("an auth sense beside an excluded one still fires: %s" % text.split(chr(10))[-1], fires(sess, text))
+    dbq = "builds a database query"
+    for text in ("""$(jq -r '.hooks[$ev][]?.hooks[]?.command // "" | select(contains($sig))' "$s")""",
+                 "n=$(jq '[.items[] | select(.status == \"Down\")] | length' f.json)"):
+        check("a jq select filter does not fire the database row: %s" % text[:40], not fires(dbq, text))
+    for text in ('cur.execute("SELECT * FROM t WHERE id=%s", (i,))', 'q = "SELECT name FROM users"',
+                 'from(u in User) |> select([u], u.name)',
+                 "jq '.[] | select(.a)' f\nrows = db.query('SELECT * FROM t')"):
+        check("SQL still fires the database row: %s" % text.split(chr(10))[-1][:40], fires(dbq, text))
     # 2026-11-11 (this hook on a transcript parser): a class named Session for a Claude Code session.
     # A known false trigger that must still fire: no word list separates it, the evidence line does.
     check("known false trigger still fires: transcript Session class",

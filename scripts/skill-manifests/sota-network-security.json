@@ -87,7 +87,7 @@
     "firewall",
     "remote-access"
    ],
-   "index_row": "| [rules/02-segmentation-blast-radius.md](rules/02-segmentation-blast-radius.md) | Designing/auditing zones and tiers, north-south vs east-west, the flat-network and over-broad-rule (`any`/`0.0.0.0/0`/`world`) traps, microsegmentation, lateral-movement containment, firewall/SG default-deny, remote access (WireGuard, bastion vs IAP), zone refinements (outbound-only DMZ, directory/log segments, shared-L7-balancer caveat, human-readable policy), legacy/plaintext quarantine zone, external exposure discovery |"
+   "index_row": "| [rules/02-segmentation-blast-radius.md](rules/02-segmentation-blast-radius.md) | Designing/auditing zones and tiers, north-south vs east-west, the flat-network and over-broad-rule (`any`/`0.0.0.0/0`/`world`) traps, **narrowing a shared listener breaks its remote clients — look for them first (R5.2)**, microsegmentation, lateral-movement containment, firewall/SG default-deny, remote access (WireGuard, bastion vs IAP), zone refinements (outbound-only DMZ, directory/log segments, shared-L7-balancer caveat, human-readable policy), legacy/plaintext quarantine zone, external exposure discovery |"
   },
   "03": {
    "build": [
