@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **The code-rules hook's database row now names the query planner as well as injection.** An edit
+  that builds a query used to be pointed only at `sota-code-security` rules/01 §2; it now also names
+  `sota-databases` rules/03 (§1 EXPLAIN, §4 N+1, §8 a bound value and the generic plan), so a
+  query-planner miss like the one a 2026-11-15 report described has a pointer. Precision was measured
+  first: replayed over every local Edit/Write (3,561; 1,268 code files the row reads), the row fired
+  69 times, 60 of them on real query code by hand. Three new EXCLUDE senses drop four of the nine
+  others (Go's line-ending `select {`, `xcode-select`-style hyphenated words, jq's `map(select(`)
+  and none of the 60. Self-test 190/190; with the senses removed, 3 fail. The router's generated
+  table carries the new row.
+
 - **verify-setup 1b reports UNVERIFIED when only the unknown context window decides the verdict.**
   With no status line recording the window, 1b assumes 200K. When the listing is over the budget at
   200K and within it at 1M, the row used to read INFO "over by …", sized on a guess. It now reads
