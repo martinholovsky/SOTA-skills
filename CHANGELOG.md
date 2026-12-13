@@ -5,6 +5,19 @@ All notable changes to SOTA-skills are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- **`install.sh` no longer offers to repoint a hook that already runs this checkout's script.** Since
+  1.65.0 the checkout is named by its physical path (`pwd -P`), so a hook registered earlier through a
+  symlinked spelling (`~/Github/SOTA-skills/…` where `~/Github` links to `/Volumes/x/Github`) compared
+  unequal and was reported stale: on the maintainer's machine 2026-12-13, two of five hooks were
+  "repointed" to the same file. `hook_state` now counts a hook whose command is the one the installer
+  writes, with the script spelled by another path to the same file (`-ef`), as current. Only the path
+  may differ: a different checkout or worktree, or an extra argument, is still stale. Tested under
+  `/bin/bash` 3.2 in a throwaway HOME: unmodified `main` repointed all five hooks; this branch left the three
+  same-file hooks (quoted, quoted after `python3`, bare) and repointed only the other-checkout and
+  extra-argument ones.
+
 ## [1.66.1] - 2026-12-12
 
 **Front door checked:** secret_read · session-load-audit.py · action-rules-hook.py

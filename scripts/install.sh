@@ -473,7 +473,8 @@ EOF_AG
 # every hook pointing at a file that is gone, and a hook exits 0 on any error, so it would sit
 # in settings.json doing nothing while the installer said "already present — up to date". The
 # state is CURRENT only when a command equals what this installer writes AND the file it runs
-# exists; STALE when a hook names the script but differs; MISSING when none names it.
+# exists, or is that command with the script spelled by another path to the same file
+# (hook_same_file); STALE when a hook names the script but differs; MISSING when none names it.
 # $1 event (PreToolUse…), $2 signature, $3 exact command, $4 file it runs ("" = none) -> stdout
 hook_state() {
   local s="$HOME/.claude/settings.json"
@@ -481,11 +482,38 @@ hook_state() {
   if jq -e --arg ev "$1" --arg c "$3" '[.hooks[$ev][]?.hooks[]?.command // ""] | any(. == $c)' "$s" >/dev/null 2>&1 \
      && { [ -z "$4" ] || [ -f "$4" ]; }; then
     echo current
+  elif hook_same_file "$1" "$2" "$3" "$4"; then
+    echo current
   elif jq -e --arg ev "$1" --arg sig "$2" '[.hooks[$ev][]?.hooks[]?.command // ""] | any(contains($sig))' "$s" >/dev/null 2>&1; then
     echo stale
   else
     echo missing
   fi
+}
+
+# 0 when a hook of event $1 naming $2 is the exact command $3 except that the script is spelled by
+# another path to the same file $4: a link in the path (~/Github -> /Volumes/x/Github) or a synced
+# folder's second name. Since REPO became physical (pwd -P, 1.65.0) a hook written through the
+# logical spelling compared unequal, so each such machine was asked once to "repoint" hooks that
+# already ran the right script (measured 2026-12-13: two of five hooks on one machine). Only the
+# path may differ: the interpreter and arguments must match $3 exactly, and `-ef` (same device and
+# inode) rejects a different checkout or worktree, which is still STALE.
+hook_same_file() {
+  local s="$HOME/.claude/settings.json" quoted prefix c rest
+  [ -n "$4" ] && [ -f "$4" ] || return 1
+  quoted="\"$4\""
+  case "$3" in *"$quoted") ;; *) return 1 ;; esac
+  prefix="${3%"$quoted"}"
+  while IFS= read -r c; do
+    case "$c" in "$prefix"*) ;; *) continue ;; esac
+    rest="${c#"$prefix"}"
+    case "$rest" in \"*\") rest="${rest#\"}"; rest="${rest%\"}" ;; esac
+    case "$rest" in '' | *\"*) continue ;; esac
+    if [ "$rest" -ef "$4" ]; then return 0; fi
+  done <<EOF_SAME
+$(jq -r --arg ev "$1" --arg sig "$2" '.hooks[$ev][]?.hooks[]?.command // "" | select(contains($sig))' "$s" 2>/dev/null || true)
+EOF_SAME
+  return 1
 }
 
 # Repoint every hook of $1 whose command contains $2 at the exact command $3, keeping its matcher.
