@@ -209,7 +209,7 @@ TRIGGERS: list[tuple[str, str, list[tuple[str, str, str]]]] = [
       ("sota-code-security", "14", "§6 count a control by the principals it runs as")]),
     # Second target 2026-12-13 (deferred since a 2026-11-15 report: a query-planner miss, where the
     # only pointer led to injection). Replayed over every local Edit/Write (3,561; 1,268 code files
-    # the row reads): 69 firings, 60 real query code by hand, the 9 others Go `select {`,
+    # the row reads): 69 firings, 60 on database code by hand (56 queries, 4 comments quoting one), the 9 others Go `select {`,
     # `xcode-select`, a jq `map(select(` and prose (EXCLUDE below now drops the first three).
     ("builds a database query",
      r"\.execute\(|\bSELECT\b|\bINSERT\s+INTO\b|\bUPDATE\s+\w+\s+SET\b",
