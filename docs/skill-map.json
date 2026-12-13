@@ -4709,12 +4709,12 @@
   "link_forms": {
     "@path import": 3,
     "generic ('the language skill')": 22,
-    "md link, other skill": 1981,
+    "md link, other skill": 1983,
     "md link, outside skills/": 3,
     "md link, same skill": 2896,
     "name (backticked)": 456,
     "name (bare)": 240,
-    "name+file (backticked)": 966,
+    "name+file (backticked)": 968,
     "name+file (bare)": 180,
     "own rules/NN": 3124
   },
@@ -4726,7 +4726,7 @@
     "md link, same skill": 0,
     "name (backticked)": 441,
     "name (bare)": 196,
-    "name+file (backticked)": 961,
+    "name+file (backticked)": 963,
     "name+file (bare)": 168,
     "own rules/NN": 3016
   },
@@ -6204,7 +6204,9 @@
         "sota-databases/SKILL.md"
       ],
       "same": [],
-      "router": [],
+      "router": [
+        "sota/SKILL.md"
+      ],
       "other": [
         "sota-dotnet/rules/05-performance.md",
         "sota-golang/rules/05-security.md"

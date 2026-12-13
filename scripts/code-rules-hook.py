@@ -207,9 +207,14 @@ TRIGGERS: list[tuple[str, str, list[tuple[str, str, str]]]] = [
      r"\bpam_[a-z0-9_]+\.so\b|/etc/pam\.d",
      [("sota-code-security", "02", "§1, lockout and enumeration"),
       ("sota-code-security", "14", "§6 count a control by the principals it runs as")]),
+    # Second target 2026-12-13 (deferred since a 2026-11-15 report: a query-planner miss, where the
+    # only pointer led to injection). Replayed over every local Edit/Write (3,561; 1,268 code files
+    # the row reads): 69 firings, 60 real query code by hand, the 9 others Go `select {`,
+    # `xcode-select`, a jq `map(select(` and prose (EXCLUDE below now drops the first three).
     ("builds a database query",
      r"\.execute\(|\bSELECT\b|\bINSERT\s+INTO\b|\bUPDATE\s+\w+\s+SET\b",
-     [("sota-code-security", "01", "§2 SQL injection")]),
+     [("sota-code-security", "01", "§2 SQL injection"),
+      ("sota-databases", "03", "§1 EXPLAIN, §4 N+1, §8 a bound value and the generic plan")]),
     ("parses or builds XML",
      r"xml\.|etree|lxml|minidom|XMLParser|DocumentBuilder",
      [("sota-code-security", "01", "§6 XXE and XML")]),
@@ -308,7 +313,11 @@ EXCLUDE = {
     # (154,200 files, 2026-12-13; the 2 that held FROM/WHERE/JOIN-like words were jq too). Found
     # when this row named the SQL rules for an installer's `jq ... | select(contains($sig))`.
     # Elixir/Ecto's `|> select(` is a query and is not blanked: the `>` breaks the match.
-    "builds a database query": re.compile(r"\|\s*select\(", re.I),
+    # Go's `select {` (a channel select ends its line; an f-string `select {col} from` does not, and
+    # is SQL: 1 of 102 local lines), a hyphenated `xcode-select` or "sub-select", and jq's
+    # `map(select(` (2026-12-13 replay, above).
+    "builds a database query": re.compile(
+        r"\|\s*select\(|\bmap\(\s*select\(|(?-i:\bselect[ \t]*\{[ \t]*(?=\n|\Z))|(?-i:\w-select\b)", re.I),
 }
 
 
@@ -1036,6 +1045,15 @@ def self_test() -> int:
     for text in ("""$(jq -r '.hooks[$ev][]?.hooks[]?.command // "" | select(contains($sig))' "$s")""",
                  "n=$(jq '[.items[] | select(.status == \"Down\")] | length' f.json)"):
         check("a jq select filter does not fire the database row: %s" % text[:40], not fires(dbq, text))
+    for text in ("for {\n\tselect {\n\tcase <-ctx.Done():\n\t\treturn\n\t}\n}",
+                 "if ! xcode-select -p >/dev/null 2>&1; then",
+                 "| if $want != \"\" then map(select(.backup == $want)) else . end"):
+        check("a non-SQL select does not fire the database row: %s" % text.replace(chr(10), " ")[:40],
+              not fires(dbq, text))
+    check("an f-string query whose select is followed by a brace still fires the database row",
+          fires(dbq, 'q = f"select {col}, count(*) from finding group by 1"'))
+    check("the database row names the planner too",
+          any(s == "sota-databases" and n == "03" for w, _, refs in TRIGGERS if w == dbq for s, n, _ in refs))
     for text in ('cur.execute("SELECT * FROM t WHERE id=%s", (i,))', 'q = "SELECT name FROM users"',
                  'from(u in User) |> select([u], u.name)',
                  "jq '.[] | select(.a)' f\nrows = db.query('SELECT * FROM t')"):

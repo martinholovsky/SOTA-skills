@@ -216,9 +216,10 @@ check your change against it and its Audit checklist before you finish. These ru
 
 | When your code... | Read in full, then check |
 |---|---|
-| fetches a URL (§5 SSRF); writes CSV or spreadsheet output (§11, CSV/formula injection); builds an email or a message header (§11, CRLF / header injection); runs a process (§3 command injection); builds a database query (§2 SQL injection); parses or builds XML (§6 XXE and XML); deserialises data (§8 unsafe deserialization) | [`sota-code-security` rules/01](../sota-code-security/rules/01-input-injection.md) |
+| fetches a URL (§5 SSRF); writes CSV or spreadsheet output (§11, CSV/formula injection); builds an email or a message header (§11, CRLF / header injection); runs a process (§3 command injection); parses or builds XML (§6 XXE and XML); deserialises data (§8 unsafe deserialization) | [`sota-code-security` rules/01](../sota-code-security/rules/01-input-injection.md) |
 | reads or extracts an archive | [`sota-code-security` rules/01](../sota-code-security/rules/01-input-injection.md) §4 path traversal and Zip Slip; [`sota-code-security` rules/09](../sota-code-security/rules/09-untrusted-data-ingestion.md) untrusted data ingestion |
 | accepts a file or image from outside | [`sota-code-security` rules/21](../sota-code-security/rules/21-file-uploads.md) §1 file upload handling; [`sota-code-security` rules/09](../sota-code-security/rules/09-untrusted-data-ingestion.md) untrusted data ingestion |
+| builds a database query | [`sota-code-security` rules/01](../sota-code-security/rules/01-input-injection.md) §2 SQL injection; [`sota-databases` rules/03](../sota-databases/rules/03-queries-and-indexes.md) §1 EXPLAIN, §4 N+1, §8 a bound value and the generic plan |
 | renders HTML or a template (XSS and web security) | [`sota-code-security` rules/05](../sota-code-security/rules/05-web-security.md) |
 | checks a password or handles a login (§1, credential stuffing, lockout and enumeration) | [`sota-code-security` rules/02](../sota-code-security/rules/02-authentication.md) |
 | issues or checks a session or token | [`sota-code-security` rules/17](../sota-code-security/rules/17-sessions-and-tokens.md) §2 session management; [`sota-code-security` rules/02](../sota-code-security/rules/02-authentication.md) authentication |
@@ -473,8 +474,7 @@ library has no telemetry and learns nothing from use unless someone says so.
 You are the only observer of the gap at the moment it appears.
 
 If, while applying a skill, you hit one of these, **say so in one line at the end
-of your answer** and point the user at the report path — then carry on with the
-task:
+of your answer** and point the user at the report path — then carry on with the task:
 
 - a rule contradicted by a primary source you just checked (version, spec, API,
   advisory) — freshness rot;
