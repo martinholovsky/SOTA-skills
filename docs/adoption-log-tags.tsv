@@ -391,3 +391,11 @@ f6815199327c	silent-zero,coverage-gap	F3: a lexicon form check passed AUC ≥ 0.
 8ba12912be35	routing-miss	F3 routing note: nothing routes a Python instrument (a grader writing a scorecar
 f375816cd578	worked	F4: `/sota-close` step 4 caught four wrong numbers already committed (66 for 60 
 112b8df65043	in-context-broken,instrument-defect	F5: zsh aborted `"$S.jsonl" $S/subagents/*.jsonl` because the folder held only `
+cf0b6cf9f732	coverage-gap,instrument-defect	F1: `statusline.sh` is the only writer of `context-window`, and `install.sh` nev
+c88f66851002	unverified-claim	F1 detail: install.sh mentions the status line "four times"
+9db238ea4557	silent-zero,in-context-broken	F2: `grep -cF statusline install.sh` printed 0 beside a passing control; the ins
+a460170e1241	coverage-gap	F2: rules/06 has no rule that one spelling is not every spelling
+f684bb0508ce	routing-miss,in-context-broken	F3: the router was never invoked across 11 prompts that were mostly library comm
+97611b842b5c	hook-false-trigger	F4: the session/token row fires on `# Tokens spent …` and `# output tokens spent
+726ecbebccad	shared-state,coverage-gap	F5: an agent began rebinding a shared local model server to loopback; other proj
+050c512e49ec	coverage-gap	F5: no rule applies "who depends on it" to narrowing a host listener

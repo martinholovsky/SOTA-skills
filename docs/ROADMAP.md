@@ -1405,7 +1405,10 @@ The audit's verdict was "content is trustworthy; the gap is that nothing
   users don't get them by default. Bug-fix only; no new extras until the
   plugin path can deliver them natively. *2026-11-20, operator-requested:* `statusline.sh`'s
   render time grew with the session (415 ms per render on a 33 MB transcript); the incremental
-  transcript scan that fixes it is treated as a bug fix, not a new extra.
+  transcript scan that fixes it is treated as a bug fix, not a new extra. *2026-12-13, operator
+  decision:* `install.sh` now offers `statusline.sh` (never replacing an existing `statusLine`),
+  because it is the only writer of the context window the listing-budget checks size against
+  (field report 2026-12-13, ADOPTION-LOG). The script itself stays bug-fix only.
 
 ## Explicitly rejected (with reasons, so they aren't re-litigated)
 

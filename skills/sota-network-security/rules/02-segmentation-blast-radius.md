@@ -75,6 +75,18 @@ A reachable secrets store / DB / registry / admin UI from a broad entity → Cri
 (DNS zone exports plus Certificate Transparency) and every owned public IP range, scan them from
 outside, and treat any listening service missing from the intended exposure list as a finding.
 
+**R5.2 — Narrowing a listener is a breaking change for every remote client.** Rebinding a shared
+service from `0.0.0.0` to `127.0.0.1`, or tightening its allow-list, reads as a pure security
+improvement and is not one for whoever reaches it over the network. Before narrowing, look for
+remote consumers: the service's own alias, allowed-host or virtual-host list (a LAN IP or an mDNS
+name there is a consumer's address), an access log that records client addresses, and the live
+peers over a working period (`lsof -nP -iTCP:<port> -sTCP:ESTABLISHED`, checked on macOS,
+read for non-loopback addresses). A log with no client field proves nothing either way. With any sign
+of LAN use, ask the owner and name the consumers you found. Authorization to tighten is not
+knowledge of who depends on the service (field-reported 2026-12-13: an agent told to "bind it to
+localhost" began the restart of a shared local model server whose alias list held the machine's
+LAN IP; other projects used it, and the operator refused at the permission prompt).
+
 ## 4. Microsegmentation & choke points
 
 **R6 — Segment to the workload, then funnel cross-zone traffic through choke points.**
@@ -180,6 +192,10 @@ sheet, Zero Trust Architecture cheat sheet.
       For each hit touching a sensitive service (secrets/DB/registry/admin/PKI), prove reachability
       and rate Critical until fixed — a rule *named* `restrict` is judged by its effective policy,
       and the fix is proven by re-running the probe (§3).
+- [ ] Before a listener is narrowed (bound to loopback, allow-list tightened), were its remote
+      consumers looked for (alias or allowed-host list, client addresses in an access log,
+      `lsof -nP -iTCP:<port> -sTCP:ESTABLISHED` over a working period) and the owner asked when any
+      sign of LAN use exists (§3, R5.2)?
 - [ ] Do internal firewall/SG rules reference identities/tags/SGs, not bare CIDRs? Is inbound
       and outbound deny-by-default, with no `0.0.0.0/0` or `::/0` ingress except 80/443 on the edge
       tier (IPv6 audited exactly like IPv4) (§5)?

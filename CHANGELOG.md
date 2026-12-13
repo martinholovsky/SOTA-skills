@@ -18,6 +18,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   same-file hooks (quoted, quoted after `python3`, bare) and repointed only the other-checkout and
   extra-argument ones.
 
+- **Intake of a 2026-12-13 field report from a research-repo session (`/sota-auto`, `/sota-close`),
+  asked for about the status line** (`docs/ADOPTION-LOG.md`).
+  - `scripts/install.sh` offers the status line (new section before the listing budget):
+    `scripts/statusline.sh` is the only writer of the context window the listing-budget checks size
+    against, and nothing installed it, so a machine sized its budget on an assumed 200K window. It
+    asks in a terminal, sets it under `--yes` or `--statusline`, skips it with `--no-statusline`,
+    stays silent without a terminal, and never replaces an existing `statusLine` (it names yours, or
+    warns when yours runs a `statusline.sh` that is gone). The budget line's "window unknown" now
+    names the status line as the fix. Tested under `/bin/bash` 3.2 in throwaway HOMEs, 9 cases; with
+    the never-replace guard removed, 3 fail. ROADMAP records the maintenance-mode exception.
+  - `sota-shell-scripting` rules/06 §2: one spelling is not every spelling. Search a filename's
+    joined, spaced and hyphenated forms (`grep -ciE 'status[ -]?line'`) before calling it absent;
+    a checklist clause to match.
+  - `sota-network-security` rules/02 §3 R5.2: narrowing a shared listener (to loopback, or a tighter
+    allow-list) breaks its remote clients. Look for them first (alias or allowed-host list, client
+    addresses, `lsof -nP -iTCP:<port> -sTCP:ESTABLISHED`) and ask the owner. Checklist item and
+    index row.
+  - `/sota-resume` step 4 (and `/sota-auto`, which follows it): an item that writes code goes
+    through the `sota` router first. A command's own skill list routes its searches, not the code.
+  - `scripts/code-rules-hook.py`: the session row no longer fires on LLM-usage prose with a space
+    (`output tokens`, `Tokens spent`, "this session used"), and the database row ignores jq's
+    `| select(` (195 of 195 local lines were jq). `cached token`, `token returned` and
+    `token generated` were measured in real auth code and left firing. Self-test 185, on Python
+    3.15 and 3.9.6; with the new senses removed, 4 fail.
+
 ## [1.66.1] - 2026-12-12
 
 **Front door checked:** secret_read · session-load-audit.py · action-rules-hook.py

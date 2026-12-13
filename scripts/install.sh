@@ -54,6 +54,10 @@
 #   scripts/install.sh --mcp           # also register the read-only MCP server for every
 #                                      #   detected non-Claude agent (offered otherwise)
 #   scripts/install.sh --no-mcp        # skip the MCP offer
+#   scripts/install.sh --statusline    # also set the SOTA status line (it records the context
+#                                      #   window the listing budget sizes against); offered
+#                                      #   otherwise, and an existing statusLine is never replaced
+#   scripts/install.sh --no-statusline # skip the status-line offer
 #   scripts/install.sh --no-verify     # skip the reachability check that ends every run
 #   scripts/install.sh --yes           # assume the recommended answer to prompts
 #   scripts/install.sh --field-reports DIR  # where /sota-report writes field reports (default
@@ -105,6 +109,7 @@ DO_CHECK_TOOLS=0
 USE_COPY=0
 DO_ROUTING=-1   # -1 = ask/auto, 0 = skip, 1 = force
 DO_MCP=-1       # -1 = offer, 0 = skip, 1 = force  (--mcp / --no-mcp)
+DO_STATUSLINE=-1  # -1 = offer, 0 = skip, 1 = force  (--statusline / --no-statusline)
 ASSUME_YES=0
 FIELD_REPORTS=""     # --field-reports DIR: where /sota-report writes (env SOTA_FIELD_REPORTS)
 COLOR_MODE=auto # auto | always | never  (--color=WHEN / --no-color)
@@ -825,7 +830,7 @@ setup_listing_budget() {
     observed) wnote='as your status line last observed it' ;;
     disabled) wnote='CLAUDE_CODE_DISABLE_1M_CONTEXT=1' ;;
     model) wnote='your model setting carries [1m]' ;;
-    *) wnote='window unknown, so 200K is assumed' ;;
+    *) wnote='window unknown, so 200K is assumed; the SOTA status line records the real one' ;;
   esac
   printf '  %s%s %s%s\n' "$C_DIM" "$G_INFO" \
     "$(printf '%s skills need ~%s chars of listing; your budget is %s at a %s-token context (%s)' \
@@ -862,6 +867,59 @@ setup_listing_budget() {
     mkdir -p "$(dirname "$s")"
     jq -n --argjson f "$frac" '{skillListingBudgetFraction: $f}' >"$s"
     ok "created ~/.claude/settings.json with skillListingBudgetFraction=$frac"
+  fi
+  rm -f "$tmp"
+}
+
+# --- status line (offered since 2026-12-13) ---------------------------------------
+# scripts/statusline.sh is the ONLY writer of ~/.claude/sota-skills-data/context-window, the
+# window the listing-budget check above and verify-setup 1b size against; without it both assume
+# 200K. Field report 2026-12-13: a machine that never wired it ran a budget fraction chosen on an
+# assumed window, over budget at 200K and far over what 1M needs, with nothing to say which.
+# Offered, not forced (it is an optional extra, ROADMAP "Maintenance mode"; the offer is the
+# operator's 2026-12-13 exception), only where a person can answer or passed --yes/--statusline,
+# and an existing statusLine is never replaced: it may belong to another tool.
+setup_statusline() {
+  local s="$HOME/.claude/settings.json" tmp file cmd cur cur_path
+  file="$REPO/scripts/statusline.sh"; cmd="\"$file\""
+  [ "$TARGET" = "$HOME/.claude/skills" ] || return 0   # personal install only, like routing
+  [ "$DO_STATUSLINE" -ne 0 ] || { log "skipped (--no-statusline)"; return 0; }
+  [ -x "$file" ] || return 0
+  command -v jq >/dev/null 2>&1 || { warn "jq not found — skipping the status line (it needs jq to run)"; return 0; }
+  cur=""
+  [ -f "$s" ] && cur="$(jq -r '.statusLine.command // empty' "$s" 2>/dev/null || true)"
+  if [ -n "$cur" ]; then
+    cur_path="$cur"
+    case "$cur_path" in \"*\") cur_path="${cur_path#\"}"; cur_path="${cur_path%\"}" ;; esac
+    if [ "$cur_path" -ef "$file" ]; then
+      ok "SOTA status line — set up and current"
+    elif case "$cur_path" in *statusline.sh) [ ! -e "$cur_path" ] ;; *) false ;; esac; then
+      warn "your statusLine runs $cur_path, which is gone (a moved or removed checkout?) — left as is; point it at $file to record the context window again"
+    else
+      log "you have your own status line ($cur) — left as is. The SOTA one also records the context window the listing budget uses; to keep yours, call $file from it (README, Status line)"
+    fi
+    return 0
+  fi
+  if [ "$DO_STATUSLINE" -eq -1 ] && [ "$INTERACTIVE" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
+    log "no status line set — not asking without a terminal (pass --statusline to set it)"; return 0
+  fi
+  if [ "$DO_STATUSLINE" -eq -1 ]; then
+    ask_yn "Set the SOTA status line? It shows which skills this session used, and it is the only thing that records your real context window, which the skill-listing budget is sized against" y || {
+      log "left unset — the listing budget will keep assuming a 200K window"; return 0; }
+  fi
+  tmp="$(mktemp)"; track "$tmp"
+  if [ -e "$s" ]; then
+    backup "$s"
+    if jq --arg c "$cmd" '.statusLine = {type:"command", command:$c}' "$s" >"$tmp" 2>/dev/null; then
+      cat "$tmp" >"$s"   # cat (not mv) so a symlinked settings.json keeps its link
+      ok "set the SOTA status line in ~/.claude/settings.json (it takes effect in the next session)"
+    else
+      warn "could not parse $s as JSON — left unchanged"
+    fi
+  else
+    mkdir -p "$(dirname "$s")"
+    jq -n --arg c "$cmd" '{statusLine:{type:"command", command:$c}}' >"$s"
+    ok "created ~/.claude/settings.json with the SOTA status line"
   fi
   rm -f "$tmp"
 }
@@ -1268,6 +1326,8 @@ while [ $# -gt 0 ]; do
     --no-routing) DO_ROUTING=0 ;;
     --mcp)        DO_MCP=1 ;;
     --no-mcp)     DO_MCP=0 ;;
+    --statusline) DO_STATUSLINE=1 ;;
+    --no-statusline) DO_STATUSLINE=0 ;;
     --yes|-y)     ASSUME_YES=1 ;;
     --field-reports) shift; [ $# -gt 0 ] || die "--field-reports needs a directory"; FIELD_REPORTS="$1" ;;
     --field-reports=*) FIELD_REPORTS="${1#*=}" ;;
@@ -1805,6 +1865,10 @@ maybe_check_copilot_hooks || true
 # Independent of the routing opt-in on purpose: the listing budget matters MORE when
 # always-on routing is declined, because that is exactly when per-skill auto-selection
 # is the only path and a name-only entry has nothing to match on.
+# Before the budget: the status line is what records the window the budget is sized against.
+section '📟' 'Status line'
+if [ "$CLAUDE_CODE" -eq 1 ]; then setup_statusline || true
+else skip_claude "the status line in ~/.claude/settings.json"; fi
 section '📏' 'Skill listing budget'
 if [ "$CLAUDE_CODE" -eq 1 ]; then setup_listing_budget || true
 else skip_claude "the skill-listing budget in ~/.claude/settings.json"; fi

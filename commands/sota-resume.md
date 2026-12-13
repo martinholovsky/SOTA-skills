@@ -154,7 +154,10 @@ making one, and a recommendation whose reasoning went unsaid is the one that get
 
 For each agreed item:
 
-1. Make the change.
+1. Make the change. **If it writes or changes code, invoke the `sota` router first** and load what
+   it names for that change's language and domain: the skills this command loads route its searches,
+   not the code an item turns out to need (field-reported 2026-12-13: 11 prompts through library
+   commands, 11 `.py` edits, the router never invoked).
 2. **Run this project's own verification** — find its entry point, do not assume one.
    `Makefile`, `package.json` scripts, `justfile`, `tox.ini`, `noxfile.py`, `.pre-commit-config.yaml`,
    and above all `.github/workflows/*` — CI is the definition of "passing" that actually

@@ -34,8 +34,8 @@ nothing because it searched nothing, or a check that filled a disk.
 
 Read `commands/sota-resume.md` (or the installed `/sota-resume`) and follow its steps 1 and 2
 exactly: the controlled sweep with a positive control and a denominator, then the five classes.
-Do not skip the ALREADY DONE and fired-trigger checks: unattended, a stale tracker row costs a
-whole night of work on something already finished.
+Do not skip the ALREADY DONE / OBVIATED and fired-trigger checks: unattended, a stale tracker row
+costs a whole night of work on something already finished, or already covered by another mechanism.
 
 Then **skip its step 3**, and sort each item into one of these instead:
 
@@ -45,7 +45,7 @@ Then **skip its step 3**, and sort each item into one of these instead:
 | **DO, THEN QUEUE** | The work is allowed, but its last step is not (a merge, a release, a publish). Do everything up to that step, verify it, and queue the final step. |
 | **DECIDE AND DO** | NEEDS A DECISION, and step 2 lets you make it. Make it, log it, execute. |
 | **QUEUE** | NEEDS A DECISION that step 2 reserves for the operator, or an item that is all one queued action. Write the question, the options and your recommendation, and move on. |
-| **LEAVE** | DELIBERATELY DEFERRED, NOT AN ITEM, ALREADY DONE: as `/sota-resume` says. A tracker correction for ALREADY DONE is a DO item. |
+| **LEAVE** | DELIBERATELY DEFERRED, NOT AN ITEM, ALREADY DONE / OBVIATED: as `/sota-resume` says. A tracker correction for either is a DO item. |
 
 ## 2. The decision policy
 
@@ -86,7 +86,7 @@ could cross the budget. Report what the provider's own counter says, not your es
 
 ## 3. Execute, one item at a time
 
-Follow `/sota-resume` steps 4 to 6 for each item: the project's own verification (what CI runs),
+Follow `/sota-resume` steps 4 to 6 for each item: the `sota` router first for an item that writes code, the project's own verification (what CI runs),
 watching a check fail before trusting it to pass, the tracker updated in the same change, and the
 same threshold for a better way found mid-item. Where those steps say to pause and ask, **queue
 the question instead**, and carry on with any item that does not depend on the answer.
