@@ -2128,20 +2128,21 @@ vs_fixture_plugin() {  # <plugin name> <skill name> <description>
   printf '{"version":2,"plugins":{"%s@fx":[{"scope":"user","installPath":"%s"}]}}' "$1" "$root" \
     > "$VS/home/plugins/installed_plugins.json"
 }
-vs_probe_info() {  # <name> <label> <needle> — a row that must turn INFO (1b never fails)
-  local name="$1" want="$2" needle="$3" line hit=0
+vs_probe_info() {  # <name> <label> <needle> [status] — a row that must turn INFO (1b never fails),
+  # or the given status (UNVERIFIED: 1b when only the unknown context window decides the verdict)
+  local name="$1" want="$2" needle="$3" st="${4:-INFO}" line hit=0
   shard_take || { build_fixture; return; }
   tested=$((tested + 1))
   run_vs
   while IFS= read -r line; do
-    case "$line" in INFO*"$want"*"$needle"*) hit=1 ;; esac
+    case "$line" in "$st"*"$want"*"$needle"*) hit=1 ;; esac
   done <<VSEOF
 $VS_OUT
 VSEOF
   if [ "$hit" -eq 1 ]; then
-    echo "  [vs] $name — caught (INFO)"; caught=$((caught + 1))
+    echo "  [vs] $name — caught ($st)"; caught=$((caught + 1))
   else
-    echo "  [vs] $name — NOT CAUGHT: no INFO '${want}' row containing '${needle}'. This check is INERT."
+    echo "  [vs] $name — NOT CAUGHT: no $st '${want}' row containing '${needle}'. This check is INERT."
     printf '%s\n' "$VS_OUT" | grep -F "$want" | head -1 | sed 's/^/        got: /'
     failed=$((failed + 1))
   fi
@@ -2160,8 +2161,14 @@ printf '[mcp_servers.sota-skills]\ncommand = "python3"\nargs = ["/gone/scripts/s
   > "$VS/uhome/.codex/config.toml"
 vs_probe_partial "an MCP registration whose server file is gone" "1h. MCP server (optional)"
 # a DIFFERENT library's plugin: only the budget may move, never 1g
-vs_fixture_plugin other-plugin other-skill "an unrelated plugin skill whose description alone overruns the fixture budget"
+# The fixture budget is 160 chars at the assumed 200K window and 800 at 1M (fraction 0.0002). Over
+# at BOTH windows stays INFO; over at 200K but within 1M, with the window unknown, is UNVERIFIED:
+# only the window decides it (2026-12-13, field report: a machine sized its fraction on that guess).
+_long_desc="an unrelated plugin skill whose description alone overruns the fixture budget at every window: $(printf 'x%.0s' $(seq 1 760))"
+vs_fixture_plugin other-plugin other-skill "$_long_desc"
 vs_probe_info "an enabled plugin's skills overrun the budget" "1b. listing budget" "over by"
+vs_fixture_plugin other-plugin other-skill "an unrelated plugin skill whose description alone overruns the fixture budget"
+vs_probe_info "over the budget at 200K, within it at 1M, window unknown" "1b. listing budget" "window decides" UNVERIFIED
 # the SAME library as a plugin beside the personal links: the double install
 vs_fixture_plugin sota-skills sota "fixture router"
 vs_probe_partial "the library installed twice (plugin + links)" "1g. library installed once"

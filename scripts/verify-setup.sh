@@ -268,9 +268,11 @@ fi
 # description. The skill is installed, correct, invocable by name, and carries no
 # trigger text at all — so check 1 says PASS and auto-selection is dead.
 #
-# INFO-only and never fatal: the real budget depends on the model's context window
-# at runtime, which this script cannot know, and the user may have set the fraction
-# deliberately. It reports the arithmetic and lets the operator judge.
+# Never fatal: the real budget depends on the model's context window at runtime, which this
+# script cannot know, and the user may have set the fraction deliberately. It reports the
+# arithmetic and lets the operator judge: INFO, except UNVERIFIED when the window is unknown
+# and decides the verdict (over at 200K, within at 1M). Field report 2026-12-13: a machine with
+# no status line ran a fraction sized on the 200K guess, and nothing said which window applied.
 #
 # WHAT is measured comes from skill-listing-sources.sh (shared with the plugin hook and
 # install.sh): personal skills, the signed-in account's synced set, each ENABLED plugin's
@@ -318,6 +320,12 @@ elif [ "$listing_est" -le "$listing_budget" ]; then
   [ -d "${COPILOT_HOME:-$HOME/.copilot}" ] && lb_other=" This is Claude Code's budget only: Copilot in VS Code was measured listing 30 of 43 with descriptions (2026-12-03); ask a fresh Copilot session to list its skills to see yours."
   row "PASS" "1b. listing budget" \
     "~${listing_est} chars incl. a 25% built-in allowance (on disk ${listing_need}: ${listing_breakdown}), within Claude Code's ${listing_budget}-char budget (fraction ${eff_frac}; ${wnote}).${lb_other}"
+elif [ "$listing_wsrc" = unknown ] \
+     && [ "$listing_est" -le "$(awk -v f="$eff_frac" 'BEGIN { printf "%d", 1000000 * 4 * f }')" ]; then
+  # Over at the assumed 200K, within the budget at 1M: only the window decides, and only a live
+  # session knows it. The status line records it (scripts/statusline.sh, offered by install.sh).
+  row "UNVERIFIED" "1b. listing budget" \
+    "~${listing_est} chars incl. a 25% built-in allowance (on disk ${listing_need}: ${listing_breakdown}): over a ${listing_budget}-char budget at a 200K context, within $(awk -v f="$eff_frac" 'BEGIN { printf "%d", 1000000 * 4 * f }') at 1M (fraction ${eff_frac}). The window decides, and it is unknown here: set the SOTA status line (scripts/install.sh --statusline), start one session, and re-run"
 else
   # WHICH skills go dark, not just that some do. Measured 2026-10-08 in a fresh session (no usage
   # history): the cut was ALPHABETICAL -- 16 of 42, from sota-observability on, were name-only,
