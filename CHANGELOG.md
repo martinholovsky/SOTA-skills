@@ -10,7 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The code-rules hook has a SurrealQL row.** Code that writes SurrealQL (`DEFINE TABLE/FIELD/INDEX`,
   `type::record(`, `<record>` casts, `RELATE`, `SCHEMAFULL`, typed binds such as `<string> $x`), and
   any `.surql` file, now names `sota-databases` rules/08 §3 (bound parameters and the coercion of
-  bound values) and §8 (indexes and the planner). Built against a labelled corpus: over local code,
+  bound values) and §8 (indexes and the planner). Built against a labelled corpus: over local code
+  (vendored, build and minified files excluded),
   every hit of the six alternatives sat in the four local SurrealDB projects but two plist lines,
   now excluded; three broader candidates were measured and left out. Replayed over 3,562 past edits
   it fired 44 times, all in SurrealDB code. Case-sensitive, so prose such as "relate" stays quiet.

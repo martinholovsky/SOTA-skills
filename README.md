@@ -1588,7 +1588,9 @@ rows of their own instead of the code rows, which fired on about half of 150 suc
 all falsely: an open `0.0.0.0/0`, a wildcard IAM action, public or unencrypted storage, `v-html` or
 `{@html}`, a template escape hatch, `Invoke-Expression` or an execution-policy bypass, and DDL that
 locks a table. Each fires on its construct only (measured on local files first), and never on
-ordinary code. Test files and an agent's
+ordinary code. SurrealQL is the one exception (since 2026-12-13, hook-only): its row fires on a
+`.surql` file and also on SurrealQL inside code strings (`DEFINE`, `type::record(`, `<record>` casts,
+`RELATE`, `SCHEMAFULL`, typed binds), naming `sota-databases` rules/08. Test files and an agent's
 `scratchpad/` are skipped: what matters is the shipped code (scratchpad since 2026-10-23, after five
 false triggers there).
 
