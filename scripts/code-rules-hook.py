@@ -215,6 +215,18 @@ TRIGGERS: list[tuple[str, str, list[tuple[str, str, str]]]] = [
      r"\.execute\(|\bSELECT\b|\bINSERT\s+INTO\b|\bUPDATE\s+\w+\s+SET\b",
      [("sota-code-security", "01", "§2 SQL injection"),
       ("sota-databases", "03", "§1 EXPLAIN, §4 N+1, §8 a bound value and the generic plan")]),
+    # SurrealQL syntax, case-sensitive (prose says "define the index" and "relate"). Built against a
+    # labelled corpus 2026-12-13 (deferred since a 2026-12-07 report): one rg pass over local code,
+    # every hit of these six alternatives sat in the four local SurrealDB projects (DEFINE 2,164
+    # lines, type::record( 164, <record> casts 259, RELATE 59, SCHEMAFULL/LESS 439, typed binds such
+    # as <string> $x 227, whose 2 others were plist <string>$PREFIX</string>: EXCLUDE). Left out as too
+    # broad: `time::`/`array::` calls (235 of 621 were Rust's tokio::time), `->edge->` (21,092 of
+    # 21,126 were C/PHP pointers), the bare word "surreal" (prose). Plain queries stay the database row's.
+    ("writes SurrealQL",
+     r"(?-i:\bDEFINE\s+(?:TABLE|FIELD|INDEX|ACCESS|EVENT|PARAM|FUNCTION|ANALYZER|USER|NAMESPACE|DATABASE"
+     r"|SCOPE|TOKEN)\b|\btype::(?:record|thing|table)\(|<record(?:<[\w|]+>)?>|\bRELATE\s+[$\w(]"
+     r"|\bSCHEMA(?:FULL|LESS)\b|<(?:string|int|float|datetime|uuid|bool|number|decimal)>\s*\$[A-Za-z_])",
+     [("sota-databases", "08", "§3 bound $parameters and the coercion of bound values, §8 indexes and the planner")]),
     ("parses or builds XML",
      r"xml\.|etree|lxml|minidom|XMLParser|DocumentBuilder",
      [("sota-code-security", "01", "§6 XXE and XML")]),
@@ -316,6 +328,8 @@ EXCLUDE = {
     # Go's `select {` (a channel select ends its line; an f-string `select {col} from` does not, and
     # is SQL: 1 of 102 local lines), a hyphenated `xcode-select` or "sub-select", and jq's
     # `map(select(` (2026-12-13 replay, above).
+    # A plist or XML <string>$VAR</string> element, not a SurrealQL typed bind (2 of 227 local lines).
+    "writes SurrealQL": re.compile(r"<string>[^<\n]*</string>"),
     "builds a database query": re.compile(
         r"\|\s*select\(|\bmap\(\s*select\(|(?-i:\bselect[ \t]*\{[ \t]*(?=\n|\Z))|(?-i:\w-select\b)", re.I),
 }
@@ -361,6 +375,7 @@ def evidence(text: str, m: re.Match) -> str:
 # reach from, so a new trigger starts here, in the hook only, and is promoted into the router once
 # its reach is measured. Each entry is a row's `what`; --self-test fails on a name with no row.
 HOOK_ONLY = {
+    "writes SurrealQL",
     "runs or configures a container or sandbox (seccomp, capabilities, namespaces)",
     "sets or disables an LSM profile (AppArmor, SELinux)",
     "builds a command-line interface",
@@ -408,8 +423,10 @@ TYPED_ROWS = {
     "ejs": {"writes unescaped output in an EJS template"},
     "ps1": _PS, "psm1": _PS,
     "sql": {"changes a schema in a way that locks or rewrites a table (SQL DDL)"},
+    "surql": {"writes SurrealQL"},     # a .surql schema or seed file gets this row only
 }
 CONFIG_ONLY |= set().union(*TYPED_ROWS.values())   # typed rows never fire on ordinary code
+CONFIG_ONLY -= {"writes SurrealQL"}                # ...except SurrealQL, also written inside code strings
 DOCKERFILE_NAME = re.compile(r"^(?:dockerfile|containerfile)(?:\..+)?$|\.(?:dockerfile|containerfile)$", re.I)
 
 
@@ -1052,6 +1069,22 @@ def self_test() -> int:
               not fires(dbq, text))
     check("an f-string query whose select is followed by a brace still fires the database row",
           fires(dbq, 'q = f"select {col}, count(*) from finding group by 1"'))
+    sq = "writes SurrealQL"
+    for text in ('q := ` SELECT * FROM type::record(<string> $org) WHERE active = true `',
+                 'res, err := db.Query(ctx, "SELECT id FROM <record> $id WHERE org = <record> $org", vars)',
+                 "DEFINE INDEX IF NOT EXISTS asset_tier ON TABLE asset COLUMNS tier;",
+                 "DEFINE TABLE ioc SCHEMAFULL PERMISSIONS NONE;",
+                 'await db.query("RELATE $a->depends_on->$b SET confidence = $c", vars)',
+                 'q = "SELECT * FROM report WHERE scope = <string> $scope"'):
+        check("SurrealQL fires its row: %s" % text[:40], fires(sq, text))
+    for text in ("# relate each finding to its rule, then define the index by hand",
+                 "  <key>CFBundleVersion</key><string>$PREFIX</string>",
+                 "    tokio::time::sleep(Duration::from_millis(200)).await;",
+                 "    return conn->handler->proto_getsock(conn, socks, numsocks);",
+                 "// SurrealDB stores these as records", 'cur.execute("SELECT * FROM t WHERE id=%s", (i,))'):
+        check("not SurrealQL, its row stays quiet: %s" % text.strip()[:40], not fires(sq, text))
+    check("a .surql file gets the SurrealQL row and no other", rows_for("db/schema.surql") == {sq})
+    check("ordinary code still gets the SurrealQL row", sq in (rows_for("internal/db.go") or set()))
     check("the database row names the planner too",
           any(s == "sota-databases" and n == "03" for w, _, refs in TRIGGERS if w == dbq for s, n, _ in refs))
     for text in ('cur.execute("SELECT * FROM t WHERE id=%s", (i,))', 'q = "SELECT name FROM users"',
