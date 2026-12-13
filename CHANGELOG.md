@@ -5,6 +5,18 @@ All notable changes to SOTA-skills are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- **The code-rules hook has a SurrealQL row.** Code that writes SurrealQL (`DEFINE TABLE/FIELD/INDEX`,
+  `type::record(`, `<record>` casts, `RELATE`, `SCHEMAFULL`, typed binds such as `<string> $x`), and
+  any `.surql` file, now names `sota-databases` rules/08 §3 (bound parameters and the coercion of
+  bound values) and §8 (indexes and the planner). Built against a labelled corpus: over local code,
+  every hit of the six alternatives sat in the four local SurrealDB projects but two plist lines,
+  now excluded; three broader candidates were measured and left out. Replayed over 3,562 past edits
+  it fired 44 times, all in SurrealDB code. Case-sensitive, so prose such as "relate" stays quiet.
+  Hook-only until its reach is measured, so the router is unchanged. Self-test 204/204; three
+  mutants each fail their test. Closes the deferral from the 2026-12-07 CTI-platform intake.
+
 ## [1.67.0] - 2026-12-13
 
 **Front door checked:** status line · --statusline · listing budget · code-rules hook
