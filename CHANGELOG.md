@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **verify-setup 1b reports UNVERIFIED when only the unknown context window decides the verdict.**
+  With no status line recording the window, 1b assumes 200K. When the listing is over the budget at
+  200K and within it at 1M, the row used to read INFO "over by …", sized on a guess. It now reads
+  UNVERIFIED, says the window decides, and names `scripts/install.sh --statusline` as the way to settle
+  it. Over at both windows stays INFO, within at 200K stays PASS. Tested against a throwaway
+  `CLAUDE_CONFIG_DIR` at three fractions (UNVERIFIED / INFO / PASS) and by a new part-B probe; the
+  existing over-budget probe now overruns the 1M budget too, so it still reaches the INFO branch.
+  Closes the deferral from the 2026-12-13 research-repo intake.
+
 - **`install.sh` no longer offers to repoint a hook that already runs this checkout's script.** Since
   1.65.0 the checkout is named by its physical path (`pwd -P`), so a hook registered earlier through a
   symlinked spelling (`~/Github/SOTA-skills/…` where `~/Github` links to `/Volumes/x/Github`) compared
