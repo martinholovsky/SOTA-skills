@@ -340,7 +340,7 @@ Template("Hi " + name).render()          Template("Hi {{ name }}").render(name=n
 - Mitigate globally with `node --frozen-intrinsics` or `Object.freeze(Object.prototype)`
   where feasible; treat as defense in depth, not the fix.
 
-## 10. ReDoS (CWE-1333)
+## 10. ReDoS (CWE-1333) and validating regexes
 
 - Any regex with nested/overlapping quantifiers (`(a+)+`, `(a|a)*`, `(\w+\s?)*`)
   applied to unbounded input can pin a CPU core with ~40 chars.

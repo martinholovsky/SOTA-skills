@@ -5,6 +5,28 @@ All notable changes to SOTA-skills are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- **A release is refused once per session until the version is checked.** The action-rules hook has
+  a sixth refusing class, `release`: `git push` of a tag (`--tags`, `--follow-tags`, `refs/tags/…`, a
+  version-shaped refspec), `gh release create`, and package uploads (`npm`/`pnpm`/`yarn`/`cargo`/`uv`/
+  `poetry`/`hatch`/`flit publish`, `twine upload`, `gem push`, `dotnet nuget push`). A dry run and a
+  local `git tag` are not refused. The note says to read every manifest's version at the tagged
+  commit before publishing, and points at `sota-docs-workflow` rules/04 §5, which gains that check
+  as a bullet and as a checklist item. A field session tagged, pushed and released `v0.2.0` in one
+  command with `pyproject.toml` still at `0.1.0`; a note would have arrived after the publish.
+  Replayed over 481 local transcripts (41,303 Bash calls): 35 calls in 12 sessions, all real
+  publishes, the incident among them. Self-test 167 cases; three mutants each fail it.
+- **A mutation probe stays in the foreground for its whole runtime.** An agent harness moves a call
+  to the background once its timeout passes, so a single inject, gate, restore loop issued at the
+  default timeout ended up in the state `sota-testing` rules/06 §6.3 forbids, with a mutant on disk
+  for about 5½ minutes. §6.3 and its checklist, the router's rule 20 and `sota-code-security` rules/10
+  now say: estimate N × gate time, then issue one mutation per call, raise the call's timeout, or
+  mutate in a worktree. Reproduced in this repo's own harness (a 3 s timeout on an 8 s command).
+- **`sota-code-security` rules/01 §10 is titled "ReDoS (CWE-1333) and validating regexes"**, so a
+  heading scan finds the full-match rule (`$` is not an end anchor), which sat under a ReDoS-only
+  title and was missed by a §5 read.
+
 ## [1.67.1] - 2026-12-13
 
 **Front door checked:** SurrealQL · .surql · code-rules hook

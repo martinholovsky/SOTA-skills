@@ -8,7 +8,7 @@ pipeline templates through `python3 - <<EOF` scripts with `sota-devsecops` invok
 rules/09, 13 and 16 never opened. The code-rules hook sees Edit/Write only, and a description
 or a router row only helps when routing fires; this fires on the command itself.
 
-Seven classes, each acted on at most once per session (src_edit once per rules file and language):
+Ten classes, each acted on at most once per session (src_edit once per rules file and language):
 
   sign      a command that signs or unlocks with a person's key (`git commit -S`, `git tag -s`,
             a commit or annotated tag when `commit.gpgSign`/`tag.gpgSign` is set, `gpg --sign`,
@@ -57,8 +57,18 @@ Seven classes, each acted on at most once per session (src_edit once per rules f
             output to /dev/null on a VM other projects shared, so what went is unknown
             (sota-devsecops rules/07 §7.7, which neither session had open).
 
-sign, gate_chain, cmdline_kill, secret_read and prune refuse; the other four add context and never
-block. A note would not do for the refusing five: it arrives after the command has run.
+  release   a step that publishes a version: `git push` of a tag (`--tags`, `--follow-tags`,
+            `refs/tags/…`, a version-shaped refspec), `gh release create`, or a package upload
+            (`npm`/`pnpm`/`yarn`/`cargo`/`uv`/`poetry`/`hatch`/`flit publish`, `twine upload`, `gem
+            push`, `dotnet nuget push`); a dry run and a local `git tag` are not. REFUSED once: a
+            field session (2026-12-14, F2) tagged, pushed and released `v0.2.0` in one command with
+            the manifest still at `0.1.0`, and sota-docs-workflow rules/04 §5 was never opened; a
+            note would have arrived after the publish. Replayed 2026-12-14 over 481 transcripts
+            (41,303 Bash calls): 35 calls in 12 sessions, all 35 real tag pushes or releases,
+            the incident's own call among them.
+
+sign, gate_chain, cmdline_kill, secret_read, prune and release refuse; the other four add context and
+never block. A note would not do for the refusing six: it arrives after the command has run.
 
 The command is parsed into segments and argv, not grepped: a commit message, a grep pattern or
 `git log -S` (a pickaxe search) is not a signing step. Replay over one operator's transcripts
@@ -179,6 +189,16 @@ NOTES = {
         "(`--filter label=<yours>`), and keep its output: it is the only record of what it removed. "
         "Owning rules: %s §7.7." % rf("sota-devsecops", "07-runtime-ops.md")
     ),
+    "release": (
+        "sota action-rules: this command publishes a release (pushes a tag, creates a hosted release or "
+        "uploads a package), and what it publishes cannot be taken back: a pushed tag is never moved "
+        "and an uploaded version number is never reused. It was not run; this happens once per session, "
+        "and the same command runs if it is issued again. Before it: the version in every manifest the "
+        "build reads equals the tag, read at the tagged commit (`git show <tag>:pyproject.toml`, likewise "
+        "`package.json`, `Cargo.toml`), and the changelog has that version's section. A mismatch found "
+        "after publishing gets a new patch version, not a moved tag. Owning rules: %s §5."
+        % rf("sota-docs-workflow", "04-commits-branches-releases.md")
+    ),
     "cmdline_kill": (
         "sota action-rules: this command signals processes selected by their command line (`pkill "
         "-f`, or `kill` over `pgrep -f`). The pattern also matches every shell whose own arguments "
@@ -190,9 +210,10 @@ NOTES = {
     ),
 }
 
-CLASSES = ("sign", "registry", "ci_edit", "scan", "src_edit", "gate_chain", "cmdline_kill", "secret_read", "prune")
+CLASSES = ("sign", "registry", "ci_edit", "scan", "src_edit", "gate_chain", "cmdline_kill", "secret_read", "prune",
+           "release")
 # Classes that refuse the first matching command of a session; the rest add context only.
-REFUSE_ONCE = ("sign", "gate_chain", "cmdline_kill", "secret_read", "prune")
+REFUSE_ONCE = ("sign", "gate_chain", "cmdline_kill", "secret_read", "prune", "release")
 
 # ---------------------------------------------------------------- parsing
 
@@ -604,6 +625,35 @@ def is_prune(argv: list[str]) -> bool:
     return not re.search(r"--filter[= ]+['\"]?label!?=", flat)
 
 
+TAG_REF = re.compile(r"^\+?(?:refs/tags/\S+|v?\d+\.\d+(?:\.\d+)?(?:[-+]\S*)?)$")
+PUBLISH = {("npm", "publish"), ("pnpm", "publish"), ("yarn", "publish"), ("cargo", "publish"),
+           ("twine", "upload"), ("uv", "publish"), ("poetry", "publish"), ("hatch", "publish"),
+           ("flit", "publish"), ("gem", "push"), ("dotnet", "nuget")}
+
+
+def is_release(argv: list[str]) -> bool:
+    """A step that publishes a version: a tag pushed (`--tags`, `--follow-tags`, `refs/tags/…`, or a
+    refspec shaped like a version), `gh release create`, or a package upload. Creating a tag locally
+    is not one: it can still be moved. A dry run is not one either."""
+    if not argv or set(argv) & {"--help", "-h", "--dry-run", "-n"}:
+        return False
+    tool, args = argv[0], argv[1:]
+    if tool == "git":
+        sub, rest, _ = git_sub(argv)
+        if sub != "push":
+            return False
+        return bool(set(rest) & {"--tags", "--follow-tags"}) or any(
+            TAG_REF.match(a.split(":")[-1]) for a in rest if not a.startswith("-"))
+    words = [a for a in args if not a.startswith("-")]
+    if tool == "gh":
+        return words[:2] == ["release", "create"]
+    if tool == "yarn" and words[:2] == ["npm", "publish"]:
+        return True
+    if tool == "dotnet":
+        return words[:2] == ["nuget", "push"]
+    return bool(words) and (tool, words[0]) in PUBLISH
+
+
 def is_scan(argv: list[str]) -> bool:
     if not argv or set(argv) & {"--help", "-h", "--version"}:
         return False
@@ -945,6 +995,8 @@ def classify(cmd: str, cwd: str | None = None, config=git_config_true, depth: in
             found.add("secret_read")
         if is_prune(argv):
             found.add("prune")
+        if is_release(argv):
+            found.add("release")
     # chain() keeps `$( … )` inside its segment, so `kill $(pgrep -f x)` is seen whole
     if any(is_cmdline_kill(argv_of(seg), seg) for seg, _op in chain(cmd)) or pgrep_feeds_kill(cmd):
         found.add("cmdline_kill")
@@ -1054,6 +1106,22 @@ def replay(root: str) -> int:
 
 
 CASES = [
+    # release (field report 2026-12-14, F2): a publish step is refused once; a local tag, a dry run,
+    # a branch push and a release listing are not
+    ("git push origin v0.2.0 && gh release create v0.2.0 --title v0.2.0 --notes-file n.md", (), {"release"}),
+    ("git push -q origin v1.61.0", (), {"release"}),
+    ("git push --follow-tags origin main", (), {"release"}),
+    ("git push origin refs/tags/v2", (), {"release"}),
+    ("npm publish --access public", (), {"release"}),
+    ("cargo publish", (), {"release"}),
+    ("twine upload dist/*", (), {"release"}),
+    ("yarn npm publish", (), {"release"}),
+    ("git tag -a v0.2.0 -m v0.2.0", (), set()),
+    ("git push origin main", (), set()),
+    ("git push -u origin intake/x-2026-12-14", (), set()),
+    ("cargo publish --dry-run", (), set()),
+    ("gh release view v1.0.0", (), set()),
+    ("gh release list", (), set()),
     # secret_read (field report 2026-11-25, F1): a reader given a secret-looking file is refused once
     ("cut -d= -f1 .env; echo; cut -d= -f1 .env-gcloud | head", (), {"secret_read"}),
     ("cat .env", (), {"secret_read"}),
@@ -1260,7 +1328,8 @@ def self_test() -> int:
             print("FAIL a non-Bash tool was acted on")
         for cls, cmd in (("gate_chain", "gh pr merge 3 --rebase | tail -1; git switch -q main"),
                          ("cmdline_kill", "pkill -f 'pytest tests/'"),
-                         ("prune", "podman image prune -f")):
+                         ("prune", "podman image prune -f"),
+                         ("release", "gh release create v1.0.0 --notes-file n.md")):
             evk = {"tool_name": "Bash", "tool_input": {"command": cmd}, "session_id": "t"}
             first, second = decide(evk, sd), decide(evk, sd)
             reason = ((first or {}).get("hookSpecificOutput") or {}).get("permissionDecisionReason", "")

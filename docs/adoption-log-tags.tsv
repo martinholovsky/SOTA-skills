@@ -399,3 +399,11 @@ f684bb0508ce	routing-miss,in-context-broken	F3: the router was never invoked acr
 97611b842b5c	hook-false-trigger	F4: the session/token row fires on `# Tokens spent …` and `# output tokens spent
 726ecbebccad	shared-state,coverage-gap	F5: an agent began rebinding a shared local model server to loopback; other proj
 050c512e49ec	coverage-gap	F5: no rule applies "who depends on it" to narrowing a host listener
+5660a8c70679	in-context-broken	F1: a foreground inject/gate/restore process moved to the background at its timeout
+ba75ed930576	library-wrong	F1: the foreground rule is written against a launch decision
+bd85e584dc6c	routing-miss	F2: v0.2.0 tagged, pushed and released with the manifest at 0.1.0
+c86f4c309d40	coverage-gap	F2: rules/04 §5 owns it; no pre-push version check existed
+e2bbb7d7edc4	routing-miss	F2 aside: documenting the mismatch instead of a new patch version
+63edd2d1be48	silent-zero	F3: re.compile(r'^…$').match('KEY\n') is true
+8fcd60712c44	routing-miss	F3: the full-match rule sits under a ReDoS heading
+147364a86129	worked	F4: mutation probing, ruff, /sota-close steps 1 and 4

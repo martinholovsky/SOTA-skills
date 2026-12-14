@@ -800,7 +800,8 @@ NOTE_CLASS = (("sign", "signs or unlocks with a person's key"), ("registry", "pu
               ("gate_chain", "is followed by a command that moves the checkout"),
               ("cmdline_kill", "signals processes selected by their command line"),
               ("secret_read", "reads a secret-looking file"),
-              ("prune", "prunes a container store without a label filter"))
+              ("prune", "prunes a container store without a label filter"),
+              ("release", "publishes a release"))
 SIGN_CHECK = re.compile(r"card-status|fido2-token\s+-I|gpgsign", re.I)
 
 
