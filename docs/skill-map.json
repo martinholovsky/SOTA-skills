@@ -9821,6 +9821,14 @@
         "sota-resume"
       ],
       [
+        "sota-close",
+        "sota-audit"
+      ],
+      [
+        "sota-close",
+        "sota-init"
+      ],
+      [
         "sota-deep-audit",
         "sota-audit"
       ],
@@ -9831,6 +9839,14 @@
       [
         "sota-deep-audit",
         "sota-resume"
+      ],
+      [
+        "sota-init",
+        "sota-audit"
+      ],
+      [
+        "sota-init",
+        "sota-close"
       ],
       [
         "sota-report",
