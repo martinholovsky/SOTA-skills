@@ -7,16 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-- **A release is refused once per session until the version is checked.** The action-rules hook has
-  a sixth refusing class, `release`: `git push` of a tag (`--tags`, `--follow-tags`, `refs/tags/…`, a
-  version-shaped refspec), `gh release create`, and package uploads (`npm`/`pnpm`/`yarn`/`cargo`/`uv`/
-  `poetry`/`hatch`/`flit publish`, `twine upload`, `gem push`, `dotnet nuget push`). A dry run and a
-  local `git tag` are not refused. The note says to read every manifest's version at the tagged
-  commit before publishing, and points at `sota-docs-workflow` rules/04 §5, which gains that check
-  as a bullet and as a checklist item. A field session tagged, pushed and released `v0.2.0` in one
-  command with `pyproject.toml` still at `0.1.0`; a note would have arrived after the publish.
-  Replayed over 481 local transcripts (41,303 Bash calls): 35 calls in 12 sessions, all real
-  publishes, the incident among them. Self-test 167 cases; three mutants each fail it.
+- **A release step gets the version check as a note, once per session, never blocked.** The
+  action-rules hook has a class `release`: creating a release tag locally (`git tag v1.2.0`, `git tag
+  -a …`; listing, verifying and deleting are not), `git push` of a tag (`--tags`, `--follow-tags`,
+  `refs/tags/…`, a version-shaped refspec), `gh release create`, and package uploads (`npm`/`pnpm`/
+  `yarn`/`cargo`/`uv`/`poetry`/`hatch`/`flit publish`, `twine upload`, `gem push`, `dotnet nuget push`);
+  a dry run is not. The note says to read every manifest's version at the tagged commit before
+  publishing, and points at `sota-docs-workflow` rules/04 §5, which gains that check as a bullet and a
+  checklist item. A field session tagged, pushed and released `v0.2.0` in one command with
+  `pyproject.toml` still at `0.1.0`. A note arrives after its command, so it reaches a session in time
+  only when the tag is created before the push; it would not have caught that incident (a note, not a
+  refusal, by operator decision). Replayed over 486 local transcripts (41,613 Bash calls) it acts on 43 calls in 13 sessions, every one read and a real release step: 23 create a release tag, 20 push one or create a release. Self-test 172 cases; mutants on the note path and on
+  tag detection each fail it.
 - **A mutation probe stays in the foreground for its whole runtime.** An agent harness moves a call
   to the background once its timeout passes, so a single inject, gate, restore loop issued at the
   default timeout ended up in the state `sota-testing` rules/06 §6.3 forbids, with a mutant on disk
