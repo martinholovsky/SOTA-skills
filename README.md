@@ -1641,7 +1641,12 @@ session's `cut -d= -f1` over a JSON key file printed a private key into the tran
 2026-12-09 a fifth, `prune`: `podman`/`docker` `image|system|volume|container|builder|network prune` with no
 `--filter label=…`, also inside `podman machine ssh`, because it deletes every project's unused objects in a
 shared store and two field sessions ran it with output to `/dev/null` (`sota-devsecops` rules/07 §7.7);
-replayed over 41,173 Bash calls it acts on 2 in 2 sessions, both of them those incidents. An image push or retag, a CI file written from the shell and a vulnerability scan get the
+replayed over 41,173 Bash calls it acts on 2 in 2 sessions, both of them those incidents. Since 2026-12-14 a sixth,
+`release`: a step that publishes a version (`git push` of a tag, `gh release create`, `npm`/`cargo`/`uv publish`,
+`twine upload`, …; a dry run or a local `git tag` is not), refused once with the check to make first: the
+version in every manifest, read at the tagged commit, equals the tag (`sota-docs-workflow` rules/04 §5). A field
+session tagged, pushed and released `v0.2.0` in one command with `pyproject.toml` still at `0.1.0`; replayed over
+41,303 Bash calls it acts on 35 in 12 sessions, all real publish steps. An image push or retag, a CI file written from the shell and a vulnerability scan get the
 owning rules files as context, once per session each, and are never blocked. **A source file
 written from the shell** (`cat > x.go <<EOF`, `sed -i`, a heredoc script that writes it) gets the
 code-rules hook's own note, as if it had been written with Edit, since 2026-11-20: a field report
