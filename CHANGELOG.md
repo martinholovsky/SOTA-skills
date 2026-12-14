@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **`/sota-close` now asks whether the threat model is still true, and offers one where there is
+  none.** New `scripts/threat-model-check.py` (read-only, stdlib, self-tested in CI) reports one status
+  per repository. `no-code`, `declined` and `current` exit 0. `missing`, `unlinked`, `unpinned` and
+  `stale` exit 1. `stale` lists each commit since the model's `Covers: <sha>` that touched a
+  dependency manifest, an interface definition, infrastructure, or an auth, session, route, handler,
+  webhook or upload path. Lockfiles are not counted, and neither is the model's own update.
+  `/sota-close` step 3b acts on the status. A missing model is offered once (yes / not now / no), and
+  a **no** is written to the agent file as `Threat model: declined <date>: <reason>`, so no later
+  close asks again. `/sota-init` inventories the model and the PR template, and on a yes writes a
+  light model pinned to HEAD and the `## Security notes` block (`sota-threat-modeling` rules/05 §5).
+  `sota-threat-modeling` rules/05 §4 names the script beside model version pinning. Measured
+  2026-12-14 over the 29 local projects that carry an agent file:
+  - 20 `missing`, 5 `unlinked`, 3 `no-code`, and 1 not a git work tree. None carried a pin, so no
+    model was checkable before this change.
+  - The first draft matched model files by name anywhere and reported 9 `unlinked`. Four of those
+    were wrong: reference files inside bundled skills, and a scanner's own `threat_model.py`. Model
+    discovery now accepts only the root or a docs/security folder, and excludes fixture, test,
+    example and vendor paths, which also removed two probe fixtures in this repository.
 - **A release step gets the version check as a note, once per session, never blocked.** The
   action-rules hook has a class `release`: creating a release tag locally (`git tag v1.2.0`, `git tag
   -a …`; listing, verifying and deleting are not), `git push` of a tag (`--tags`, `--follow-tags`,
