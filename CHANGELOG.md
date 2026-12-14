@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Field report intake, 2026-12-14: a Python pentest-framework session and a fourth guardrail
+  red-team session.**
+  - `/sota-close` step 2 asked a remote-tracking ref whether a branch was still on the remote. A
+    tracking ref outlives a branch the host deleted (delete-on-merge) until `git fetch --prune`.
+    The step now runs `git ls-remote --heads origin <branch>`, with a control, beside `gh pr list`.
+  - `/sota-close` step 1 adds one more absence shape: a summary of what changed in a diff you only
+    partly opened.
+  - `scripts/session-load-audit.py --diff`: a changed prose file (`.md`, `.rst`, `.txt`, …) no
+    longer sets the "loaded" cutoff while the diff holds code. A closure-pass doc edit had tabled
+    rules first read after the code as loaded. On the reporter's transcript the cutoff moves from
+    20:43:23Z to 20:35:20Z, and two rules files move to "read only after the code was written".
+    The self-test is now 108 checks, and the mutant fails 1.
+  - `sota-architecture` rules/04 §1: never set an inner timeout equal to the outer deadline,
+    because the error the caller sees is then a race. Measured over 40 calls: equal timers split 2
+    "timed out" to 38 "transport failure"; with the inner 0.5 s longer, 40 of 40 were "timed out".
+  - `sota-docs-workflow` rules/04 §3: a rebase merge rewrites every SHA, as a squash does. A commit
+    already on local `main` that leaves through such a PR leaves `main` diverged.
 - **`/sota-close` now asks whether the threat model is still true, and offers one where there is
   none.** New `scripts/threat-model-check.py` (read-only, stdlib, self-tested in CI) reports one status
   per repository. `no-code`, `declined` and `current` exit 0. `missing`, `unlinked`, `unpinned` and

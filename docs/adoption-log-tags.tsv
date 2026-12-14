@@ -407,3 +407,12 @@ e2bbb7d7edc4	routing-miss	F2 aside: documenting the mismatch instead of a new pa
 63edd2d1be48	silent-zero	F3: re.compile(r'^…$').match('KEY\n') is true
 8fcd60712c44	routing-miss	F3: the full-match rule sits under a ReDoS heading
 147364a86129	worked	F4: mutation probing, ruff, /sota-close steps 1 and 4
+72f9ed5368e8	instrument-defect	F2: load-audit cutoff set by a closure-pass doc edit
+51ce9605af2e	worked	F1: /sota-close step 1 caught a partial-diff summary
+6f6be5da5c6b	routing-miss	F3: BUILD routing stopped at a SKILL.md
+63c097fbbdc4	hook-false-trigger	F4: code-rules login/token rows on a label table
+129c07784a7c	library-wrong	F1: /sota-close step 2 read remote-tracking refs
+254f89c94060	coverage-gap	F2: equal inner and outer timeouts race for the label
+0c71bcfa4ead	other	F2 hook point: a right note dismissed because it named a mutation copy
+d046095830f0	coverage-gap	F3: rebase merge rewrites SHAs, local main diverges
+0aae3f7d633f	in-context-broken	F4: router and read-in-full notes not followed
