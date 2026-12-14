@@ -57,18 +57,21 @@ Ten classes, each acted on at most once per session (src_edit once per rules fil
             output to /dev/null on a VM other projects shared, so what went is unknown
             (sota-devsecops rules/07 §7.7, which neither session had open).
 
-  release   a step that publishes a version: `git push` of a tag (`--tags`, `--follow-tags`,
-            `refs/tags/…`, a version-shaped refspec), `gh release create`, or a package upload
-            (`npm`/`pnpm`/`yarn`/`cargo`/`uv`/`poetry`/`hatch`/`flit publish`, `twine upload`, `gem
-            push`, `dotnet nuget push`); a dry run and a local `git tag` are not. REFUSED once: a
-            field session (2026-12-14, F2) tagged, pushed and released `v0.2.0` in one command with
-            the manifest still at `0.1.0`, and sota-docs-workflow rules/04 §5 was never opened; a
-            note would have arrived after the publish. Replayed 2026-12-14 over 481 transcripts
-            (41,303 Bash calls): 35 calls in 12 sessions, all 35 real tag pushes or releases,
-            the incident's own call among them.
+  release   a step that creates a release tag locally (`git tag v1.2.0`, `git tag -a …`; listing,
+            verifying and deleting are not) or publishes a version: `git push` of a tag (`--tags`,
+            `--follow-tags`, `refs/tags/…`, a version-shaped refspec), `gh release create`, or a
+            package upload (`npm`/`pnpm`/`yarn`/`cargo`/`uv`/`poetry`/`hatch`/`flit publish`, `twine
+            upload`, `gem push`, `dotnet nuget push`); a dry run is not. A NOTE, never a refusal
+            (operator decision 2026-12-14). A field session (2026-12-14, F2) tagged, pushed and
+            released `v0.2.0` in one command with the manifest still at `0.1.0`, and
+            sota-docs-workflow rules/04 §5 was never opened. A note arrives beside the result, so it
+            reaches a session in time only when the tag is created in an earlier command than the
+            push: it would NOT have caught that incident, which is why local tag creation fires it.
+            Replayed 2026-12-14 over 486 transcripts (41,613 Bash calls): 43 calls in 13 sessions,
+            all read and real (23 create a release tag, 20 push one or create a release).
 
-sign, gate_chain, cmdline_kill, secret_read, prune and release refuse; the other four add context and
-never block. A note would not do for the refusing six: it arrives after the command has run.
+sign, gate_chain, cmdline_kill, secret_read and prune refuse; the other five add context and never
+block. A note would not do for the refusing five: it arrives after the command has run.
 
 The command is parsed into segments and argv, not grepped: a commit message, a grep pattern or
 `git log -S` (a pickaxe search) is not a signing step. Replay over one operator's transcripts
@@ -190,13 +193,13 @@ NOTES = {
         "Owning rules: %s §7.7." % rf("sota-devsecops", "07-runtime-ops.md")
     ),
     "release": (
-        "sota action-rules: this command publishes a release (pushes a tag, creates a hosted release or "
-        "uploads a package), and what it publishes cannot be taken back: a pushed tag is never moved "
-        "and an uploaded version number is never reused. It was not run; this happens once per session, "
-        "and the same command runs if it is issued again. Before it: the version in every manifest the "
-        "build reads equals the tag, read at the tagged commit (`git show <tag>:pyproject.toml`, likewise "
-        "`package.json`, `Cargo.toml`), and the changelog has that version's section. A mismatch found "
-        "after publishing gets a new patch version, not a moved tag. Owning rules: %s §5."
+        "sota action-rules: this command creates a release tag or publishes a release (pushes a tag, "
+        "creates a hosted release or uploads a package). A local tag can still be moved; a pushed tag "
+        "is never moved and an uploaded version number is never reused. Before anything is published: "
+        "the version in every manifest the build reads equals the tag, read at the tagged commit (`git "
+        "show <tag>:pyproject.toml`, likewise `package.json`, `Cargo.toml`), and the changelog has that "
+        "version's section. If this command already published a mismatch, cut a new patch version; "
+        "never move the tag. Owning rules: %s §5."
         % rf("sota-docs-workflow", "04-commits-branches-releases.md")
     ),
     "cmdline_kill": (
@@ -213,7 +216,7 @@ NOTES = {
 CLASSES = ("sign", "registry", "ci_edit", "scan", "src_edit", "gate_chain", "cmdline_kill", "secret_read", "prune",
            "release")
 # Classes that refuse the first matching command of a session; the rest add context only.
-REFUSE_ONCE = ("sign", "gate_chain", "cmdline_kill", "secret_read", "prune", "release")
+REFUSE_ONCE = ("sign", "gate_chain", "cmdline_kill", "secret_read", "prune")
 
 # ---------------------------------------------------------------- parsing
 
@@ -632,14 +635,21 @@ PUBLISH = {("npm", "publish"), ("pnpm", "publish"), ("yarn", "publish"), ("cargo
 
 
 def is_release(argv: list[str]) -> bool:
-    """A step that publishes a version: a tag pushed (`--tags`, `--follow-tags`, `refs/tags/…`, or a
-    refspec shaped like a version), `gh release create`, or a package upload. Creating a tag locally
-    is not one: it can still be moved. A dry run is not one either."""
+    """A step that creates a release tag locally (`git tag v1.2.0`, `git tag -a …`: the moment a note
+    still helps, since a local tag can be moved) or publishes a version: a tag pushed (`--tags`,
+    `--follow-tags`, `refs/tags/…`, or a refspec shaped like a version), `gh release create`, or a
+    package upload. A dry run is not one, nor is listing, verifying or deleting tags."""
     if not argv or set(argv) & {"--help", "-h", "--dry-run", "-n"}:
         return False
     tool, args = argv[0], argv[1:]
     if tool == "git":
         sub, rest, _ = git_sub(argv)
+        if sub == "tag":
+            listing = {"-l", "--list", "-d", "--delete", "-v", "--verify", "--contains", "--no-contains",
+                       "--merged", "--no-merged", "--points-at", "--column"}
+            if any(a in listing or a.split("=")[0] in listing or a.startswith("--sort") for a in rest):
+                return False
+            return any(not a.startswith("-") for a in rest)
         if sub != "push":
             return False
         return bool(set(rest) & {"--tags", "--follow-tags"}) or any(
@@ -1039,7 +1049,7 @@ def decide(event: dict, sd: str | None = None, config=git_config_true) -> dict |
         if c in classes and claim(sd, c):
             return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                            "permissionDecisionReason": NOTES[c]}}
-    notes = [NOTES[c] for c in ("registry", "ci_edit", "scan") if c in classes and claim(sd, c)]
+    notes = [NOTES[c] for c in ("registry", "ci_edit", "scan", "release") if c in classes and claim(sd, c)]
     if "src_edit" in classes:
         cr = code_rules_note(src_paths(cmd), cmd, event)  # code-rules' own state: once per rules file
         if cr:
@@ -1116,7 +1126,12 @@ CASES = [
     ("cargo publish", (), {"release"}),
     ("twine upload dist/*", (), {"release"}),
     ("yarn npm publish", (), {"release"}),
-    ("git tag -a v0.2.0 -m v0.2.0", (), set()),
+    ("git tag -a v0.2.0 -m v0.2.0", (), {"release"}),
+    ("git tag v1.2.0 60b9b76", (), {"release"}),
+    ("git tag --sort=-creatordate | head -3", (), set()),
+    ("git tag -l 'v*'", (), set()),
+    ("git tag", (), set()),
+    ("git tag --contains HEAD", (), set()),
     ("git push origin main", (), set()),
     ("git push -u origin intake/x-2026-12-14", (), set()),
     ("cargo publish --dry-run", (), set()),
@@ -1160,9 +1175,9 @@ CASES = [
     ('git add a && git commit -S -F - <<\'EOF\'\nmsg\nEOF', (), {"sign"}),
     ("git -C repo commit --gpg-sign=ABCD -m x", (), {"sign"}),
     ("git rebase --force-rebase --gpg-sign main", (), {"sign"}),
-    ("git tag -s v1.0.0 -m v1.0.0", (), {"sign"}),
+    ("git tag -s v1.0.0 -m v1.0.0", (), {"sign", "release"}),
     ("git commit -m x", ("commit.gpgSign",), {"sign"}),
-    ("git tag -a v1 -m v1", ("tag.gpgSign",), {"sign"}),
+    ("git tag -a v1 -m v1", ("tag.gpgSign",), {"sign", "release"}),
     ("echo test | gpg --local-user ABCD --clearsign", (), {"sign"}),
     ("gpg -bsa file.tar.gz", (), {"sign"}),
     ("ssh-keygen -Y sign -f key -n file x", (), {"sign"}),
@@ -1171,7 +1186,7 @@ CASES = [
     ("git commit -m 'mention git commit -S here'", (), set()),
     ("git commit --no-gpg-sign -m x", ("commit.gpgSign",), set()),
     ("git tag -l", ("tag.gpgSign",), set()),
-    ("git tag v1", ("tag.gpgSign",), set()),
+    ("git tag v1", ("tag.gpgSign",), {"release"}),       # unsigned (lightweight), but a release tag
     ("grep -rn 'git commit -S' docs/", (), set()),
     ("cat > RELEASING.md <<'EOF'\nSign the release:\ngit tag -s v1.0.0\nEOF", (), set()),
     ("gpg --card-status", (), set()),
@@ -1323,13 +1338,20 @@ def self_test() -> int:
         if decide(ev2, sd) is not None:
             fails += 1
             print("FAIL a context note was repeated in the same session")
+        evr = {"tool_name": "Bash", "tool_input": {"command": "git tag -a v1.0.0 -m v1.0.0"}, "session_id": "t"}
+        outr = (decide(evr, sd) or {}).get("hookSpecificOutput", {})
+        if "permissionDecision" in outr or "04-commits-branches-releases.md" not in outr.get("additionalContext", ""):
+            fails += 1
+            print("FAIL a release tag did not get the release note as context, without a decision")
+        if decide({**evr, "tool_input": {"command": "gh release create v1.0.0"}}, sd) is not None:
+            fails += 1
+            print("FAIL the release note was repeated in the same session")
         if decide({"tool_name": "Edit", "tool_input": {"command": "git commit -S"}}, sd) is not None:
             fails += 1
             print("FAIL a non-Bash tool was acted on")
         for cls, cmd in (("gate_chain", "gh pr merge 3 --rebase | tail -1; git switch -q main"),
                          ("cmdline_kill", "pkill -f 'pytest tests/'"),
-                         ("prune", "podman image prune -f"),
-                         ("release", "gh release create v1.0.0 --notes-file n.md")):
+                         ("prune", "podman image prune -f")):
             evk = {"tool_name": "Bash", "tool_input": {"command": cmd}, "session_id": "t"}
             first, second = decide(evk, sd), decide(evk, sd)
             reason = ((first or {}).get("hookSpecificOutput") or {}).get("permissionDecisionReason", "")
