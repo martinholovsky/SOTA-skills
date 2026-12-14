@@ -1131,13 +1131,20 @@ def code_edit_cutoff(s: Session, repo: Path, changed: Iterable[str]) -> str:
     write targets exactly is what `accesses()` does for reads and is not built.
     Every worktree of REPO's repository counts, not only REPO: the --diff refusal for a tree full of
     untracked files recommends a clean `git worktree add`, while the session's edits are recorded
-    under the checkout it worked in, so matching REPO alone gave "" (2026-11-24 field report)."""
-    targets = {str((root / c).resolve()) for root in worktree_roots(repo) for c in changed}
+    under the checkout it worked in, so matching REPO alone gave "" (2026-11-24 field report).
+    PROSE files in the diff (a README, a doc, a changelog) are left out of the cutoff whenever the diff
+    holds any other file. Field-reported 2026-12-14: a closure-pass edit of a doc, 8 minutes after the
+    last code write, set the cutoff, so two rules files first read between the two were tabled
+    'loaded'. A later unrelated CODE edit can still move it the same way (open: per-hit cutoffs)."""
+    changed = list(changed)
+    code = [c for c in changed if not PROSE.search(c)]
+    targets = {str((root / c).resolve()) for root in worktree_roots(repo) for c in (code or changed)}
     hits = [c.ts for c in s.calls if c.name in EDIT_TOOLS and c.ts and c.file_path
             and str(Path(c.file_path).resolve()) in targets]
     return max(hits, default="")
 
 
+PROSE = re.compile(r"\.(md|markdown|mdx|rst|txt|adoc)$", re.I)
 BASH_WRITE_HINT = re.compile(r"\bsed\s+(?:-\w+\s+)*-i|\bperl\s+-\w*i|>>?\s*[\"']?[^&\s|]|\btee\b"
                              r"|open\([^)]*,\s*(?:mode\s*=\s*)?['\"][wax]|\.write_(?:text|bytes)\(")
 
@@ -1149,7 +1156,8 @@ def bash_writes_after(s: Session, cutoff: str, changed: Iterable[str]) -> int:
     wrote most of the diff, with no warning (the OPEN case in code_edit_cutoff's docstring)."""
     if not cutoff:
         return 0
-    names = {Path(c).name for c in changed}
+    changed = list(changed)
+    names = {Path(c).name for c in ([c for c in changed if not PROSE.search(c)] or changed)}
     return sum(1 for c in s.calls if c.name == "Bash" and c.ts and c.ts > cutoff
                and BASH_WRITE_HINT.search(c.command) and any(n in c.command for n in names))
 
@@ -1253,7 +1261,8 @@ def diff_markdown(d: dict, j: dict, show_hits: bool) -> str:
         L += ["", "New hits (PRIVATE, local use only; never paste into a report):"]
         L += [f"- `{h['probe']}` {w}" for h in d["hits"] for w in h["where"]]
     if "code_edit_cutoff" in j:
-        L += ["", f"Loaded = first read at or before the last Edit/Write of a changed file "
+        L += ["", f"Loaded = first read at or before the last Edit/Write of a changed file, prose "
+                  f"(.md, .rst, .txt) left out unless the diff is all prose "
                   f"({j['code_edit_cutoff']})." if j["code_edit_cutoff"] else
               (f"No Edit/Write of a changed file under any worktree of --repo, but the session made "
                f"{j['edits_elsewhere']} Edit/Write call(s) outside them: --repo is probably not the repository "
@@ -1778,6 +1787,10 @@ def self_test() -> int:
                                   Call("e2", "Edit", "2026-11-15T21:40:00Z", 2, file_path=str(repo / "REPORT.md"))])
             check(code_edit_cutoff(sess, repo, ["app/new.go", "app/old.go"]) == "2026-11-15T19:35:00Z",
                   "cutoff is the last edit of a CHANGED file; a later edit to the report is ignored")
+            check(code_edit_cutoff(sess, repo, ["app/new.go", "REPORT.md"]) == "2026-11-15T19:35:00Z",
+                  "a later edit to a changed DOC does not move the cutoff past the code (2026-12-14 field report)")
+            check(code_edit_cutoff(sess, repo, ["REPORT.md"]) == "2026-11-15T21:40:00Z",
+                  "a docs-only diff still gets a cutoff, from the docs")
             # --repo pointed at a clean worktree (what the --diff refusal recommends) while the session
             # edited the main checkout: the cutoff must still be found (2026-11-24 field report)
             wt = Path(d) / "wt"

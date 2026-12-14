@@ -41,6 +41,9 @@ say so explicitly** — that is a valid answer, but it is also a claim, so it me
   in the tracker, `terse` in the data, and "the first live run" committed over an earlier one;
 - anything the user corrected you on, including corrections you accepted in passing;
 - any "should work", "that's fixed", "done" not followed by output;
+- any summary of *what changed* in a diff you opened only part of: "the fork changes X only by
+  Y" after reading 2 of its 5 changed files is an absence claim (field-reported 2026-12-14: one of
+  the 3 unread files swapped a credential lookup);
 - any summary of a delegated report: a subagent's "not determined" collapses into your "every"
   (field-reported 2026-11-23: "every runtime's API auth is off by default or partial", where one
   of three runtimes was undetermined). Re-read the agent's own words before keeping the quantifier.
@@ -102,12 +105,20 @@ this library's own roadmap that drift happened three times in one session, and t
 always the stale half and the half people read; it took invariant 26 to stop it.)
 
 **A pushed branch with no PR is checked by nothing** — every gate runs on the PR — and it reads
-as finished. Name every branch you pushed and say whether a PR exists:
+as finished. Name every branch you pushed and say whether a PR exists, asking the remote itself:
 
 ```sh
-git branch -r --contains HEAD
-gh pr list --head "$(git rev-parse --abbrev-ref HEAD)" --state all
+b=$(git rev-parse --abbrev-ref HEAD)
+git ls-remote --heads origin "$b"             # the remote, not a tracking ref
+git ls-remote --heads origin main | wc -l     # control: 1 (use the default branch's name)
+gh pr list --head "$b" --state all
 ```
+
+A remote-tracking ref (`git branch -r`) outlives a branch the host deleted, including by a
+delete-on-merge setting, until a `git fetch --prune`: never report a branch as on the remote, or
+hand it over to prune, from one (`sota-shell-scripting` rules/09 §5a, `sota-docs-workflow` rules/04
+§3; field-reported 2026-12-14, a merged branch reported as "still on GitHub" that the host had
+already deleted).
 
 ## 3. Update documentation, memory and agent files
 

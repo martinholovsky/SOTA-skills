@@ -166,7 +166,8 @@ changed since the base, counts hits on **added lines only**, and joins them with
 - `loaded + new hit`: a rule you had in context, and the code still trips it. Category 2 above,
   once the walk confirms it.
 - `not loaded + new hit`: a rule that never reached you. A routing gap (category 4), once confirmed.
-- `read only after the code was written`: first read after your last Edit/Write of a changed file,
+- `read only after the code was written`: first read after your last Edit/Write of a changed file
+  (a changed doc's edit does not count while the diff holds code),
   usually while writing this report. It was not in front of you, so a hit is a routing gap too.
   The line above the table names the cutoff; code written through Bash leaves no cutoff, and then
   every read counts as loaded, which the script says. Code written through Bash *after* an early
