@@ -198,6 +198,13 @@ calendar backstop).
   require the security-notes section to be non-trivial on flagged PRs.
 - **Model version pinning:** the threat-model doc records the git SHA range it
   covers; an audit (06) compares triggers-since-SHA against model revisions.
+  The library's `<library>/scripts/threat-model-check.py` does the comparison by
+  path: it reads a `Covers: <sha>` line in the model and a `Threat model:
+  <path>` line in the agent file (or `Threat model: declined <date>: <reason>`,
+  so the offer is not repeated), and lists every later commit touching a
+  manifest, an interface definition, infrastructure, or an auth, session,
+  route, handler, webhook or upload path. A path match is a lead for a person
+  to read, not a verdict; `/sota-close` runs it at the end of every session.
 - **Threat model as code:** keep the threat register in a structured file
   (YAML, JSON, or a Python model) in the repo, not only in prose, so CI can read
   it. Tooling can then generate DFDs, risk scores, reports and abuse-case test

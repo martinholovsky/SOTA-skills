@@ -56,6 +56,8 @@ positive control in the same command as each absence search: a file you know exi
 | Where project data lives | a section with that title in the agent file (`sota-docs-workflow` rules/06 §2) |
 | Toolchain | a `## Toolchain` table in the agent file (`sota-devsecops` rules/17 §17.1), and the native pin files: `.tool-versions`, `mise.toml`, `.python-version`, `.nvmrc`, `go.mod`, `rust-toolchain.toml`, `global.json`, `engines` in `package.json` |
 | README, CHANGELOG | present at the root |
+| Threat model | `python3 <library>/scripts/threat-model-check.py`: its status (`no-code`, `declined`, `missing`, `unlinked`, `unpinned`, `stale`, `current`) and the model path it found |
+| PR template | `.github/pull_request_template.md`, `.github/PULL_REQUEST_TEMPLATE/`, `docs/pull_request_template.md` or a root `pull_request_template.md` (GitHub's locations; other hosts have their own), and whether it has a `## Security notes` section |
 | Manifests | `pyproject.toml`, `package.json`, `Cargo.toml`, `go.mod`, `pom.xml`/`build.gradle*`, `*.csproj`, `composer.json`, `Gemfile`, `Package.swift` |
 
 From the manifests, read the project's own facts: name, description, test runner, package
@@ -78,6 +80,12 @@ Then ask, in one message, only what you cannot decide:
 - **Where kept data lives**, if the project produces any: the repository-local default, or a
   place the project or organisation already uses (`sota-docs-workflow` rules/06 §2).
 - **CI**, if there is none: offer a workflow skeleton. Write it only on a yes.
+- **A threat model**, when the check says `missing`: build one now, or record a decline (`Threat
+  model: declined <date>: <reason>` in the agent file, so `/sota-close` does not ask again). On a
+  public or broadly shared repository, also ask where the full register lives
+  (`sota-threat-modeling` rules/05 §1). With it, offer the PR template's `## Security notes`
+  section (`sota-threat-modeling` rules/05 §5), which is how later changes say whether they
+  touched a re-model trigger.
 
 Do not start step 3 until the user agrees to the plan. A decline is decided: do not ask again
 in the same session.
@@ -123,13 +131,23 @@ the agent file, shown to the user first.
    places agreed in step 2. Its first line says when it applies. For an existing project with
    data already scattered, stop at declaring the places: the audit and any moves are Phase 2,
    offered in the report and run only on a yes.
-6. **README and CHANGELOG**, only if missing: a README with what the project is, a quickstart
+6. **Threat model**, only on the yes from step 2: invoke the `sota-threat-modeling` skill and
+   read its rules/05 (outputs, the re-model triggers) and rules/06 (reconstruction). Build the
+   light model `/sota-audit` step 3 describes (entry points, authn/authz checkpoints, assets,
+   privilege, the assumptions the code implies, each checked) in the template of
+   `sota-threat-modeling` rules/05 §1, at the place agreed in step 2 (default
+   `docs/threat-model.md`), with a `Covers: <HEAD sha>` line. Add `Threat model: <path>` to the
+   agent file. On a decline, write the decline line instead. **PR template**: if none exists,
+   create `.github/pull_request_template.md` with the `sota-threat-modeling` rules/05 §5 block;
+   if one exists without the section, show the block and append it only on a yes.
+   Re-run the check; it must print `current`.
+7. **README and CHANGELOG**, only if missing: a README with what the project is, a quickstart
    whose commands step 1 ran, and its honest status; a CHANGELOG with an `Unreleased` section.
-7. **Nothing else by default.** `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, an ADR
+8. **Nothing else by default.** `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, an ADR
    log and runbooks are created when their trigger fires (`sota-docs-workflow` rules/01 §8). Name
    any trigger that has already fired (public repository, outside contributors, a security
    surface, a decision being made) and offer that file alone.
-8. **CI**, only on the yes from step 2: invoke the `sota-devsecops` skill and read its
+9. **CI**, only on the yes from step 2: invoke the `sota-devsecops` skill and read its
    `rules/01` (pipeline security) first: actions pinned to a commit SHA, least-privilege
    `permissions:`, no secrets in pull-request workflows from forks. Then read `sota-devsecops` rules/16 §16.7
    and ask once whether the repository is private and which plan pays for its Actions minutes. In a

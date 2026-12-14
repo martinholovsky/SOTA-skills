@@ -269,6 +269,14 @@ jobs:
           python3 scripts/toolchain-check.py --self-test
           python3 scripts/toolchain-check.py --file CONTRIBUTING.md --no-run
 
+      - name: Prove the threat-model check tells its statuses apart
+        # scripts/threat-model-check.py (/sota-close step 3b, /sota-init) reports whether a project's
+        # threat model exists, is pinned and is current. The self-test builds throwaway repositories with a
+        # known case for each status (no code, missing, unlinked, unpinned, stale, current, declined), the
+        # surface classifier's misses (a lockfile, `tokenizer.py`, a fixture's model), and escaped control
+        # characters in a commit subject.
+        run: python3 scripts/threat-model-check.py --self-test
+
       - name: Prove the ledger tags parse and their check can fail
         # scripts/ledger-tags.py joins docs/adoption-log-tags.tsv to docs/ADOPTION-LOG.md rows by a
         # stable key (heading + claim cell). The self-test holds a known-bad for an untagged finding row,
