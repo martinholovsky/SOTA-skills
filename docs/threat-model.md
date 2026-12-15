@@ -1,0 +1,132 @@
+# Threat Model: SOTA-skills, v01
+
+Covers: f4dc324657bafba361681ffe7c16c365f5e4a371
+Owner: the maintainer · Last full review: 2026-12-15 · Depth: light model (`/sota-audit` step 3),
+reconstructed from code per `sota-threat-modeling` rules/06 · Methodology: STRIDE per boundary
+crossing. No LINDDUN pass: the library collects no personal data. Transcripts and field reports
+stay on the operator's machine (T5).
+
+**This is the public half.** The repository is public, so this file lists the scope, the system
+model, the assumptions and the threats that are **mitigated**. Open threats, accepted residuals
+and their exploit paths sit in the maintainer's git-ignored `docs/threat-model.local.md`, keyed
+by the same IDs. A T-number missing from §4 is tracked there (`sota-threat-modeling` rules/05 §1).
+
+## 1. Scope and what failure costs
+
+In scope: the Markdown skills an agent loads as instructions, the hook scripts that run on
+users' machines, the installer and updater, the release path to the `plugin-dist` branch, the
+GitHub workflows, local CI, and the maintainer's own workflow (intake, eval runners). Out of
+scope: Claude Code and other host agents, GitHub itself, and the projects users apply the
+library to.
+
+What failure costs: the library steers how agents build and audit other people's software, so a
+wrong or planted rule spreads to every installer's agent at its next `git pull` or plugin update.
+Its hooks also run on those machines, with the user's privileges, on every tool call.
+
+## 2. System model
+
+```mermaid
+flowchart LR
+  subgraph Internet["Internet (untrusted)"]
+    C[Contributor / fork PR]
+    R[External repos, reports, web pages]
+  end
+  subgraph GH["GitHub (TB1)"]
+    M[(main, protected)]
+    T[(v* tags)]
+    D[(plugin-dist branch)]
+    WF[workflows]
+  end
+  subgraph Maint["Maintainer machine (TB5)"]
+    A[maintainer's agent]
+    LCI[local-ci.py + podman]
+    K[(gh token, .env API key, denylist)]
+  end
+  subgraph User["User machine (TB2)"]
+    I[install.sh / update.sh]
+    S[(~/.claude skills, settings.json)]
+    CC[Claude Code]
+    H[hook scripts]
+  end
+  C -- PR --> M
+  R -- intake, TB6 --> A
+  A -- branch + PR --> M
+  LCI -- reads PR head, posts statuses --> M
+  T -- push --> WF -- ff push --> D
+  M -- git pull --> I --> S
+  D -- plugin update --> S
+  S -- instructions, TB4 --> CC
+  CC -- stdin JSON, TB3 --> H
+```
+
+| Entry point | Who reaches it | Checkpoint (evidence) | Runs with |
+|---|---|---|---|
+| Pull request | anyone on GitHub | `main` protected, PR-only, admins included (`gh api …/branches/main/protection`); maintainer review | n/a until merged |
+| `local-ci.py --pr N` | the maintainer, on a PR | fork PRs refused (`scripts/local-ci.py:519`); Linux jobs in a podman container with memory and PID caps (`:58`, `:357`) | maintainer's user |
+| Tag push → `plugin-dist.yml` | write access only | `permissions: {}` at the top, `contents: write` on one job (`.github/workflows/plugin-dist.yml:18,39`) | GITHUB_TOKEN |
+| `ci.yml`, `freshness.yml` | dispatch, schedule | `contents: read` (`ci.yml:15`); actions pinned by SHA | GITHUB_TOKEN, read |
+| `install.sh` / `update.sh` | the user | `--ff-only` pulls; asks before repointing a hook (`scripts/install.sh:528`) | user |
+| Plugin hooks (`hooks/hooks.json`) | every Claude Code session with the plugin | stdin JSON; Python and shell, no `shell=True`, git invoked by argv | user |
+| Skill text | every agent that loads a skill | none at runtime: review before merge is the only check | the agent's tools |
+| Intake (reports, outside repos) | the maintainer's agent | quotes re-checked against `origin/main`, licence check first (`docs/FIELD-REPORT-PROMPT.md`) | maintainer's agent |
+
+Assets, ranked: **A1** the integrity of the guidance · **A2** the hook code that runs on users'
+machines · **A3** the maintainer's credentials (gh token, eval API key, the denylist secret) ·
+**A4** private material that must never be published (field reports, transcripts, internal
+project names) · **A5** release integrity (tags, `plugin-dist`).
+
+## 3. Assumptions (falsifiable)
+
+- **AS1**: only the maintainer can push to this repository. Check: collaborators list.
+- **AS2**: GitHub enforces branch protection for admins too. Check: `enforce_admins` is true.
+- **AS3**: a fork's code never runs on the maintainer's machine outside a container. Check:
+  `local-ci.py:519`, and no other script checks out PR heads.
+- **AS4**: hooks read stdin and the repository and write no files outside the temp directory
+  and `.git/`. Check: read each `scripts/*-hook.*`.
+- **AS5**: nothing in CI uses the denylist secret on a fork PR. Check: `denylist-parity.yml`
+  runs on `pull_request`, and GitHub withholds secrets from fork PRs.
+
+## 4. Threats and dispositions (mitigated only)
+
+| ID | Threat (actor → action → asset → impact) | Class | Disposition | Control and its evidence |
+|---|---|---|---|---|
+| T2 | A fork contributor gets local CI to run their PR's code, which reads the gh token and the API key (A3) | E, I | mitigated | Fork PRs refused before checkout (`local-ci.py:519`); GitHub CI is dispatch-only with read permissions |
+| T3 | A compromised or retagged action, or a workflow injection, writes to the repository (A1, A5) | T | mitigated | Every action pinned by full SHA; default permissions read or `{}`; one write-scoped job, run only by a tag push; zizmor in pre-commit (`.pre-commit-config.yaml:42`) |
+| T4 | The maintainer commits an API key, and it is public for good (A3) | I | mitigated | gitleaks in pre-commit; CI scans the full history and requires the scanned count to equal `git rev-list --all --count` (`ci.yml:585-602`); `.env` is git-ignored |
+| T5 | A session's private material (report filename, client name, transcript id) is published in a commit, branch name or message (A4) | I | mitigated | `*.local.*` git-ignored (`.gitignore:17`); the internal-name denylist in invariant 3 and in the pre-push check of what a push publishes (`scripts/check-published-names.sh`) |
+| T6 | A release rewrites `plugin-dist` history or ships a commit other than the tag (A5) | T | mitigated | Fast-forward push only, no `--force` (`scripts/publish-plugin-dist.sh:17,113`); RELEASING.md checks `SOURCE_COMMIT` against the tag commit |
+| T8 | The installer overwrites a user's `settings.json` or points a hook at the wrong checkout (A2) | T | mitigated | It asks before repointing (`install.sh:528`) and writes with `cat`, not `mv`, so a symlinked file keeps its link |
+
+## 5. Security requirements
+
+- **SR1** (T2): `local-ci.py` refuses `isCrossRepository` PRs. *Verification: no abuse-case test
+  yet; one is in the local register.*
+- **SR2** (T3): every `uses:` carries a 40-hex SHA; default permissions stay read or `{}`.
+  *Verification: zizmor (offline) in pre-commit.*
+- **SR3** (T4): the CI secret scan covers every commit, counted. *Verification: the count
+  assertion in `ci.yml`.*
+- **SR4** (T5): no denylisted name in any tracked file, branch name or commit message.
+  *Verification: invariant 3 and its negative-control probe; the pre-push check.*
+
+## 6. Risk register
+
+Kept in `docs/threat-model.local.md` (git-ignored): open threats, accepted residuals with owner
+and review date. Not published, by the rule this file's header cites.
+
+## 7. Re-model triggers and history
+
+Re-model when a change matches `sota-threat-modeling` rules/05 §4, and for this repository in
+particular when it:
+
+- adds or changes a hook, or registers one in `hooks/hooks.json` (new code on users' machines);
+- adds a workflow, a trigger, a permission or a secret;
+- changes how `install.sh`/`update.sh` write `settings.json` or fetch code;
+- adds a script that runs a PR's code, calls a paid API, or reads transcripts;
+- changes branch protection or who has write access.
+
+`python3 scripts/threat-model-check.py` lists the commits since the `Covers:` line that touched
+such a surface; `/sota-close` runs it.
+
+| Date | Version | What changed |
+|---|---|---|
+| 2026-12-15 | v01 | First model: light reconstruction from code at the pinned commit, during a `/sota-close` |

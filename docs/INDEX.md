@@ -225,6 +225,7 @@ trying to do**, not by file. (Kept in sync by hand; if a link rots, open an issu
 | Check a repo's setup is real, not just configured | `scripts/verify-setup.sh` (deterministic) + [VERIFY-SETUP.md](VERIFY-SETUP.md) (the judgement half) |
 | Cut a release | [RELEASING.md](../RELEASING.md) |
 | Keep fast-moving claims accurate (sweep runbook + named high-rot targets) | [MAINTENANCE.md](MAINTENANCE.md) |
+| Read **this repository's own threat model** (assets, trust boundaries, mitigated threats; open ones stay in a git-ignored local file because the repo is public) | [docs/threat-model.md](threat-model.md) |
 | Find out whether **a project's threat model exists and is still true** (pinned commit, later commits that touched a re-model trigger, a recorded decline) | `python3 scripts/threat-model-check.py`, run by `/sota-close` step 3b and `/sota-init`; the rule is [sota-threat-modeling rules/05](../skills/sota-threat-modeling/rules/05-outputs-operationalization.md) §4 |
 | See which external ideas were adopted/rejected and why | [ADOPTION-LOG.md](ADOPTION-LOG.md) |
 | Declare and check **the tools, runtimes and services a repository expects** (versions, EOL dates, pin files), and keep that list current | [sota-devsecops rules/17](../skills/sota-devsecops/rules/17-toolchain-manifest.md); `python3 scripts/toolchain-check.py` (`--scaffold` drafts the table); this repository's own table in [CONTRIBUTING.md](../CONTRIBUTING.md#toolchain) |
