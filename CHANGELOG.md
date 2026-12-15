@@ -5,6 +5,20 @@ All notable changes to SOTA-skills are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- **This repository has a threat model of its own** ([docs/threat-model.md](docs/threat-model.md)),
+  built when `/sota-close` step 3b ran `threat-model-check.py` on SOTA-skills and it reported
+  `missing`. It is a light model reconstructed from the code at f4dc3246: the assets (the
+  integrity of the guidance, the hook code that runs on users' machines, the maintainer's
+  credentials, private material, the release path), a DFD with six trust boundaries, an
+  entry-point table with `file:line` checkpoints, five falsifiable assumptions, and six mitigated
+  threats with their evidence. Two were checked while writing it: 1 collaborator
+  (`gh api …/collaborators --jq length`), and all 11 `uses:` lines pinned by a 40-hex SHA.
+  The repository is public, so open threats and accepted residuals stay in the maintainer's
+  git-ignored `docs/threat-model.local.md`, keyed by the same IDs (`sota-threat-modeling`
+  rules/05 §1). AGENTS.md names it, so the check now reports `current`.
+
 ## [1.68.0] - 2026-12-15
 
 **Front door checked:** threat-model-check · Security notes · Threat model: declined
