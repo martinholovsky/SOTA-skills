@@ -264,6 +264,12 @@ hours):
   sensor's source for that long; every restore was checked and none was left behind. If the
   gate is that slow, mutate in a disposable `git worktree`, so the mutated tree is never
   the one you are working in.
+  **A call issued in the foreground does not stay there.** An agent harness moves a call to the
+  background when its timeout passes, which lands the probe in exactly the state above. Field-reported
+  2026-12-14: one process looping inject, gate, restore over 11 controls at ~45 s each, issued at the
+  Bash tool's default 120 s timeout, was moved to the background at 120 s and left a mutant on disk
+  for about 5½ minutes. Estimate N × gate time first, then issue one mutation per call, set the
+  call's timeout above the whole run, or mutate in the worktree.
   **Never issue the steps as one batch of parallel tool calls either.** An agent harness that
   runs a batch concurrently races the edit against the backup and the test run. Field-reported
   2026-12-03: backup, mutate and test sent in one batch, the edit landed before the copy, so the
@@ -417,7 +423,7 @@ label it as such.
 - [ ] **Mutation probes: is the revert verified, not assumed?** (§6.3) Any hand-mutation
       of production source must be applied and undone by **file edit**, not by an
       `inject && run && revert` shell chain that strands the defect if the shell dies
-      mid-sequence, and never one launched in the background, which keeps the defect on
+      mid-sequence, and never one launched in the background or outliving its call's timeout (a harness then backgrounds it), which keeps the defect on
       disk for the gate's whole runtime. Check the working tree (`git status --short`) or grep a
       `# MUTATION-<id>` marker to 0 — never the exit status, which a wrapper reports as
       a clean pass.

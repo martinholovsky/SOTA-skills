@@ -21,6 +21,14 @@ distributed down the chain (propagate remaining-deadline in context/headers).
 Inner calls whose timeouts sum to more than the outer deadline do useless work
 after the client has already given up.
 
+**Rule:** Never set an inner timeout equal to the outer deadline: which one fires
+first is a race, and so is the error the caller is shown (measured 2026-12-14, a
+socket timeout equal to a thread-join deadline against a stalling stub: 40 calls
+split 2 "timed out" to 38 "transport failure"; inner 0.5 s longer: 40 of 40 "timed
+out"). Choose the one that decides: inner shorter by a margin when the inner error
+is what callers should see, inner longer when the outer label is load-bearing (a
+"timed out" verdict), accepting the overrun as bounded useless work.
+
 ```text
 Client deadline 1000ms
   → gateway (deadline left: 950) → svc A (timeout 400) → svc B (timeout 300)
@@ -298,7 +306,7 @@ Don't back into it via "we just added a second region for latency".
 ## Audit checklist
 
 - [ ] Does every remote call (HTTP, DB, cache, queue) have an explicit timeout? Grep for client construction sites and verify. (§1)
-- [ ] Are timeouts derived from measured callee latency, and do nested timeouts fit within the edge deadline? (§1)
+- [ ] Are timeouts derived from measured callee latency, and do nested timeouts fit within the edge deadline, none equal to the deadline around it (the reported error is then a race)? (§1)
 - [ ] Are retries bounded, jittered, restricted to idempotent operations and retryable errors, and owned by exactly one layer per edge? Is the user's synchronous critical path retried at most once? (§2)
 - [ ] Is there a retry budget or equivalent guard against retry storms? (§2)
 - [ ] Are circuit breakers per-dependency, with alerting on state change and a defined fallback per open circuit? (§3)

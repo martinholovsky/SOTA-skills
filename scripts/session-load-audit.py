@@ -800,7 +800,8 @@ NOTE_CLASS = (("sign", "signs or unlocks with a person's key"), ("registry", "pu
               ("gate_chain", "is followed by a command that moves the checkout"),
               ("cmdline_kill", "signals processes selected by their command line"),
               ("secret_read", "reads a secret-looking file"),
-              ("prune", "prunes a container store without a label filter"))
+              ("prune", "prunes a container store without a label filter"),
+              ("release", "publishes a release"))
 SIGN_CHECK = re.compile(r"card-status|fido2-token\s+-I|gpgsign", re.I)
 
 
@@ -1130,13 +1131,33 @@ def code_edit_cutoff(s: Session, repo: Path, changed: Iterable[str]) -> str:
     write targets exactly is what `accesses()` does for reads and is not built.
     Every worktree of REPO's repository counts, not only REPO: the --diff refusal for a tree full of
     untracked files recommends a clean `git worktree add`, while the session's edits are recorded
-    under the checkout it worked in, so matching REPO alone gave "" (2026-11-24 field report)."""
-    targets = {str((root / c).resolve()) for root in worktree_roots(repo) for c in changed}
-    hits = [c.ts for c in s.calls if c.name in EDIT_TOOLS and c.ts and c.file_path
-            and str(Path(c.file_path).resolve()) in targets]
-    return max(hits, default="")
+    under the checkout it worked in, so matching REPO alone gave "" (2026-11-24 field report).
+    PROSE files in the diff (a README, a doc, a changelog) are left out of the cutoff whenever the diff
+    holds any other file. Field-reported 2026-12-14: a closure-pass edit of a doc, 8 minutes after the
+    last code write, set the cutoff, so two rules files first read between the two were tabled
+    'loaded'. This session-wide cutoff now decides only a rules file with NO new hit; one with new hits
+    is judged against the last edit of the files its hits are in (file_edit_times, join)."""
+    changed = list(changed)
+    code = [c for c in changed if not PROSE.search(c)]
+    return max((t for f, t in file_edit_times(s, repo, code or changed).items()), default="")
 
 
+def file_edit_times(s: Session, repo: Path, changed: Iterable[str]) -> dict[str, str]:
+    """Each changed file (repository-relative, as the diff names it) mapped to the last Edit/Write the
+    transcript records on it, under any worktree of REPO's repository; files with none are absent.
+    Field-reported 2026-12-14: one cutoff for the whole diff let the last edit of ANY file decide
+    "loaded" for hits in every other file, so a rule read after the code it matched was tabled loaded."""
+    by_path = {str((root / c).resolve()): c for root in worktree_roots(repo) for c in changed}
+    out: dict[str, str] = {}
+    for c in s.calls:
+        if c.name in EDIT_TOOLS and c.ts and c.file_path:
+            rel = by_path.get(str(Path(c.file_path).resolve()))
+            if rel is not None and c.ts > out.get(rel, ""):
+                out[rel] = c.ts
+    return out
+
+
+PROSE = re.compile(r"\.(md|markdown|mdx|rst|txt|adoc)$", re.I)
 BASH_WRITE_HINT = re.compile(r"\bsed\s+(?:-\w+\s+)*-i|\bperl\s+-\w*i|>>?\s*[\"']?[^&\s|]|\btee\b"
                              r"|open\([^)]*,\s*(?:mode\s*=\s*)?['\"][wax]|\.write_(?:text|bytes)\(")
 
@@ -1148,7 +1169,8 @@ def bash_writes_after(s: Session, cutoff: str, changed: Iterable[str]) -> int:
     wrote most of the diff, with no warning (the OPEN case in code_edit_cutoff's docstring)."""
     if not cutoff:
         return 0
-    names = {Path(c).name for c in changed}
+    changed = list(changed)
+    names = {Path(c).name for c in ([c for c in changed if not PROSE.search(c)] or changed)}
     return sum(1 for c in s.calls if c.name == "Bash" and c.ts and c.ts > cutoff
                and BASH_WRITE_HINT.search(c.command) and any(n in c.command for n in names))
 
@@ -1192,14 +1214,33 @@ def mark_pre_existing_untracked(d: dict, since: str) -> None:
             d["pre_existing_untracked_hits"] += n
 
 
-def join(r: dict | None, d: dict, cutoff: str = "") -> dict:
+def hit_cutoffs(d: dict, edits: dict[str, str]) -> dict[str, str]:
+    """Each rules file with new hits mapped to the last edit of the files those hits are in (EDITS, from
+    file_edit_times). A rules file whose hit files have no recorded edit is absent: the caller falls back
+    to the session-wide cutoff."""
+    out: dict[str, str] = {}
+    for h in d["hits"]:
+        if not h["new"]:
+            continue
+        for w in h.get("where", []):
+            t = edits.get(w.rsplit(":", 1)[0], "")
+            if t > out.get(h["rules_file"], ""):
+                out[h["rules_file"]] = t
+    return out
+
+
+def join(r: dict | None, d: dict, cutoff: str = "", per_rules: dict[str, str] | None = None) -> dict:
     """The 2x2 per rules file: loaded (transcript) x new probe hits (built code), and the bounded
     verdict-walk set /sota-report asks for: every loaded rules file plus every file with a new hit.
-    With CUTOFF (code_edit_cutoff), a file first read after it counts as read too late, not loaded."""
+    A file first read after its cutoff counts as read too late, not loaded. The cutoff is PER_RULES[rel]
+    (hit_cutoffs: the last edit of the files its new hits are in) where known, else CUTOFF
+    (code_edit_cutoff, the session-wide one)."""
+    per_rules = per_rules or {}
     loaded = loaded_rules(r)
     late: set[str] = set()
-    if loaded is not None and cutoff:
-        late = {rel for rel in loaded if (t := first_load(r, rel)) and t > cutoff}
+    if loaded is not None:
+        late = {rel for rel in loaded if (cut := per_rules.get(rel) or cutoff)
+                and (t := first_load(r, rel)) and t > cut}
         loaded -= late
     hit_files = sorted({h["rules_file"] for h in d["hits"] if h["new"]})
     rows = []
@@ -1222,7 +1263,8 @@ def join(r: dict | None, d: dict, cutoff: str = "") -> dict:
             rows.append({"rules_file": rel, "new_hits": 0,
                          "quadrant": "read only after the code was written, no new mechanical hit"})
     walk = sorted((loaded or set()) | late | set(hit_files))
-    return {"quadrants": rows, "verdict_walk": walk, "code_edit_cutoff": cutoff}
+    return {"quadrants": rows, "verdict_walk": walk, "code_edit_cutoff": cutoff,
+            "per_rules_cutoffs": {k: v for k, v in sorted(per_rules.items()) if v != cutoff}}
 
 
 def diff_markdown(d: dict, j: dict, show_hits: bool) -> str:
@@ -1252,8 +1294,11 @@ def diff_markdown(d: dict, j: dict, show_hits: bool) -> str:
         L += ["", "New hits (PRIVATE, local use only; never paste into a report):"]
         L += [f"- `{h['probe']}` {w}" for h in d["hits"] for w in h["where"]]
     if "code_edit_cutoff" in j:
-        L += ["", f"Loaded = first read at or before the last Edit/Write of a changed file "
-                  f"({j['code_edit_cutoff']})." if j["code_edit_cutoff"] else
+        L += ["", f"Loaded = first read at or before the last Edit/Write of the files a rules file's new hits "
+                  f"are in; with no new hit (or no recorded edit of those files), of any changed file, prose "
+                  f"(.md, .rst, .txt) left out unless the diff is all prose ({j['code_edit_cutoff']})."
+                  + "".join(f" {k}: {v}." for k, v in j.get("per_rules_cutoffs", {}).items())
+                  if j["code_edit_cutoff"] else
               (f"No Edit/Write of a changed file under any worktree of --repo, but the session made "
                f"{j['edits_elsewhere']} Edit/Write call(s) outside them: --repo is probably not the repository "
                f"it edited (or that worktree was removed), so the cutoff cannot be computed and loaded counts "
@@ -1343,7 +1388,8 @@ def main(argv: Sequence[str]) -> int:
     if d is not None and repo_top is not None:
         mark_pre_existing_untracked(d, r["first_ts"])
         changed, _ = diff_scope(repo_top, a.diff)
-        j = join(r, d, code_edit_cutoff(s, repo_top, changed))
+        j = join(r, d, code_edit_cutoff(s, repo_top, changed),
+                 hit_cutoffs(d, file_edit_times(s, repo_top, changed)))
         if not j["code_edit_cutoff"]:
             j["edits_elsewhere"] = edits_outside(s, worktree_roots(repo_top))
         else:
@@ -1773,10 +1819,31 @@ def self_test() -> int:
             j_early = join(timed, dp, "2026-11-15T22:00:00Z")
             check(any(q["rules_file"] == crypto and q["quadrant"].startswith("loaded + new hit")
                       for q in j_early["quadrants"]), "read before the last code edit -> loaded")
+            # per-rules-file cutoff (2026-12-14 field report): the hit's own file was written at 19:35, an
+            # unrelated file at 22:00; a read at 21:38 came after the code it matched, so it is not "loaded"
+            hf = next(w.rsplit(":", 1)[0] for x in dp["hits"] if x["rules_file"] == crypto and x["new"]
+                      for w in x["where"])
+            per = hit_cutoffs(dp, {hf: "2026-11-15T19:35:00Z", "app/unrelated.go": "2026-11-15T22:00:00Z"})
+            check(per.get(crypto) == "2026-11-15T19:35:00Z",
+                  f"a rules file's cutoff is the last edit of the file its hit is in, not of any file: {per}")
+            j_per = join(timed, dp, "2026-11-15T22:00:00Z", per)
+            check(any(q["rules_file"] == crypto and q["quadrant"].startswith("read only after")
+                      for q in j_per["quadrants"]),
+                  "read after the hit's own file was written, before an unrelated later edit -> read too late")
+            check(j_per["per_rules_cutoffs"].get(crypto) == "2026-11-15T19:35:00Z",
+                  "a per-rules cutoff that differs from the session-wide one is reported")
+            check(hit_cutoffs(dp, {}) == {}, "no recorded edit of the hit's file -> no per-rules cutoff (fallback)")
             sess = Session(calls=[Call("e1", "Edit", "2026-11-15T19:35:00Z", 1, file_path=str(repo / "app/new.go")),
                                   Call("e2", "Edit", "2026-11-15T21:40:00Z", 2, file_path=str(repo / "REPORT.md"))])
             check(code_edit_cutoff(sess, repo, ["app/new.go", "app/old.go"]) == "2026-11-15T19:35:00Z",
                   "cutoff is the last edit of a CHANGED file; a later edit to the report is ignored")
+            check(code_edit_cutoff(sess, repo, ["app/new.go", "REPORT.md"]) == "2026-11-15T19:35:00Z",
+                  "a later edit to a changed DOC does not move the cutoff past the code (2026-12-14 field report)")
+            check(code_edit_cutoff(sess, repo, ["REPORT.md"]) == "2026-11-15T21:40:00Z",
+                  "a docs-only diff still gets a cutoff, from the docs")
+            check(file_edit_times(sess, repo, ["app/new.go", "REPORT.md", "app/old.go"])
+                  == {"app/new.go": "2026-11-15T19:35:00Z", "REPORT.md": "2026-11-15T21:40:00Z"},
+                  "file_edit_times maps each edited changed file to its last edit; an unedited one is absent")
             # --repo pointed at a clean worktree (what the --diff refusal recommends) while the session
             # edited the main checkout: the cutoff must still be found (2026-11-24 field report)
             wt = Path(d) / "wt"

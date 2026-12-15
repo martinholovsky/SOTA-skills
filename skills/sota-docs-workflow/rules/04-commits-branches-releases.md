@@ -105,7 +105,11 @@ you're actually running.
   repository's own delete-on-merge setting. And a multi-ref `git push origin --delete A B`
   deletes **nothing** when any one ref is already gone, at rc 1, with or without `--atomic`
   (measured, git 2.55.0). A stale list fails the whole command, not just the stale name
-  (field-reported 2026-10-20). **A branch with no PR, or a closed one, has no state to derive
+  (field-reported 2026-10-20). **A rebase merge rewrites every SHA too**, as a squash does: a
+  commit already on local `main` that then leaves through a rebase- or squash-merged PR leaves
+  `main` diverged with identical content, `git pull --ff-only` refuses, and `branch -d` refuses the
+  merged branch (field-reported 2026-12-14). Decide the route before the first commit: branch
+  whenever a PR is possible, or push `main` directly where the project allows it. **A branch with no PR, or a closed one, has no state to derive
   from**: it is not on the list until its commits are reachable from a remote ref (`git branch -r
   --contains <sha>`, after fetching `refs/pull/*/head`) and no record pins its hash (search the
   eval and release records for its 7-character prefix). Measured 2026-10-28: of 14 eval roots
@@ -141,6 +145,13 @@ you're actually running.
   resolved it; a moved tag is a supply-chain incident (signed tags, provenance,
   artifact immutability: [`sota-devsecops`](../../sota-devsecops/SKILL.md)). A bad release gets a *new* patch
   version, not a recycled tag.
+- **Check the version at the tagged commit before the tag leaves your machine.** A local tag
+  can still be moved; a pushed one cannot. Read each manifest the build takes its version from
+  at the tag (`git show v1.2.0:pyproject.toml | grep -n '^version'`, likewise `package.json`,
+  `Cargo.toml`) and compare it with the tag. Field-reported 2026-12-14: `v0.2.0` was tagged,
+  pushed and released in one command with `pyproject.toml` still at `0.1.0`, found only afterwards.
+  The fix the bullet above gives is a new patch version; noting the mismatch in the changelog
+  leaves an artifact that reports the wrong version.
 - **Releases are reproducible from the tag**: version is derived from the tag
   (not hand-edited in three files — or if files must contain it, the bump is
   automated and the tag is the source of truth), built by CI, never from a
@@ -178,6 +189,6 @@ you're actually running.
 - [ ] Branch model matches release reality (no gitflow on a continuous-deploy service); hotfix path documented and lands back on main; any branch-cleanup script or runbook takes its list from PR state intersected with a fresh `git ls-remote --heads origin`, never from `git branch --merged` (§3).
 - [ ] Version numbers honor SemVer (diff a recent minor for breaking changes — including tightened validation, changed defaults, changed error codes/types, changed wire formats and raised minimum runtime/OS versions) or the project explicitly uses CalVer/0.x, without staying on 0.x for years while telling users it is production-ready (§4).
 - [ ] Breaking changes followed the pipeline: deprecation → changelog → migration guide → major; never a surprise minor (§4).
-- [ ] Published tags never moved/deleted (§5) (compare tag dates vs. registry artifacts if suspicious); releases built by CI from the tag.
+- [ ] Published tags never moved/deleted (§5) (compare tag dates vs. registry artifacts if suspicious); releases built by CI from the tag; the manifest version at the latest tag equals the tag. Probe: `t=$(git describe --tags --abbrev=0) && git show "$t":pyproject.toml | grep -n '^version'` (likewise `package.json`, `Cargo.toml`), and compare the output with `$t` by eye.
 - [ ] Release notes curated with breaking changes first (§5); changelog `Unreleased` section flows into versioned sections at release; pre-releases can't resolve as latest.
 - [ ] **(Low; Medium for a distributed artifact) Build reproduction is documented** (§5): toolchain version, pinned inputs and the exact release command are written in the repo. Probe: `[ -n "$(grep -r -s -i -l -E 'reproduc[a-z]*[^.]*build|build[^.]*reproduc' README.md BUILDING.md RELEASING.md CONTRIBUTING.md docs)" ] || echo "no build-reproduction doc"` (either word order; tests output, not an exit status an absent file or `pipefail` would falsify).

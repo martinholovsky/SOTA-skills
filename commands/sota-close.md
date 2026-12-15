@@ -41,6 +41,9 @@ say so explicitly** — that is a valid answer, but it is also a claim, so it me
   in the tracker, `terse` in the data, and "the first live run" committed over an earlier one;
 - anything the user corrected you on, including corrections you accepted in passing;
 - any "should work", "that's fixed", "done" not followed by output;
+- any summary of *what changed* in a diff you opened only part of: "the fork changes X only by
+  Y" after reading 2 of its 5 changed files is an absence claim (field-reported 2026-12-14: one of
+  the 3 unread files swapped a credential lookup);
 - any summary of a delegated report: a subagent's "not determined" collapses into your "every"
   (field-reported 2026-11-23: "every runtime's API auth is off by default or partial", where one
   of three runtimes was undetermined). Re-read the agent's own words before keeping the quantifier.
@@ -102,12 +105,20 @@ this library's own roadmap that drift happened three times in one session, and t
 always the stale half and the half people read; it took invariant 26 to stop it.)
 
 **A pushed branch with no PR is checked by nothing** — every gate runs on the PR — and it reads
-as finished. Name every branch you pushed and say whether a PR exists:
+as finished. Name every branch you pushed and say whether a PR exists, asking the remote itself:
 
 ```sh
-git branch -r --contains HEAD
-gh pr list --head "$(git rev-parse --abbrev-ref HEAD)" --state all
+b=$(git rev-parse --abbrev-ref HEAD)
+git ls-remote --heads origin "$b"             # the remote, not a tracking ref
+git ls-remote --heads origin main | wc -l     # control: 1 (use the default branch's name)
+gh pr list --head "$b" --state all
 ```
+
+A remote-tracking ref (`git branch -r`) outlives a branch the host deleted, including by a
+delete-on-merge setting, until a `git fetch --prune`: never report a branch as on the remote, or
+hand it over to prune, from one (`sota-shell-scripting` rules/09 §5a, `sota-docs-workflow` rules/04
+§3; field-reported 2026-12-14, a merged branch reported as "still on GitHub" that the host had
+already deleted).
 
 ## 3. Update documentation, memory and agent files
 
@@ -162,6 +173,35 @@ comments count. Three rules keep it bounded:
 Fix every claim your change made false, in this pass. Staleness the session did not cause, in
 docs that do not mention its changes, is out of scope: list it in step 2's hand-off if you saw
 it, and leave it.
+
+### 3b. Is the threat model still true?
+
+A threat model is a document the code makes false, and nothing else in this pass would notice.
+Run `python3 <library>/scripts/threat-model-check.py` from the repository root (`<library>` as in
+`/sota-init`: two levels above `readlink ~/.claude/skills/sota`, or the plugin's root). It is read
+only. Report its status line, then act on it:
+
+- **`no-code`, `declined` or `current`**: one line, nothing to do. A decline stays until someone
+  deletes its line; do not ask again.
+- **`missing`** (no model, and no decline recorded): offer it **once**, in one question with three
+  answers. **Yes**: invoke the `sota-threat-modeling` skill, build the model its AUDIT mode
+  reconstructs (rules/06), at the depth `/sota-audit` step 3 calls the light model unless the
+  operator asks for the full one, write it with a `Covers: <HEAD sha>` line, and add `Threat
+  model: <path>` to the agent file. **Not now**: nothing is written, and the next close asks
+  again. **No**: write `Threat model: declined <date>: <the operator's reason>` in the agent file,
+  outside any generated block, so no later close asks. **Where it lives is the operator's
+  call** on a public or broadly shared repository (`sota-threat-modeling` rules/05 §1: the full
+  register is a list of unfixed weaknesses); ask before writing it into the tree.
+- **`unlinked`**: a model exists that no agent-file line names. Add the line, then treat it as
+  `unpinned` if it has no `Covers:` line.
+- **`unpinned`**: read the model against the code at HEAD, fix what is false, then write `Covers:
+  <sha>`. If that is more than this pass can do, record it as an open item in step 2.
+- **`stale`**: it lists every commit since the pin that touched a re-model trigger surface
+  (`sota-threat-modeling` rules/05 §4), and what each touched. A path match is a lead: read each
+  commit, update only the affected rows and diagram region with a one-line model changelog entry,
+  then move `Covers:` to HEAD. Too much for this pass: an open item in step 2, with the count.
+
+On an upstream you do not own (step 6's first guard), report the status and write nothing.
 
 ## 4. Validate by execution, not recall
 
