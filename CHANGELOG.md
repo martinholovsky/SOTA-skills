@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **`session-load-audit.py --diff` judges each rules file against its own code.** A rules file with
+  new probe hits counts as loaded only if it was first read before the last Edit/Write of the files
+  those hits are in. Before, one cutoff for the whole diff let the last edit of any file decide for
+  every hit. The session-wide cutoff, with prose left out, still decides rules files with no new
+  hit, and those whose hit files the transcript never edited. A per-rules-file cutoff that differs
+  from it is printed beside it. The self-test is now 113 checks, and making `join` ignore the
+  per-rules cutoff fails 1. Re-run on the pentest-framework report's transcript (`--diff b0447f8`): no verdict
+  changes, because that session read no hit's rules file between two code edits.
 - **Field report intake, 2026-12-14: a Python pentest-framework session and a fourth guardrail
   red-team session.**
   - `/sota-close` step 2 asked a remote-tracking ref whether a branch was still on the remote. A
