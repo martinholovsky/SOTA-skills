@@ -1822,6 +1822,8 @@ also runs the checklist probes over the code the session changed, counting hits 
 only, and joins the two: a rule that was loaded and still hit points at its wording, one that was
 never loaded points at routing. A rules file first read after the session's last edit to the
 changed code, while the report was being written for example, counts as not loaded (v1.55.2).
+Since v1.68.0 a rules file with new hits is judged against the last edit of **the files its hits
+are in**, so a later edit to another file, or to a changed doc, cannot make it look loaded.
 The report then does a verdict walk over just those rules files,
 fixing nothing. It proves process and finds leads; it does not prove a rule was applied (in its
 first real run 4 of 9 sampled hits were real), and it prints no command text or project paths.
