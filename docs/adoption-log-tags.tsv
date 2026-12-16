@@ -416,3 +416,8 @@ e2bbb7d7edc4	routing-miss	F2 aside: documenting the mismatch instead of a new pa
 0c71bcfa4ead	other	F2 hook point: a right note dismissed because it named a mutation copy
 d046095830f0	coverage-gap	F3: rebase merge rewrites SHAs, local main diverges
 0aae3f7d633f	in-context-broken	F4: router and read-in-full notes not followed
+24f623354d79	routing-miss,in-context-broken	F1: the router was first invoked at 19:02:36Z, about 55 minutes after the first 
+0e0e06a5f112	routing-miss,in-context-broken	F2: `sota-testing`, `sota-shell-scripting` rules/06 and every `sota-python` rule
+2d2329c72820	unverified-claim	F2: an absence claim (`rg … 'nfkc\|nfkd\|casefold\|unidecode\|unicodedata' src`)
+da5ec1959c23	in-context-broken	F2: `sota-python` rules/03 probe hit, a mutable per-host `@dataclass` without `s
+1dd98aab9a90	hook-false-trigger	F3: four hook notes off-topic, one useful: `"Cc"` as a Unicode category → email 
