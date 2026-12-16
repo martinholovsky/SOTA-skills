@@ -34,6 +34,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     equals what the code produces anyway (the default, `now()` in the same second), so a
     carry-through assertion runs and cannot fail. With a checklist item.
 
+- **Field report intake, 2026-12-17: an LLM-verifier evaluation and truncation-salvage session.**
+  - `sota-llm-engineering` rules/02 §6: the one safe partial parse is a truncated array of
+    independent records, gated on the truncation signal. Keep only the records that decode
+    completely, never the cut one, re-request the rest, and never infer a missing record.
+  - `scripts/code-rules-hook.py`: the session/token row no longer fires on a format placeholder
+    before a plural token count (`retry at %d tokens`, `f"{n} tokens"`). Plural only: over 209
+    local code lines, the singular form included credential labels (`authn {} token {}`),
+    which still fire. This resolves the 2026-10-26 known false trigger
+    `out {n_out} tokens`. Self-test 216 checks.
+
 ## [1.68.1] - 2026-12-15
 
 **Front door checked:** threat-model.md · git-ignored
