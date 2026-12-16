@@ -248,7 +248,10 @@ In `cd dir && cmd &`, the whole `&&` list is the background job. bash runs it in
 `cd /tmp && true && sleep 7 &`: bash 3.2.57 and 5.3.15 gave a `bash` PID whose child was the
 `sleep`, and zsh 5.9 gave the `sleep`. A field session recorded such a PID over `ssh` (a bash
 remote shell), read `/proc/<pid>/environ` for a variable set on the command, and found nothing,
-because the assignment lives in the child (field-reported 2026-11-22). Background the command
+because the assignment lives in the child (field-reported 2026-11-22). The same subshell keeps an
+assignment or `export` inside the list from reaching the next command in bash: `true && Y=1 &&
+sleep 1 & echo "$Y"` printed nothing in bash 3.2.57 and 5.3.20 and `1` in zsh 5.9 (measured
+2026-12-17; field-reported twice from one session, 2026-12-16). Background the command
 alone, `cd dir && { cmd & echo $! > pid; }`, which gave the `sleep` in all three shells. Or confirm
 that the PID owns the port before acting on it.
 
