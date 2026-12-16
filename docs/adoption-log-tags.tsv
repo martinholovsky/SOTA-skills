@@ -421,3 +421,8 @@ d046095830f0	coverage-gap	F3: rebase merge rewrites SHAs, local main diverges
 2d2329c72820	unverified-claim	F2: an absence claim (`rg … 'nfkc\|nfkd\|casefold\|unidecode\|unicodedata' src`)
 da5ec1959c23	in-context-broken	F2: `sota-python` rules/03 probe hit, a mutable per-host `@dataclass` without `s
 1dd98aab9a90	hook-false-trigger	F3: four hook notes off-topic, one useful: `"Cc"` as a Unicode category → email 
+e99500660475	coverage-gap	F1: `urllib.request.urlopen`'s default opener re-sends every request header exce
+2c343b370e0f	coverage-gap	F1: `sota-python` has no credentials-on-a-redirect rule; Go and Node do
+af371cb8f8c0	routing-miss,in-context-broken	F2: BUILD step 4 and cross-cutting rule 7 not executed on the last build; a vacu
+fbf4a654baca	coverage-gap	F3: a test whose fixture value equals what the code produces anyway (a default t
+32fc5ae528f1	worked	F4: `/sota-close` step 3b's threat-model offer found F1; 1 of 9 hook notes follo

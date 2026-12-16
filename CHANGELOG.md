@@ -22,6 +22,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     before the router, and a Stop-time line naming `sota-testing` and shell rules/06. The
     second is now at least the sixth report of that shape.
 
+- **Field report intake, 2026-12-17: a black-box LLM-guardrail red-team harness session.**
+  - `sota-python` rules/05 §7: `urllib.request.urlopen`'s default opener re-sends every header
+    but `Content-Length`/`Content-Type` to a redirect target on any host. Measured: `Authorization`
+    and `X-Api-Key` arrived on GET 301–308 and POST 301–303 (CPython 3.15.2; 3.9.6 the same except
+    GET 308). A credentialed call refuses redirects (an `HTTPRedirectHandler` whose
+    `redirect_request` returns `None`), and the SSRF checklist item rates it HIGH. Go and Node
+    already had this rule. To stay at the 500-line cap, the file drops an uncited note that §9
+    and §10 moved to rules/08.
+  - `sota-testing` rules/02 §2.7: a new smell, the **coinciding fixture**. The fixture's value
+    equals what the code produces anyway (the default, `now()` in the same second), so a
+    carry-through assertion runs and cannot fail. With a checklist item.
+
 ## [1.68.1] - 2026-12-15
 
 **Front door checked:** threat-model.md · git-ignored
