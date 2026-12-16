@@ -257,7 +257,11 @@ cryptographic; this section is only the Python-specific part.
     `2130706433` and `127.1`; `socket.inet_aton` accepts every one of them as `127.0.0.1`.
   - **Redirects**: httpx defaults to `follow_redirects=False`; requests defaults to
     `allow_redirects=True` on `get`/`Session.request`. Turn it off and re-run the full check on
-    each `Location` yourself, capping hops (`max_redirects` only limits the count).
+    each `Location` yourself, capping hops (`max_redirects` only limits the count). **Off for a
+    credentialed call too, even to a fixed host:** `urlopen`'s default opener re-sends every
+    header but `Content-Length`/`-Type` to the `Location`, on any host (`Authorization` and
+    `X-Api-Key` on GET 301–308 and POST 301–303: measured 2026-12-17 on 3.15.2, and on 3.9.6 bar GET
+    308). Open with an `HTTPRedirectHandler` whose `redirect_request` returns `None` (Go: [`sota-golang` rules/04](../../sota-golang/rules/04-http-services.md) §4b).
   - **Schemes**: httpx raises `UnsupportedProtocol` for anything but http(s), but
     `urllib.request.urlopen` reads `file://` — allowlist `https` before a URL reaches it.
   OWASP: SSRF Prevention, .NET Security and GraphQL cheat sheets.
@@ -374,9 +378,6 @@ in depth: `PYTHON_DISABLE_REMOTE_DEBUG=1`, `-X disable-remote-debug`, or a build
   and `cpython.remote_debugger_script` (target) record use. Not granting `SYS_PTRACE` to the
   container is the primary control ([`sota-sandboxing`](../../sota-sandboxing/SKILL.md)).
 
-Dependency and supply-chain hygiene and static-analysis gates (formerly sections 9 and 10)
-moved to [rules/08](08-supply-chain.md) §1–§2 on 2026-09-25.
-
 ## 11. `ctypes`, `cffi` and C extensions — Python without its safety
 
 `ctypes` and `cffi` read and write arbitrary process memory from pure Python. The standard
@@ -437,14 +438,14 @@ foreign function, and validate lengths before they cross. The class is [`sota-co
       (hardcoded); `grep -rn "md5(\|sha1(" --include="*.py" src/ | grep -v usedforsecurity` ; `grep -rniE '(md5|sha1|sha256|sha512)\([^)]*passw' --include='*.py' --exclude-dir=.venv .` (a password through a bare digest: argon2/bcrypt)
 - [ ] **XML / SSRF** (§7) —
       `grep -rn "lxml.etree\|xml.etree\|xml.dom\|xml.sax" --include="*.py" src/` (defused?
-      entities off?); `grep -rn "get(url\|get(request\.\|urlopen(" --include="*.py" src/ | head`
-      (lists every URL fetch; each hit is read for a user-controlled URL, not a finding)
+      entities off?); `grep -rn "get(url\|get(request\.\|urlopen(" --include="*.py" src/ | head` (each URL fetch is read for a user-controlled URL, not a finding)
 - [ ] **--- SSRF: outbound request to a caller-influenced host (§7) --- [HIGH; CRITICAL where
       the metadata endpoint 169.254.169.254 is reachable]** —
       `grep -rnE '(requests|httpx)\.(get|post|put|patch|delete|head|options|request|stream)\(|urlopen\(|(allow|follow)_redirects[[:space:]]*=[[:space:]]*True' --include='*.py' src/`
       (module-level helpers have no connect-time hook, and redirects-on re-opens every
       check; for each hit, and each `requests.Session`, find where the dialled IP is vetted
-      after DNS resolution — a hostname check before the call is not it)
+      after DNS resolution — a hostname check before the call is not it). A credentialed
+      `urlopen` in a file with no refusing `HTTPRedirectHandler` is HIGH too (§7, Redirects)
 - [ ] **ReDoS / DoS surfaces** (§8) —
       `grep -rnE "re\.(match|search|fullmatch|findall|sub)\(" --include="*.py" src/ | head -30`
       (user-controlled subject?);

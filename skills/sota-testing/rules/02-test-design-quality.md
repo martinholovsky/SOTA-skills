@@ -249,6 +249,13 @@ Name the smell in audit findings; each has a standard fix.
   callback that never runs, `expect` inside an `if`, async test missing its
   await so it passes before assertions execute, swallowed assertion
   exceptions. Detect: mutate the SUT, test stays green.
+- **Coinciding fixture** (High): the test asserts that a value is carried through (a
+  caller's option, an original timestamp, a configured id), and the fixture's value equals
+  what the code produces without it: the default, `now()` within the same clock tick, a
+  constant. The assertion runs, but the right and wrong paths agree, so it cannot fail. Make
+  the input distinguishable: a sentinel unlike the default, a backdated time, an injected
+  clock (§2.6). Detect: mutate the carry-through to the default; the test stays green. The
+  production-code twin is [`sota-code-security` rules/13](../../sota-code-security/rules/13-context-dependent-silence.md) §4a.
 - **Eager test** (Medium): asserts the whole world after one act — 30
   assertions over every field including ones irrelevant to the behavior.
   Brittleness without information. Assert the deltas that define the behavior.
@@ -396,6 +403,8 @@ More precise *and* more sensitive, not a trade.
       assert/expect/require/verify token → Critical each.
 - [ ] Can flagship tests fail (§2.7)? Invert one assertion or `return` early in the
       SUT for 2–3 core tests; still green → Critical (the liar).
+- [ ] Does each carry-through test feed a value the code would not produce anyway (§2.7)?
+      Replace the carried value with the default in the SUT; still green → High (coinciding fixture).
 - [ ] Async tests missing await on the asserted action (§2.7)?
       Grep: `it\(.*async` bodies with un-awaited promises; Python `async def test` without awaited call → Critical.
 - [ ] Refactor-brittleness: do tests spy on internal/private methods?
