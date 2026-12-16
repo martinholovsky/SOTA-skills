@@ -44,6 +44,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     which still fire. This resolves the 2026-10-26 known false trigger
     `out {n_out} tokens`. Self-test 216 checks.
 
+- **Field report intake, 2026-12-17: a guardrail PoC session on GitHub Copilot CLI (macOS).**
+  - `sota-shell-scripting` rules/09 §5c: in bash, an assignment or `export` inside a
+    backgrounded `&&` list never reaches the next command (`true && Y=1 && sleep 1 & echo "$Y"`
+    prints nothing in bash 3.2.57 and 5.3.20, and `1` in zsh 5.9).
+  - `/sota-close` step 6 says what to do in a folder with no repository: one named folder
+    outside ephemeral space, listed, and named as the whole record.
+  - Recorded, not built: a Copilot CLI `events.jsonl` reader for `session-load-audit.py`
+    joins the deferred Copilot-support pass (I6).
+
 ## [1.68.1] - 2026-12-15
 
 **Front door checked:** threat-model.md · git-ignored

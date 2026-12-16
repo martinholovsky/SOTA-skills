@@ -430,3 +430,7 @@ fbf4a654baca	coverage-gap	F3: a test whose fixture value equals what the code pr
 ab41fe6d6da6	hook-false-trigger	F2: the code-rules session/token row fires on a format placeholder before "token
 b672dd6d9ad8	worked,silent-zero	F3: three controls caught three of the reporter's broken instruments (a denomina
 91a84ea2f3e0	coverage-gap,library-wrong	F4: §6's "prefer salvaging the valid remainder" and "never parse a truncated res
+f43d48597ebf	instrument-defect	F1: `session-load-audit.py` reads only the Claude Code format: `--cwd` finds no 
+dc2816fe7bf7	routing-miss,in-context-broken	F2: the router loaded and no domain skill followed on operational work (a harnes
+99f6637509c4	coverage-gap	F3: `A && B && nohup cmd &` runs the whole list in a background subshell, so var
+52d78223ac66	coverage-gap	F4: `/sota-close` step 6 assumes a git work folder
