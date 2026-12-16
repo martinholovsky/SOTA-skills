@@ -266,7 +266,9 @@ category = data.get("category", "other")                    # silently launders 
 - **Check `stop_reason` before parsing.** A truncated or refused response carries no
   schema guarantee, so never parse it as if complete; the handling for each value is
   [rules/04](04-agents-tools.md) §3. Code that indexes `content[0]` unconditionally breaks on
-  refusal-shaped responses.
+  refusal-shaped responses. The one partial parse that is safe is a truncated **array of
+  independent records**, gated on the truncation signal: keep only the records that decode
+  completely, never the cut one, re-request the rest, and never infer a missing record.
 - **Set `max_tokens` explicitly at every structured-output call site.** An unset
   cap inherits a client/config default sized for chat, so a long JSON document
   hits it silently — the call returns a fragment, not an error. Where the
