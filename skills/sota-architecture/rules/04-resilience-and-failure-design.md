@@ -256,6 +256,18 @@ the next deploy changes the cost per request.
 user-facing APIs, leaky bucket / shaping for downstream protection. Pick per
 edge and write it down.
 
+**Rule:** An outbound limiter that pauses for `Retry-After` (§2) empties its bucket
+when the pause starts. Otherwise the tokens it holds go out as one burst the moment
+the pause ends, at the server that just asked you to slow down. Its wait must also
+make progress: a refill computed as `(now - last) * rate` can leave the bucket just
+under one token, and the remaining wait then falls below the clock's float
+resolution, so `now + wait == now`. Against an injected clock the loop never
+advances; against a real one it spins until the clock moves on (reasoned, not
+measured; the injected case measured 2026-12-16, a clock near t = 1000 s: 9,985
+of 20,000 random starts stuck). Give the wait a floor (e.g. 1 ms) or accept a
+token within a small tolerance, and test the limiter with an injected clock,
+where a spin shows as a hang instead of a hot CPU.
+
 ## 11. Hedging and tail-latency control
 
 **Rule:** For idempotent reads with bad tail latency, consider hedged requests:
@@ -323,6 +335,7 @@ Don't back into it via "we just added a second region for latency".
 - [ ] Can every service roll back in minutes, shut down gracefully, and start while its dependencies are down? Are schema changes expand/contract so a code rollback never needs a schema rollback, and are startup migrations idempotent and lock-guarded? (§9)
 - [ ] Are cache TTLs/crons jittered, and is stampede protection (single-flight) in place for hot keys? (§9)
 - [ ] Is rate limiting present at the public edge (per client), per tenant internally, and outbound toward third-party limits? Do internal hops use adaptive concurrency limits rather than fixed RPS, and is the burst policy (token vs leaky bucket) written down per edge? (§10)
+- [ ] Does an outbound limiter empty its bucket when a `Retry-After` pause starts, and does its wait have a floor or tolerance, so that a remainder below the clock's resolution cannot spin? Is it tested with an injected clock? (§10)
 - [ ] Is hedging, if used, restricted to idempotent reads with a load cap? (§11)
 - [ ] Does each critical flow have a failure-mode table (slow/down/garbage per dependency) with designed responses, and are dependencies tiered T0/T1/T2? Does every T0 dependency have at least timeout + breaker + tested fallback-or-fail-closed + page? (§12)
 - [ ] Are RTO/RPO defined per datastore, backups restore-tested on a schedule, and the cross-region posture an explicit ADR? Is any active-active multi-region setup backed by its own Type 1 ADR covering conflict resolution, residency and ID generation? (§13)

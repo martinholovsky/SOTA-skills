@@ -1024,9 +1024,19 @@ def self_test() -> int:
                        # 2026-11-10 field report: a status line that only reads session_id from its input.
                        # Its jq `| select(` companion is excluded since 2026-12-13 (EXCLUDE, 195 of 195
                        # local lines jq) and is tested above as quiet.
-                       ("issues or checks a session or token", 'key="$(printf %s "$session_id" | cksum)"')):
+                       ("issues or checks a session or token", 'key="$(printf %s "$session_id" | cksum)"'),
+                       # 2026-12-16 field report: a Unicode general-category set (indistinguishable by
+                       # regex from a real msg["Cc"], checked as a true trigger below), a chat-role enum import,
+                       # a prompt-frame nonce, and email.utils used only to parse an HTTP-date header
+                       ("builds an email or a message header", '_HIDDEN = frozenset({"Cf", "Cc", "Co"})'),
+                       ("decides who may do what", "from pkg.llm.base import Message, Provider, Role"),
+                       ("issues or checks a session or token", "marker = secrets.token_hex(16)"),
+                       ("builds an email or a message header", "from email.utils import parsedate_to_datetime"),
+                       ("logs, returns errors", "from email.utils import parsedate_to_datetime")):
         check("known false trigger still fires (see the deferral before changing): %s" % what,
               fires(what, text))
+    check('true trigger the "Cc" category sample cannot be told from: msg["Cc"] = addr',
+          fires("builds an email or a message header", 'msg["Cc"] = addr'))
 
     # 2026-11-12 session/token EXCLUDE (resolves the deferral for that row): text made only of the
     # excluded senses goes quiet; any auth sense beside them still fires (a miss costs the rule).

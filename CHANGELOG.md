@@ -5,6 +5,23 @@ All notable changes to SOTA-skills are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- **Field report intake, 2026-12-16: an LLM-driven pentest-framework session.**
+  - `sota-architecture` rules/04 §10 adds a rule and a checklist item for outbound limiters.
+    A limiter that pauses for `Retry-After` empties its bucket when the pause starts, or the
+    banked tokens burst at the server the moment it ends. Its wait needs a floor or tolerance:
+    a token-bucket remainder can fall below the clock's float resolution, so `now + wait == now`.
+    Reproduced with an injected clock near t = 1000 s: 9,985 of 20,000 random starts never
+    advanced.
+  - `scripts/code-rules-hook.py --self-test` keeps four more known false triggers firing on
+    purpose until a labelled set exists: a Unicode category literal `"Cc"`, a chat `Role` enum
+    import, a `secrets.token_hex` prompt-frame nonce, and `email.utils` used only for HTTP
+    dates. It also checks that a real `msg["Cc"]` still fires (204 → 210 checks).
+  - Recorded in ADOPTION-LOG, not built (operator decision): a nudge when source is read
+    before the router, and a Stop-time line naming `sota-testing` and shell rules/06. The
+    second is now at least the sixth report of that shape.
+
 ## [1.68.1] - 2026-12-15
 
 **Front door checked:** threat-model.md · git-ignored
