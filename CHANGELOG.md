@@ -5,6 +5,16 @@ All notable changes to SOTA-skills are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- **A CWE crosswalk for the language skills** ([docs/cwe-crosswalk.md](docs/cwe-crosswalk.md), ROADMAP 103
+  phase 1). Each concept in the concept matrix now carries its MITRE CWE ids, and
+  `scripts/gen-cwe-crosswalk.py` shows how each language skill resolves each of the 2025 CWE Top 25
+  and CWE-1003's 130 weaknesses, from MITRE's own lists (CWE List Version 5.1, fetched 2026-12-17).
+  All 25 of the Top 25 resolve in all ten languages; 79 of CWE-1003's 130 resolve in every language,
+  and CI keeps it from falling. A cell means the mapped concept has a probe in that language, not
+  yet a probe per CWE: that is phase 2.
+
 ## [1.68.2] - 2026-12-17
 
 **Front door checked:** coinciding fixture · code-rules-hook · sota-close
