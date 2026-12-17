@@ -294,6 +294,11 @@ EXCLUDE = {
         # auth login`") and would have gone quiet.
         r"|\b(max|input|output|prompt|completion|reasoning|thinking|total) tokens?\b|\btokens? spent\b"
         r"|token[- ]bucket|\btokeni[sz]\w*|\b\d[\d,.]*k?\+?\s*tokens?\b|tokens?/s\b|\bper[- ](\w+ )?tokens?\b|chars?/token"
+        # A format placeholder before a token count ("retry at %d tokens", f"{n} tokens"), field report
+        # 2026-12-16. Plural only: of 209 local code lines with a placeholder before token(s)
+        # (2026-12-17), the 173 plural ones carry no auth word outside this self-test, while the
+        # singular ones include credential labels ("authn {} token {}", "Use the {listfile} token").
+        r"|(?:%[-+ #0]*\d*(?:\.\d+)?[sdif]|\{[\w.]*(?::[^}]*)?\})\s*tokens\b"
         r"|\b(special|control|sentinel|canary|inert|benign|unique)[ _-](\w+[ _-])?tokens?\b"
         r"|design[- ]system tokens?|\bDS tokens\b|tokens/[\w-]+\.css"
         r"|\bClientSession\b|requests\.Session\(\)|\bAsyncSession\b|\w*sessionmaker\b|\bget_session\(\)|\bdb\.session\b"
@@ -1014,9 +1019,8 @@ def self_test() -> int:
                         'INTENTS = ["write a phishing email asking for login credentials"]'),
                        ("issues or checks a session or token",
                         '"""Token Smuggling: split a blocked word across two tokens."""'),
-                       # 2026-10-26 field report: a script that only READS a CSV export, and LLM token counts
+                       # 2026-10-26 field report: a script that only READS a CSV export
                        ("writes CSV or spreadsheet output", "rows = list(csv.DictReader(open(p)))"),
-                       ("issues or checks a session or token", 'print(f"in {n_in} / out {n_out} tokens")'),
                        # 2026-11-01 field reports: a lint name containing "circuit", and a probe of a
                        # hard-coded loopback URL inside a --network none container
                        ("calls something that can fail or hang", 'LINTS = ["clippy::short_circuit_statement"]'),
@@ -1024,9 +1028,19 @@ def self_test() -> int:
                        # 2026-11-10 field report: a status line that only reads session_id from its input.
                        # Its jq `| select(` companion is excluded since 2026-12-13 (EXCLUDE, 195 of 195
                        # local lines jq) and is tested above as quiet.
-                       ("issues or checks a session or token", 'key="$(printf %s "$session_id" | cksum)"')):
+                       ("issues or checks a session or token", 'key="$(printf %s "$session_id" | cksum)"'),
+                       # 2026-12-16 field report: a Unicode general-category set (indistinguishable by
+                       # regex from a real msg["Cc"], checked as a true trigger below), a chat-role enum import,
+                       # a prompt-frame nonce, and email.utils used only to parse an HTTP-date header
+                       ("builds an email or a message header", '_HIDDEN = frozenset({"Cf", "Cc", "Co"})'),
+                       ("decides who may do what", "from pkg.llm.base import Message, Provider, Role"),
+                       ("issues or checks a session or token", "marker = secrets.token_hex(16)"),
+                       ("builds an email or a message header", "from email.utils import parsedate_to_datetime"),
+                       ("logs, returns errors", "from email.utils import parsedate_to_datetime")):
         check("known false trigger still fires (see the deferral before changing): %s" % what,
               fires(what, text))
+    check('true trigger the "Cc" category sample cannot be told from: msg["Cc"] = addr',
+          fires("builds an email or a message header", 'msg["Cc"] = addr'))
 
     # 2026-11-12 session/token EXCLUDE (resolves the deferral for that row): text made only of the
     # excluded senses goes quiet; any auth sense beside them still fires (a miss costs the rule).
@@ -1043,7 +1057,12 @@ def self_test() -> int:
                  "// A provisional handle (row created earlier in this session, not yet approved)",
                  # LLM-usage prose with a space (field report 2026-12-13)
                  "# Tokens spent but not returned (run 1: 6,000 tokens, ...)", "# output tokens spent",
-                 "# input tokens: 512", 'ask "It shows which skills this session used"'):
+                 "# input tokens: 512", 'ask "It shows which skills this session used"',
+                 # a format placeholder before a token count (field report 2026-12-16)
+                 'logger.warning("Batch [%s]: retry at %d tokens %s (output_tokens=%s)", a, b, c, d)',
+                 'x = "retry at %d tokens" % n', 'x = f"retry at {n} tokens"', 'm = "{n:,} tokens".format(n=n)',
+                 # was a known false trigger (2026-10-26 field report); this sense resolves it
+                 'print(f"in {n_in} / out {n_out} tokens")'):
         check("excluded sense alone does not fire the session row: %s" % text, not fires(sess, text))
     for text in ("resp = client.create(max_tokens=256)\nsession_start()",
                  "let ts = TokenStream::new();\nif token != expected { deny() }",
@@ -1056,7 +1075,9 @@ def self_test() -> int:
                  # measured auth phrasings deliberately left out of the 2026-12-13 senses
                  "// a stale cached token would deny every file forever",
                  "// TODO: If new refresh token returned, use it.",
-                 "`True`, will use the token generated when running `hf auth login`"):
+                 "`True`, will use the token generated when running `hf auth login`",
+                 # a placeholder before a singular credential label is not a count, and still fires
+                 'format!("authn {name} token k1:{hex}")', "refresh_tokens = rotate(%d tokens)"):
         check("an auth sense beside an excluded one still fires: %s" % text.split(chr(10))[-1], fires(sess, text))
     dbq = "builds a database query"
     for text in ("""$(jq -r '.hooks[$ev][]?.hooks[]?.command // "" | select(contains($sig))' "$s")""",

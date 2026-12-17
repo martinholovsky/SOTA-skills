@@ -254,8 +254,12 @@ reach the defect is green and proves nothing — report the depth it actually re
 
 ## 6. Commit the evidence, then confirm it landed
 
-Four guards before anything is written:
+Four guards before anything is written, and one case they do not reach:
 
+- **No repository at all?** Then no commit and no history protect the evidence. Put it in one
+  named folder outside ephemeral space, list that folder's contents, and say in the closing
+  message that the folder is the whole record (field-reported 2026-12-16, a downloaded release
+  copy worked in place).
 - **Is this repo yours to commit to?** On an upstream you do not own, a diff against a tracked
   file rides on every branch cut from it, into every later PR. Ask first, and keep agent
   scaffolding in `.git/info/exclude` rather than the tracked `.gitignore`.
