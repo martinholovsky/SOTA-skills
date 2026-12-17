@@ -63,6 +63,12 @@ repos:
         pass_filenames: false
         always_run: true
         stages: [pre-commit]
+      - id: mermaid
+        name: Every Mermaid diagram in staged Markdown parses (needs mmdc; CONTRIBUTING Toolchain)
+        entry: python3 scripts/check-mermaid.py
+        language: system
+        files: '\.(md|markdown)$'
+        stages: [pre-commit]
       - id: sota-invariants
         name: SOTA-skills invariants (skill files <=500 lines, audit checklists, no internal refs)
         entry: scripts/check-invariants.sh

@@ -283,6 +283,14 @@ jobs:
         # characters in a commit subject.
         run: python3 scripts/threat-model-check.py --self-test
 
+      - name: Prove the Mermaid check fails on a broken diagram and on a broken renderer
+        # scripts/check-mermaid.py (pre-commit here; projects copy it) renders every Mermaid block. The
+        # self-test uses a stub renderer for extraction, file:line, a block that does not parse (exit 1),
+        # and a missing or non-starting renderer (exit 2, never a pass). CI has no mmdc, so the real-render
+        # pair (a quoted label parses, the unquoted `HTTP(S)` label of 2026-12-17 does not) prints SKIP here
+        # and runs on a machine that has it.
+        run: python3 scripts/check-mermaid.py --self-test
+
       - name: Prove the ledger tags parse and their check can fail
         # scripts/ledger-tags.py joins docs/adoption-log-tags.tsv to docs/ADOPTION-LOG.md rows by a
         # stable key (heading + claim cell). The self-test holds a known-bad for an untagged finding row,
