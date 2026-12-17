@@ -302,6 +302,22 @@ Production is the only honest distribution. Build the loop:
   is itself a finding about the feature, not the eval.
 - **Eval-set overfit via retries:** harnesses that auto-retry until pass
   inflate scores. Retries are for transport errors only.
+- **Under a token cap, accuracy is completion × accuracy on completed answers.** An
+  answer cut at the cap scores wrong, so a change that only shortens answers moves the
+  score with no change in correctness. Report the completion rate and the accuracy on
+  completed answers separately, with the cap. A public self-improving-agent repository,
+  read and replayed from its committed results on 2026-11-29 (not re-run; re-derived by
+  an independent refuter), claimed +18.8 pp: it was completion (37 → 51 of 64 within the
+  cap) at unchanged accuracy on completed answers (86.49% vs 86.27%), a length effect.
+- **A published result replays through the committed decision code.** If code accepted
+  the result (a gate, a threshold, a regression rule), store its parameters beside the
+  result and re-run it over the stored outputs; a number the shipped rule rejects is not
+  the shipped system's number. The same repository's acceptance rule, at its default,
+  rejects 4 of the 5 generations its results file records.
+- **Best-of-k across rounds on one set is a winner's curse.** Keeping the top scorer of
+  each round biases the kept score upward by the selection itself, and the set becomes a
+  training signal. Select on one set; take the reported number once, at the end, from a
+  held-out set no round has seen.
 - **Selection bias — building the set out of what the model got wrong.** Distinct
   from contamination above: that one tunes the *prompt* against the set, this one
   builds the *set* from outcomes. Run a model, keep the cases it failed, and the
@@ -468,7 +484,10 @@ published claim rested on that 0.00 for several hours.
       capped and every case date-stamped. PII redaction before promotion: the PII item in
       [rules/06](06-data-lifecycle.md).
 - [ ] Dev set ≠ gating set (§8); no prompt tuning against the held-out set; no
-      model selection justified by public benchmarks alone.
+      model selection justified by public benchmarks alone; a set used to pick among
+      candidates across rounds is not the set the reported number comes from; under a
+      token cap, completion rate and accuracy on completed answers reported apart; a
+      result a coded gate accepted re-runs through that gate's committed code (§8).
 - [ ] A claim-level score (supported or grounded fraction) computed **after** dropping
       duplicate and restated claims, with the count of informative claims beside it (§8)?
 - [ ] Injection and content classifiers evaluated per language, including
