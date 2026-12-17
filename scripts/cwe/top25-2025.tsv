@@ -1,0 +1,28 @@
+# CWE view 1435: Weaknesses in the 2025 CWE Top 25 Most Dangerous Software Weaknesses
+# source: https://cwe.mitre.org/data/csv/1435.csv.zip (CWE List Version 5.1), fetched 2026-12-17
+# columns: CWE id, name. Generated from the CSV; refresh by re-fetching, never by hand.
+20	Improper Input Validation
+22	Improper Limitation of a Pathname to a Restricted Directory
+77	Improper Neutralization of Special Elements used in a Command
+78	Improper Neutralization of Special Elements used in an OS Command
+79	Improper Neutralization of Input During Web Page Generation
+89	Improper Neutralization of Special Elements used in an SQL Command
+94	Improper Control of Generation of Code
+120	Buffer Copy without Checking Size of Input
+121	Stack-based Buffer Overflow
+122	Heap-based Buffer Overflow
+125	Out-of-bounds Read
+200	Exposure of Sensitive Information to an Unauthorized Actor
+284	Improper Access Control
+306	Missing Authentication for Critical Functionality
+352	Cross-Site Request Forgery
+416	Use After Free
+434	Unrestricted Upload of File with Dangerous Type
+476	NULL Pointer Dereference
+502	Deserialization of Untrusted Data
+639	Authorization Bypass Through User-Controlled Key
+770	Allocation of Resources Without Limits or Throttling
+787	Out-of-bounds Write
+862	Missing Authorization
+863	Incorrect Authorization
+918	Server-Side Request Forgery

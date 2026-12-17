@@ -56,6 +56,14 @@ else
   fail=1
 fi
 
+# --- 3b. CWE crosswalk (ci.yml, "CWE crosswalk is current, and every Top 25 CWE resolves ...") ----
+if python3 scripts/gen-cwe-crosswalk.py --check --assert-top25 >/dev/null; then
+  echo "ok: CWE crosswalk (current, Top 25 resolved in every language, CWE-1003 floor)"
+else
+  echo "FAIL: CWE crosswalk. Run: python3 scripts/gen-cwe-crosswalk.py --check --assert-top25 (regenerate with no flags)"
+  fail=1
+fi
+
 # --- 4. stock-Mac interpreters (ci.yml, "install.sh and /sota-report's audit run under a stock
 # Mac's bash 3.2 and python 3.9"). Without --full: python is import-checked, not self-tested
 # (~5 s, not ~35 s); CI runs --full. Prints a skip and passes on anything but macOS.

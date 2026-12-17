@@ -113,6 +113,12 @@ jobs:
         # and named. A template is read once, when a skill is created; this covers the
         # next edit, which is where the drift actually happens.
 
+      - name: CWE crosswalk is current, and every Top 25 CWE resolves in every language
+        run: python3 scripts/gen-cwe-crosswalk.py --check --assert-top25
+        # ROADMAP 103 phase 1. Fails on a stale docs/cwe-crosswalk.md, a Top 25 CWE that resolves
+        # nowhere in a language, CWE-1003 coverage below CWE1003_FLOOR, or an id MITRE does not have.
+        # Each of the four watched to fail on a planted fault on 2026-12-17 before it was wired here.
+
       - name: Check invariants
         # SOTA_DENYLIST (repository secret) carries the private internal-name
         # patterns for check 3; fork PRs don't receive it and fall back to the

@@ -349,6 +349,51 @@ CONCEPTS = [
 ]
 
 
+# --- CWE ids per concept (ROADMAP 103 phase 1) ---------------------------------------
+# MITRE's name for what each concept's probes look for, so a crosswalk can answer "is CWE-X
+# covered in language Y?" (`scripts/gen-cwe-crosswalk.py`, docs/cwe-crosswalk.md). Mapped
+# 2026-12-17 against MITRE view 1000 (CWE List Version 5.1); the crosswalk fails on an id that
+# is not in it. A concept maps only the weaknesses its probes are written against: an id that
+# merely sounds related stays out, because a mapped id lights a `rule` cell in every language
+# that probes the concept. A concept with no entry maps to no CWE (it is a quality or process
+# concept, or MITRE has no weakness for it).
+CONCEPT_CWE = {
+    "error handling & propagation": ["252", "754", "755"],
+    "absence / null / in-band sentinel": ["476"],
+    "data race / shared mutable state": ["362", "367", "662", "667"],
+    "resource lifecycle (close/dispose/RAII)": ["401", "404", "459", "772"],
+    "memory safety (bounds, UAF, overflow)": ["119", "120", "121", "122", "125", "129", "131",
+                                              "190", "191", "193", "415", "416", "763", "787",
+                                              "824", "843", "908"],
+    "SQL / query injection": ["89"],
+    "command / subprocess injection": ["77", "78", "88"],
+    "path traversal / file access": ["22", "59"],
+    "deserialization / unsafe parsing": ["502", "611", "776"],
+    "output encoding / XSS / templating": ["74", "79", "116", "838"],
+    "cryptography & randomness": ["326", "327", "330", "331", "335", "338"],
+    "secrets handling": ["312", "522", "798"],
+    "secret printed by value (repr / toString / Debug / format)": ["200", "532"],
+    "input validation & untrusted data": ["20", "1284"],
+    "TLS / transport verification": ["295", "319"],
+    "authn / authz checks": ["284", "285", "287", "306", "639", "862", "863"],
+    "logging hygiene / PII in logs": ["200", "532"],
+    "dependency pinning & lockfiles": ["494"],
+    "vulnerability scanning of dependencies": ["1395"],
+    "supply-chain provenance & publishing": ["494", "829"],
+    "N+1 and accidental quadratic": ["407"],
+    "numeric precision & money": ["681", "682"],
+    "regex escaping, anchoring & engine choice": ["625", "1333"],
+    "install/build-time code execution": ["829"],
+    "dependency adoption (selection & insecure defaults)": ["1188"],
+    "dynamic code evaluation": ["94", "95", "470", "913", "917"],
+    "app-set cookie defaults": ["614", "1004", "1275"],
+    "debug / dev mode in production": ["209", "489"],
+    "request-scoped context cleanup": ["488"],
+    "SSRF / outbound request validation": ["918"],
+    "failures that bypass catch / recover": ["248"],
+    "resource limits / DoS guards": ["400", "674", "770", "834"],
+}
+
 
 # --- the universal floor -----------------------------------------------------------
 # Concepts every language skill in the tier probes TODAY. Pinned, so that a new skill, a

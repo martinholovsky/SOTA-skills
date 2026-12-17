@@ -1,0 +1,133 @@
+# CWE view 1003: Weaknesses for Simplified Mapping of Published Vulnerabilities
+# source: https://cwe.mitre.org/data/csv/1003.csv.zip (CWE List Version 5.1), fetched 2026-12-17
+# columns: CWE id, name. Generated from the CSV; refresh by re-fetching, never by hand.
+20	Improper Input Validation
+22	Improper Limitation of a Pathname to a Restricted Directory
+59	Improper Link Resolution Before File Access
+74	Improper Neutralization of Special Elements in Output Used by a Downstream Component
+77	Improper Neutralization of Special Elements used in a Command
+78	Improper Neutralization of Special Elements used in an OS Command
+79	Improper Neutralization of Input During Web Page Generation
+88	Improper Neutralization of Argument Delimiters in a Command
+89	Improper Neutralization of Special Elements used in an SQL Command
+91	XML Injection
+94	Improper Control of Generation of Code
+116	Improper Encoding or Escaping of Output
+119	Improper Restriction of Operations within the Bounds of a Memory Buffer
+120	Buffer Copy without Checking Size of Input
+125	Out-of-bounds Read
+129	Improper Validation of Array Index
+131	Incorrect Calculation of Buffer Size
+134	Use of Externally-Controlled Format String
+178	Improper Handling of Case Sensitivity
+190	Integer Overflow or Wraparound
+191	Integer Underflow (Wrap or Wraparound)
+193	Off-by-one Error
+200	Exposure of Sensitive Information to an Unauthorized Actor
+203	Observable Discrepancy
+209	Generation of Error Message Containing Sensitive Information
+212	Improper Removal of Sensitive Information Before Storage or Transfer
+252	Unchecked Return Value
+269	Improper Privilege Management
+273	Improper Check for Dropped Privileges
+276	Incorrect Default Permissions
+281	Improper Preservation of Permissions
+287	Improper Authentication
+290	Authentication Bypass by Spoofing
+294	Authentication Bypass by Capture-replay
+295	Improper Certificate Validation
+306	Missing Authentication for Critical Functionality
+307	Improper Restriction of Excessive Authentication Attempts
+311	Missing Encryption of Sensitive Data
+312	Cleartext Storage of Sensitive Information
+319	Cleartext Transmission of Sensitive Information
+326	Inadequate Encryption Strength
+327	Use of a Broken or Risky Cryptographic Algorithm
+330	Use of Insufficiently Random Values
+331	Insufficient Entropy
+335	Incorrect Usage of Seeds in Pseudo-Random Number Generator (PRNG)
+338	Use of Cryptographically Weak Pseudo-Random Number Generator (PRNG)
+345	Insufficient Verification of Data Authenticity
+346	Origin Validation Error
+347	Improper Verification of Cryptographic Signature
+352	Cross-Site Request Forgery
+354	Improper Validation of Integrity Check Value
+362	Concurrent Execution using Shared Resource with Improper Synchronization
+367	Time-of-check Time-of-use (TOCTOU) Race Condition
+369	Divide By Zero
+384	Session Fixation
+400	Uncontrolled Resource Consumption
+401	Missing Release of Memory after Effective Lifetime
+404	Improper Resource Shutdown or Release
+407	Inefficient Algorithmic Complexity
+415	Double Free
+416	Use After Free
+425	Direct Request
+426	Untrusted Search Path
+427	Uncontrolled Search Path Element
+428	Unquoted Search Path or Element
+434	Unrestricted Upload of File with Dangerous Type
+436	Interpretation Conflict
+444	Inconsistent Interpretation of HTTP Requests
+459	Incomplete Cleanup
+470	Use of Externally-Controlled Input to Select Classes or Code
+476	NULL Pointer Dereference
+494	Download of Code Without Integrity Check
+502	Deserialization of Untrusted Data
+521	Weak Password Requirements
+522	Insufficiently Protected Credentials
+532	Insertion of Sensitive Information into Log File
+552	Files or Directories Accessible to External Parties
+565	Reliance on Cookies without Validation and Integrity Checking
+601	URL Redirection to Untrusted Site
+610	Externally Controlled Reference to a Resource in Another Sphere
+611	Improper Restriction of XML External Entity Reference
+613	DEPRECATED: Insufficient Session Expiration
+617	Reachable Assertion
+639	Authorization Bypass Through User-Controlled Key
+640	Weak Password Recovery Mechanism for Forgotten Password
+662	Improper Synchronization
+665	Improper Initialization
+667	Improper Locking
+668	Exposure of Resource to Wrong Sphere
+669	Incorrect Resource Transfer Between Spheres
+670	Always-Incorrect Control Flow Implementation
+672	Operation on a Resource after Expiration or Release
+674	Uncontrolled Recursion
+681	Incorrect Conversion between Numeric Types
+682	Incorrect Calculation
+697	Incorrect Comparison
+704	Incorrect Type Conversion or Cast
+706	Use of Incorrectly-Resolved Name or Reference
+732	Incorrect Permission Assignment for Critical Resource
+754	Improper Check for Unusual or Exceptional Conditions
+755	Improper Handling of Exceptional Conditions
+763	Release of Invalid Pointer or Reference
+770	Allocation of Resources Without Limits or Throttling
+772	Missing Release of Resource after Effective Lifetime
+776	Improper Restriction of Recursive Entity References in DTDs
+787	Out-of-bounds Write
+798	Use of Hard-coded Credentials
+824	Access of Uninitialized Pointer
+829	Inclusion of Functionality from Untrusted Control Sphere
+834	Excessive Iteration
+835	Loop with Unreachable Exit Condition
+838	Inappropriate Encoding for Output Context
+843	Access of Resource Using Incompatible Type
+862	Missing Authorization
+863	Incorrect Authorization
+908	Use of Uninitialized Resource
+909	Missing Initialization of Resource
+913	Improper Control of Dynamically-Managed Code Resources
+916	Use of Password Hash With Insufficient Computational Effort
+917	Improper Neutralization of Special Elements used in an Expression Language Statement
+918	Server-Side Request Forgery
+920	Improper Restriction of Power Consumption
+922	Insecure Storage of Sensitive Information
+924	Improper Enforcement of Message Integrity During Transmission in a Communication Channel
+1021	Improper Restriction of Rendered UI Layers or Frames
+1188	Initialization of a Resource with an Insecure Default
+1236	Improper Neutralization of Formula Elements in a CSV File
+1284	Improper Validation of Specified Quantity in Input
+1321	Improperly Controlled Modification of Object Prototype Attributes
+1333	Inefficient Regular Expression Complexity
