@@ -833,6 +833,8 @@ Verified: 2026-12-12
 | zizmor | tool | — | 1.33 | n/a | .pre-commit-config.yaml | workflow lint (pre-commit and CI install the pinned rev) |
 | shellcheck | tool | `shellcheck --version` | any | n/a | — | pre-push CI mirror (a local shellcheck can be older than CI's) |
 | gh | tool | `gh --version` | any | n/a | — | opening PRs, `scripts/local-ci.py` |
+| Node.js | runtime | `node --version` | >=22.13 | 2029-04-30 for the 26 line, 2027-04-30 for 22 (endoflife.date/nodejs, looked up 2026-12-17) | — | mermaid-cli only; nothing else in this repository runs on Node. The `node` scripts see is the one on PATH, not a shell's nvm function: on 2026-12-17 a shell's `node` was 22.22.1 while scripts got 26.13.1 |
+| mermaid-cli (`mmdc`) | tool | `mmdc --version` | >=12.2 | n/a | — | rendering a Mermaid diagram to look at before committing it (ROADMAP 107): a source that parses and an image that renders each miss what the other catches. `npm install -g --allow-scripts=puppeteer @mermaid-js/mermaid-cli` with the PATH Node's npm (npm 11 skips puppeteer's browser download without the flag); 12.2.0 requires Node >=22.13.0 (its `engines`) |
 
 ## Local setup
 

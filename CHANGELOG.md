@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   held-out set. `sota-ml-engineering` rules/04 §2: name the strongest official baseline and check
   it was compared. `sota-code-security` rules/10 §1: a green suite whose only exact asserts are on
   an integrity file holds nothing in place.
+- **CONTRIBUTING's Toolchain table lists a Mermaid renderer** (`mmdc`, mermaid-cli, with Node.js
+  as its runtime) on the operator's request: a diagram is rendered and looked at before it is
+  committed (ROADMAP 107). Node 22's EOL, 2027-04-30, looked up on endoflife.date 2026-12-17.
 
 ## [1.68.2] - 2026-12-17
 
