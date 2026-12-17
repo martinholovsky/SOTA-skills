@@ -91,6 +91,9 @@ Three follow-ups that make it concrete:
 - **What would I grep for at 3am** to prove this ran on request X?
 - **What would break** if I deleted the control's body and returned the
   permissive value? If the answer is "nothing", nothing is holding it in place.
+  A green suite can be that answer: a public evaluation repository read 2026-11-29 had
+  31 tests whose only exact asserts were on an integrity file, none on a benchmark number
+  or its acceptance gate's decision: read, not run, a gate accepting everything fails none.
 - **Who finds out** — a log line nobody reads is not an observer; an alert, a
   metric with a threshold, or a failing CI gate is.
 

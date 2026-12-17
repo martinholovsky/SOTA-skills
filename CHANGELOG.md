@@ -14,6 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   All 25 of the Top 25 resolve in all ten languages; 79 of CWE-1003's 130 resolve in every language,
   and CI keeps it from falling. A cell means the mapped concept has a probe in that language, not
   yet a probe per CWE: that is phase 2.
+- **Five evaluation rules from a published result that does not reproduce** (ROADMAP 106).
+  `sota-llm-engineering` rules/01 §8: under a token cap, report completion rate and accuracy on
+  completed answers apart; replay a published result through the committed gate that accepted it;
+  best-of-k across rounds on one set is a winner's curse, so the reported number comes once from a
+  held-out set. `sota-ml-engineering` rules/04 §2: name the strongest official baseline and check
+  it was compared. `sota-code-security` rules/10 §1: a green suite whose only exact asserts are on
+  an integrity file holds nothing in place.
 
 ## [1.68.2] - 2026-12-17
 
