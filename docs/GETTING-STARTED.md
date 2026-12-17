@@ -31,7 +31,7 @@ area of engineering, for example:
 | `sota-python`, `sota-golang`, `sota-rust`, … | Rules specific to one programming language |
 
 There are 40+ skills in all. The full table is in the
-[README → Skills](../README.md#skills) section.
+[Skills](SKILLS.md#skills) section.
 
 There is no program to run, no account and no telemetry. The library is plain text that your
 assistant reads at the moment it needs it.
@@ -172,22 +172,22 @@ contacts any server. Your assistant itself works as it always does.
 **Does it guarantee my code is secure?** No. It makes your assistant much more consistent
 about applying good practice, but it is guidance, not a guarantee. To have the rules enforced
 on every commit, whoever writes it, see
-[README → Enforcing the gates](../README.md#enforcing-the-gates).
+[Enforcing the gates](SETUP-OPTIONAL.md#enforcing-the-gates).
 
 **How do I update it?** Plugin: `/plugin update sota-skills@sota-skills`. Clone: run
 `scripts/update.sh` in your checkout. Details are in
-[README → Updating](../README.md#updating).
+[Updating](INSTALL.md#updating).
 
 **I found a rule that is wrong or missing.** Please say so. Reports from real use are how the
-library improves. See [README → Found a gap?](../README.md#found-a-gap-tell-us--its-the-only-signal-we-get).
+library improves. See [Found a gap?](USING.md#found-a-gap-tell-us--its-the-only-signal-we-get).
 
 ## Where to go next
 
 | If you want to… | Read |
 |---|---|
 | See everything it does for you, on one page: what is enforced, what is guided, what an audit finds | [What it does](WHAT-IT-DOES.md) |
-| See every install option | [README → Installation](../README.md#installation) |
-| See more example requests | [README → Using it](../README.md#using-it) |
-| Understand how a request is routed to skills | [README → How it works](../README.md#how-it-works) |
+| See every install option | [Installation](INSTALL.md#installation) |
+| See more example requests | [Using it](USING.md#using-it) |
+| Understand how a request is routed to skills | [How it works](HOW-IT-IS-BUILT.md#how-it-works) |
 | See the evidence that it works | [Why it works](WHY-IT-WORKS.md) and [Measured results](../evals/results/RESULTS.md) |
 | Find any other topic | [Docs index](INDEX.md) |

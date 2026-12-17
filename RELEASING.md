@@ -118,7 +118,8 @@ grep -ic '<distinctive term>' README.md docs/INDEX.md
 Zero hits is a **documentation finding**, not a polish item — fix it in the release
 PR. `README.md` is the front door and is where a rule-level capability earns its
 sentence; `docs/INDEX.md` indexes *documents*, so a new rule inside an existing file
-usually belongs in the README's class list rather than as an INDEX row. It read zero at **three consecutive cuts**
+usually belongs in the audit class list rather than as an INDEX row (in `docs/PRACTICES.md` since the
+README split of 2026-12-17; invariant 14 reads it as a front door too). It read zero at **three consecutive cuts**
 (v1.19.7, v1.19.9, v1.20.0) — which was the argument for a gate, not evidence the
 habit was taking.
 
@@ -129,7 +130,7 @@ section:
 **Front door checked:** verify-setup · update-reminder · commits scanned
 ```
 
-Every term must appear in `README.md` or `docs/INDEX.md` **and** in that release's own
+Every term must appear in `README.md`, `docs/INDEX.md` or `docs/PRACTICES.md` **and** in that release's own
 CHANGELOG entry, so a filler word cannot buy a pass.
 
 **The match is literal (`grep -F`) and the front-door line is excluded from the entry
@@ -373,7 +374,7 @@ workflow from the Actions tab with that tag; an unchanged tree is a no-op.
       (the social-preview pill + README alt are "N+" floors — touch them
       only when deliberately raising the floor, which also means
       re-rendering the PNG)
-- [ ] New skills appear in the README table, the router's routing table
+- [ ] New skills appear in the skills table (`docs/SKILLS.md`), the router's routing table
       (`skills/sota/SKILL.md`) and the library map (`skills/sota/rules/04-library-map.md`
       — offloaded out of the router 2026-09-02; invariant 7 reads both files)
 - [ ] **Front-door grep done (§2b)** — every capability this release added has a

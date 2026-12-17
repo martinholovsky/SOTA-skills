@@ -85,8 +85,9 @@
 #      reports BOTH a file missing from the map and a map entry naming a file that
 #      does not exist. Needs python3 (map entries wrap across lines); skipped with
 #      a note if absent, like checks 4 and 8.
-#  16. The hook README documents == the hook install.sh writes. install.sh WRITES
-#      the UserPromptSubmit hook and README DOCUMENTS it; nothing kept them equal.
+#  16. The hook docs/INSTALL.md documents == the hook install.sh writes (the README
+#      until the 2026-12-17 split). install.sh WRITES the UserPromptSubmit hook and the
+#      docs DOCUMENT it; nothing kept them equal.
 #      On 2026-08-05 three texts existed at once — the README block (two revisions
 #      behind), HOOK_CMD, and what was in a real settings.json — and the README's
 #      is the one a reader copies by hand, so the stale one is the one that
@@ -1011,7 +1012,7 @@ else
     note "VERSION changed but this release declares no front-door check."
     note "  Add to the new CHANGELOG section (RELEASING.md section 2b):"
     note "    **Front door checked:** <term> · <term>"
-    note "  Each term must appear in README.md or docs/INDEX.md, and in this section."
+    note "  Each term must appear in README.md, docs/INDEX.md or docs/PRACTICES.md, and in this section."
     v14=1
   else
     # shellcheck disable=SC2016  # single-quoted sed scripts, not expansions
@@ -1043,8 +1044,10 @@ else
       [ -n "$t" ] || continue
       n_terms=$((n_terms + 1))
       # Reading FILES, not a pipeline: no early close, so -q is safe here.
-      if ! grep -qiF -- "$t" README.md docs/INDEX.md 2>/dev/null; then
-        note "NO FRONT DOOR: \"$t\" appears in neither README.md nor docs/INDEX.md"
+      # docs/PRACTICES.md joined 2026-12-17: the README's audit class list moved there unchanged,
+      # and RELEASING names that list as the front door for a new defect class.
+      if ! grep -qiF -- "$t" README.md docs/INDEX.md docs/PRACTICES.md 2>/dev/null; then
+        note "NO FRONT DOOR: \"$t\" appears in none of README.md, docs/INDEX.md, docs/PRACTICES.md"
         v14=1
       fi
       # Guard against declaring a word that was never part of this release.
@@ -1143,7 +1146,7 @@ if [ "$v15" -ne 0 ]; then fail=1; fi
 # actually in a user's settings.json. The README's is the one a reader copies by
 # hand, so a stale block is the version that spreads. Silent by construction —
 # nothing executes the README.
-echo "[16/44] README's documented hook == install.sh's HOOK_CMD"
+echo "[16/44] The documented hook (docs/INSTALL.md) == install.sh's HOOK_CMD"
 v16=0
 if command -v python3 >/dev/null 2>&1; then
   hook_out=$(python3 - <<'HOOKPY'
@@ -1151,7 +1154,8 @@ import re, json, sys
 
 FENCE = chr(96) * 3
 try:
-    readme = open("README.md", encoding="utf-8").read()
+    # The hook block moved from README.md to docs/INSTALL.md with the README split (2026-12-17).
+    readme = open("docs/INSTALL.md", encoding="utf-8").read()
     lines = open("scripts/install.sh", encoding="utf-8").read().splitlines()
 except OSError as e:
     print("ERROR: %s" % e); print("SCOPE 0"); sys.exit(1)
@@ -1173,7 +1177,7 @@ for b in blocks:
     try:
         d = json.loads(b)
     except json.JSONDecodeError as e:
-        print("README JSON block does not parse: %s" % e)
+        print("docs/INSTALL.md JSON block does not parse: %s" % e)
         print("SCOPE 0"); sys.exit(1)
     for grp in d.get("hooks", {}).get("UserPromptSubmit", []):
         for h in grp.get("hooks", []):
@@ -1181,7 +1185,7 @@ for b in blocks:
                 documented.append(h["command"])
 
 if not documented:
-    print("no UserPromptSubmit command found in any README json block — "
+    print("no UserPromptSubmit command found in any docs/INSTALL.md json block — "
           "the documented hook vanished, or the block stopped being valid JSON")
     print("SCOPE 0"); sys.exit(1)
 
@@ -1189,8 +1193,8 @@ bad = 0
 for d in documented:
     if d != shipped:
         bad += 1
-        print("README documents a hook install.sh does not write.")
-        print("  README    (%d chars): %s" % (len(d), d[:90]))
+        print("docs/INSTALL.md documents a hook install.sh does not write.")
+        print("  INSTALL   (%d chars): %s" % (len(d), d[:90]))
         print("  HOOK_CMD  (%d chars): %s" % (len(shipped), shipped[:90]))
         for i, (x, y) in enumerate(zip(d, shipped)):
             if x != y:
@@ -1242,6 +1246,9 @@ import re, sys, pathlib
 # failure are covered now — the file is in scope, and WORD-form counts are read as
 # well as digits, since spelling the number out was what hid it.
 DOCS = ["AGENTS.md", "CONTRIBUTING.md", "README.md",
+        # The README's long sections, moved out unchanged on 2026-12-17: their counts stay checked.
+        "docs/PRACTICES.md", "docs/INSTALL.md", "docs/USING.md", "docs/SETUP-OPTIONAL.md",
+        "docs/HOW-IT-IS-BUILT.md", "docs/SKILLS.md",
         "docs/CONVENTIONS-LEDGER.md", "docs/MAINTENANCE.md",
         "docs/INVARIANTS.md", "docs/WHY-IT-WORKS.md"]
 
@@ -1840,6 +1847,11 @@ if [ "$v24" -eq 0 ]; then echo "    ok (${n24:-?} lines, CLAUDE.md + GEMINI.md s
 # docs/INDEX.md, so a third accepted location makes it LOOSER -- it would have
 # weakened the gate it was meant to reinforce. Recorded because the proposal was
 # in ROADMAP 36's own text and reads plausible.
+# SUPERSEDED IN PART 2026-12-17: the README split added docs/PRACTICES.md as a third
+# location, and that one does not loosen the gate. The old README.md member held all
+# the text that now sits in README.md plus six docs/ files (moved verbatim), so the new
+# set README.md + docs/INDEX.md + docs/PRACTICES.md searches LESS text than the old
+# README.md + docs/INDEX.md did. evals/README.md stays out, for the reason above.
 #
 # SO: A RATCHET, which is mechanical and needs no cleanup. The count of
 # undocumented (file, flag) pairs may not RISE. Adding a documented flag is free;
