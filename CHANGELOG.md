@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **A Mermaid check, and a hook that runs it** (`scripts/check-mermaid.py`, operator request
+  2026-12-17). It renders every Mermaid block in the Markdown it is given with `mmdc` and fails on one
+  that does not parse, naming its file and line; a missing renderer, or one that cannot start, fails
+  too (exit 2) instead of passing. It found the first case before it existed: a threat model's diagram
+  in another repository carried `-->|HTTP(S) only|`, an unquoted `(` that Mermaid reads as syntax, and
+  showed as an error in an editor. Here it is a pre-commit hook over staged Markdown, and CI runs its
+  `--self-test` (9 cases with a stub renderer; 2 more with a real one where `mmdc` is installed).
+  Another project copies the script, which is stdlib-only. A parse is not a picture worth having:
+  render each diagram and look at it.
+
 - **A CWE crosswalk for the language skills** ([docs/cwe-crosswalk.md](docs/cwe-crosswalk.md), ROADMAP 103
   phase 1). Each concept in the concept matrix now carries its MITRE CWE ids, and
   `scripts/gen-cwe-crosswalk.py` shows how each language skill resolves each of the 2025 CWE Top 25
