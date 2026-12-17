@@ -23,7 +23,7 @@ These run as Claude Code hooks: on by default in the plugin, offered by `install
 installs. Each can be switched off with the variable shown. *Refused once per session* means the
 first attempt is stopped with what to check; the same command issued again runs, because these are
 checks on a deliberate action, not bans. Details and measurements:
-[README → Optional extras](../README.md#optional-extras-for-plugin-users).
+[Optional extras](SETUP-OPTIONAL.md#optional-extras-for-plugin-users).
 
 | You are protected from… | What happens | Hook (off switch) |
 |---|---|---|
@@ -101,7 +101,7 @@ Beyond what a scanner reports, the audits look for classes no single tool sees: 
 present but never enforce anything, gates that cannot fail, searches that never ran and were read
 as a clean result, dependencies declared but never reached, values that are always empty, and
 decisions that stopped being right. The full list:
-[README → What the audit hunts that a scanner can't](../README.md#what-the-audit-hunts-that-a-scanner-cant).
+[What the audit hunts that a scanner can't](PRACTICES.md#what-the-audit-hunts-that-a-scanner-cant).
 
 ## 5. Keeping the assistant on track across a long session
 
@@ -133,6 +133,6 @@ decisions that stopped being right. The full list:
 ## Where next
 
 - [GETTING-STARTED.md](GETTING-STARTED.md) — install, first request, first audit
-- [README → Skills](../README.md#skills) — the full table, one row per skill
-- [README → Standards & practices baked in](../README.md#standards--practices-baked-in) — which standards findings cite
+- [Skills](SKILLS.md#skills) — the full table, one row per skill
+- [Standards & practices baked in](PRACTICES.md#standards--practices-baked-in) — which standards findings cite
 - [INDEX.md](INDEX.md) — every document, by what you are trying to do

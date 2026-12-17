@@ -264,8 +264,8 @@ probe 10 "rules file not referenced by its own SKILL.md" "not referenced in"
 probe 15 "library map omits an existing rules file" "map missing:"
 
 # 16 — README documents a hook install.sh does not write (the 2026-08-05 defect).
-( cd "$WT" && perl -0pi -e 's/\(3\) ROUTE BEFORE YOU ACT/(3) route whenever/' README.md )
-probe 16 "README's documented hook drifted from HOOK_CMD" "README documents a hook install.sh does not write."
+( cd "$WT" && perl -0pi -e 's/\(3\) ROUTE BEFORE YOU ACT/(3) route whenever/' docs/INSTALL.md )
+probe 16 "the documented hook drifted from HOOK_CMD" "docs/INSTALL.md documents a hook install.sh does not write."
 
 # --- Added 2026-08-16 -------------------------------------------------------
 # These five invariants were previously unprobed AND (3, 4, 7) not even declared
@@ -954,7 +954,7 @@ probe_committed_green 14b "a valid front-door declaration must PASS in a large e
 # list alone, which is exactly how the defect arises in practice (someone adds a
 # bullet and never touches the sentence above it). The pattern matches any spelled-out
 # number: pinned to "Twenty-nine", it went INERT the day the list reached thirty (v1.49.1).
-( cd "$WT" && perl -pi -e 's/^[A-Z][a-z]+(?:-[a-z]+)? classes of defect/Eleven classes of defect/' README.md )
+( cd "$WT" && perl -pi -e 's/^[A-Z][a-z]+(?:-[a-z]+)? classes of defect/Eleven classes of defect/' docs/PRACTICES.md )
 probe 30 "a declared count disagrees with the list it counts" \
   "match(es) of"
 
@@ -962,7 +962,7 @@ probe 30 "a declared count disagrees with the list it counts" \
 # the sentence is left behind. Mutating the number proves the comparison runs;
 # mutating the LIST proves it is anchored to the list rather than to a literal.
 # A probe that only ever edits one side cannot tell those apart.
-( cd "$WT" && perl -0777 -pi -e 's/(\n- \*\*Controls that are inert\*\*)/\n- **A probe-injected extra class** that nothing counted.$1/' README.md )
+( cd "$WT" && perl -0777 -pi -e 's/(\n- \*\*Controls that are inert\*\*)/\n- **A probe-injected extra class** that nothing counted.$1/' docs/PRACTICES.md )
 probe 30b "the list grew and the count stayed behind" \
   "match(es) of"
 

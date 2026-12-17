@@ -4,7 +4,7 @@
 A `UserPromptSubmit` hook in `~/.claude/settings.json` re-states the routing
 directive on **every** prompt, so a rule loaded 30 turns ago is restated fresh
 each turn. It's the third layer of
-[README → Always-on routing](../README.md#always-on-routing-recommended), and
+[Always-on routing](INSTALL.md#always-on-routing-recommended), and
 `scripts/install.sh --routing` sets it up. (It fires every prompt, not only when
 the window is "full.") But that hook is one of **six** defenses; this page is the
 whole picture in one place.
@@ -47,14 +47,14 @@ Fight the attention shape; don't out-muscle it with volume.
    short because a long reminder rots too. ([`skills/sota/SKILL.md`](../skills/sota/SKILL.md).)
 5. **Per-prompt re-injection** — the `UserPromptSubmit` hook that re-states the
    routing directive every prompt (the answer up top;
-   [README](../README.md#always-on-routing-recommended)). This is the defense that
+   [the install guide](INSTALL.md#always-on-routing-recommended)). This is the defense that
    directly targets *multi-turn* decay. **Write each rule as a numbered imperative
    of equal weight** — a directive demoted to a subordinate clause is re-injected
    every turn and ignored every turn (measured in the field; see
    [the precondition section](#the-precondition-all-six-defenses-assume-measured-in-the-field-2026-08-05)).
 6. **Deterministic gates for the critical few** — a lint/CI check that fails when
    an endpoint has no rate limiting or TLS moves the invariant out of "attention"
-   entirely. ([README → Enforcing the gates](../README.md#enforcing-the-gates).)
+   entirely. ([Enforcing the gates](SETUP-OPTIONAL.md#enforcing-the-gates).)
 
 ## Size limits: what to actually do (settled 2026-08-02)
 
@@ -413,6 +413,6 @@ pre-registration: **0.750 correct on a fresh prompt vs 0.500 after two turns of 
 
 ## See also
 
-- [README → Always-on routing](../README.md#always-on-routing-recommended) — set up all six layers
+- [Always-on routing](INSTALL.md#always-on-routing-recommended) — set up all six layers
 - [WHY-COMPLETENESS-RESIDUAL.md](WHY-COMPLETENESS-RESIDUAL.md) — the why, with experiments
 - [docs/INDEX.md](INDEX.md) — find anything else

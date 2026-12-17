@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **The README fits on one screen** (ROADMAP 107, operator request 2026-12-17). It went from 1,933 lines
+  to 122: what the library is, the how-it-works picture, why it matters, what it costs, a quick start,
+  the seven slash commands in one line each, and a "where to go next" table by reader. Its long sections
+  moved **unchanged** into six files: [docs/PRACTICES.md](docs/PRACTICES.md) (standards, the audit class
+  list, how the numbers are kept honest), [docs/SKILLS.md](docs/SKILLS.md),
+  [docs/INSTALL.md](docs/INSTALL.md) (including always-on routing), [docs/USING.md](docs/USING.md),
+  [docs/SETUP-OPTIONAL.md](docs/SETUP-OPTIONAL.md) and [docs/HOW-IT-IS-BUILT.md](docs/HOW-IT-IS-BUILT.md).
+  Every heading kept its text, so each `README.md#anchor` link in the docs was pointed at the same
+  anchor in its new file (28 links in 4 files, none left unresolved). The gates followed the text:
+  invariant 16 and its probe read the hook block in `docs/INSTALL.md`; probes 30 and 30b mutate the
+  class list in `docs/PRACTICES.md`; invariant 17 also counts claims in the six new files; and invariant
+  14 accepts `docs/PRACTICES.md` as a front door beside `README.md` and `docs/INDEX.md`, because the class
+  list RELEASING names as the front door for a new defect class now lives there. The plugin's first-run
+  notice links the moved plugin-extras section.
+
 - **A Mermaid check, and a hook that runs it** (`scripts/check-mermaid.py`, operator request
   2026-12-17). It renders every Mermaid block in the Markdown it is given with `mmdc` and fails on one
   that does not parse, naming its file and line; a missing renderer, or one that cannot start, fails

@@ -332,7 +332,7 @@ the "what it means for your PR" version; that table is the index.
 14. **a release declares its front-door terms**: only fires when `VERSION`
     changes, so an ordinary PR is unaffected. Practical effect: a release PR adds
     `**Front door checked:** term · term` to its CHANGELOG section, and each term
-    must appear in `README.md` or `docs/INDEX.md` **and** in that release's own
+    must appear in `README.md`, `docs/INDEX.md` or `docs/PRACTICES.md` **and** in that release's own
     entry. See [RELEASING.md](RELEASING.md) §2b for why.
 15. **the router's library map lists every rules file**, both directions: a
     `skills/<skill>/rules/NN-*.md` that the map in `skills/sota/SKILL.md` does not
@@ -345,8 +345,8 @@ the "what it means for your PR" version; that table is the index.
     checks a rules file is indexed by its *own* `SKILL.md`; neither reads the map's
     contents, which is how `sota-code-security/rules/11` went unlisted from v1.19.8
     to v1.21.0 with every check green.
-16. **the hook `README.md` documents matches the one `install.sh` writes**
-    (`HOOK_CMD`). Practical effect: change the re-injection hook's wording in one
+16. **the hook `docs/INSTALL.md` documents matches the one `install.sh` writes**
+    (`HOOK_CMD`; the block lived in `README.md` until the README split of 2026-12-17). Practical effect: change the re-injection hook's wording in one
     place and you must change it in the other. On 2026-08-05 three texts existed at
     once — the README block, `HOOK_CMD`, and what was in a real `settings.json` —
     and the README's is the one a reader copies by hand, so the stale one is the
