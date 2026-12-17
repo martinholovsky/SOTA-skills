@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 **Front door checked:** coinciding fixture · code-rules-hook · sota-close
 
+- **`scripts/check-published-names.sh` checks what a push sends, on a push to a fresh URL too**
+  (ROADMAP 105). There pre-commit exports no from/to ref, and the script fell back to the
+  checked-out branch: it refused a clean 15-commit `plugin-dist` push over 775 of `main`'s
+  messages, and would have let a leak on the pushed branch through. It now reads `FROM..TO`,
+  else the pushed branch. Self-test 6 → 9 cases; the three new ones fail on the old script.
 - **Field report intake, 2026-12-16: an LLM-driven pentest-framework session.**
   - `sota-architecture` rules/04 §10 adds a rule and a checklist item for outbound limiters.
     A limiter that pauses for `Retry-After` empties its bucket when the pause starts, or the
