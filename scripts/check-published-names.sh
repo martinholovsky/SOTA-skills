@@ -11,7 +11,8 @@
 #
 # WHERE IT RUNS
 #   pre-push, through pre-commit (.pre-commit-config.yaml): pre-commit hands the push over as
-#     PRE_COMMIT_LOCAL_BRANCH / PRE_COMMIT_REMOTE_BRANCH / PRE_COMMIT_TO_REF / PRE_COMMIT_REMOTE_NAME.
+#     PRE_COMMIT_LOCAL_BRANCH / PRE_COMMIT_REMOTE_BRANCH / PRE_COMMIT_FROM_REF / PRE_COMMIT_TO_REF /
+#     PRE_COMMIT_REMOTE_NAME; with no FROM/TO (a push to a fresh URL) the pushed branch's commits.
 #     It reads only the FIRST ref of a multi-ref push (pre-commit 4.6.0, hook_impl._pre_push_ns
 #     returns inside its loop), so push one branch at a time.
 #   CI on a pull_request (GITHUB_HEAD_REF set): the head branch name, the PR's commits
@@ -71,7 +72,16 @@ main() {
   if [ -n "${PRE_COMMIT_REMOTE_BRANCH:-}" ]; then
     mode="pre-push"
     names=("${PRE_COMMIT_LOCAL_BRANCH:-}" "$PRE_COMMIT_REMOTE_BRANCH")
-    commits=$(git rev-list "${PRE_COMMIT_TO_REF:-HEAD}" --not "--remotes=${PRE_COMMIT_REMOTE_NAME:-origin}")
+    # The range is what this push sends. pre-commit exports FROM/TO only when it found them; on a
+    # push whose history reaches a root the remote lacks (any push to a fresh URL) it runs
+    # all-files and exports neither (pre-commit 4.6.0, hook_impl._pre_push_ns). Falling back to
+    # HEAD then read the CHECKED-OUT branch: 775 of main's messages for a 15-commit push, and a
+    # leak on the pushed branch went unread (ROADMAP 105).
+    if [ -n "${PRE_COMMIT_FROM_REF:-}" ] && [ -n "${PRE_COMMIT_TO_REF:-}" ]; then
+      commits=$(git rev-list "$PRE_COMMIT_FROM_REF..$PRE_COMMIT_TO_REF")
+    else
+      commits=$(git rev-list "${PRE_COMMIT_TO_REF:-${PRE_COMMIT_LOCAL_BRANCH:-HEAD}}" --not "--remotes=${PRE_COMMIT_REMOTE_NAME:-origin}")
+    fi
   elif [ -n "${GITHUB_HEAD_REF:-}" ]; then
     mode="pull request"
     names=("$GITHUB_HEAD_REF")
@@ -139,7 +149,21 @@ self_test() {
   expect "CI withholds text"   1 "text withheld in CI logs" -- GITHUB_ACTIONS=true PRE_COMMIT_REMOTE_BRANCH=refs/heads/feature/zzleakzz-intake PRE_COMMIT_LOCAL_BRANCH=refs/heads/feature/zzleakzz-intake PRE_COMMIT_TO_REF="$leaky"
   if grep -qi 'zzleakzz' "$t.out"; then echo "FAIL CI mode printed the matched name"; fails=$((fails + 1)); fi
   expect "case-insensitive"    1 "LEAK in branch name" -- PRE_COMMIT_REMOTE_BRANCH=refs/heads/ZzLeakZz PRE_COMMIT_LOCAL_BRANCH=refs/heads/ZzLeakZz PRE_COMMIT_TO_REF="$clean"
-  echo "self-test: $([ "$fails" -eq 0 ] && echo ok || echo "FAILED $fails") (6 cases)"
+  # A push to a fresh URL (ROADMAP 105): the pushed history reaches a root the remote lacks, so
+  # pre-commit runs all-files and exports no FROM/TO ref. The range is the PUSHED branch, not the
+  # checked-out one: here HEAD carries the leaky commit and the pushed orphan branch does not.
+  git -C "$t" checkout -q --orphan dist && git -C "$t" rm -rq --cached . 2>/dev/null || true
+  git -C "$t" -c user.email=t@example.invalid -c user.name=t commit -q --allow-empty -m "dist one"
+  git -C "$t" -c user.email=t@example.invalid -c user.name=t commit -q --allow-empty -m "dist two"
+  git -C "$t" checkout -q feature/zzleakzz-intake
+  expect "fresh URL: pushed branch only" 0 "checked 2 name(s), 2 commit message(s)" -- PRE_COMMIT_REMOTE_BRANCH=refs/heads/dist PRE_COMMIT_LOCAL_BRANCH=refs/heads/dist PRE_COMMIT_REMOTE_NAME=https://example.invalid/fresh.git
+  git -C "$t" checkout -q dist
+  git -C "$t" -c user.email=t@example.invalid -c user.name=t commit -q --allow-empty -m "dist zzleakzz"
+  git -C "$t" checkout -q feature/clean
+  expect "fresh URL: leak on the pushed branch" 1 "LEAK in commit" -- PRE_COMMIT_REMOTE_BRANCH=refs/heads/dist PRE_COMMIT_LOCAL_BRANCH=refs/heads/dist PRE_COMMIT_REMOTE_NAME=https://example.invalid/fresh.git
+  # FROM..TO when pre-commit gives both: only the commits after FROM
+  expect "from..to range" 0 "checked 2 name(s), 1 commit message(s)" -- PRE_COMMIT_REMOTE_BRANCH=refs/heads/feature/clean PRE_COMMIT_LOCAL_BRANCH=refs/heads/feature/clean PRE_COMMIT_FROM_REF="$(git -C "$t" rev-parse main)" PRE_COMMIT_TO_REF="$clean"
+  echo "self-test: $([ "$fails" -eq 0 ] && echo ok || echo "FAILED $fails") (9 cases)"
   rm -f "$t.out"
   [ "$fails" -eq 0 ]
 }
