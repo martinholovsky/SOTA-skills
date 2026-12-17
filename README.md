@@ -291,7 +291,8 @@ because the same change added three more classes below):
   shipped, a report whose word "verified" traces to no line that can fail, silent
   truncation on the way *out* of a generator — an unset token cap returns a
   fragment that a swallowed parse error publishes as a valid empty result — a
-  test that still passes when the control's body is replaced with a no-op, a **write-back
+  test that still passes when the control's body is replaced with a no-op, a test whose
+  coinciding fixture equals what the code produces anyway, so it cannot fail, a **write-back
   controller** logging `updated=1 errors=0` every cycle for fifteen minutes while
   pushing no commit at all — its log describes the update it *decided* on, not the
   write landing. The same shape one layer down: a count that is **computed and still
