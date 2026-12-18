@@ -1,6 +1,6 @@
 # Threat Model: SOTA-skills, v01
 
-Covers: f4dc324657bafba361681ffe7c16c365f5e4a371
+Covers: d7b5c966506c135ec3bf983da5084cc35020ec47
 Owner: the maintainer · Last full review: 2026-12-15 · Depth: light model (`/sota-audit` step 3),
 reconstructed from code per `sota-threat-modeling` rules/06 · Methodology: STRIDE per boundary
 crossing. No LINDDUN pass: the library collects no personal data. Transcripts and field reports
@@ -139,3 +139,4 @@ such a surface; `/sota-close` runs it.
 | Date | Version | What changed |
 |---|---|---|
 | 2026-12-15 | v01 | First model: light reconstruction from code at the pinned commit, during a `/sota-close` |
+| 2026-12-19 | v01 | Pin moved to the external-review intake (PR #857), which rewrote AS4, added T9 (hook state in a shared temp folder), the MCP server row and the local-CI trust boundary; the checker's only other hit since the pin was probe-fixture paths, which are not entry points |
