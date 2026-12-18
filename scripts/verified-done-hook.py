@@ -20,8 +20,8 @@ WHAT IT ENFORCES, at Stop:
 A "tree" is the id `git write-tree` gives the whole working tree (tracked + untracked, minus
 ignored) through a throwaway index, so any edit after the passing run invalidates it.
 
-WHAT COUNTS AS VERIFICATION: a command matching a test/gate runner (DEFAULT_VERIFY, or the
-regexes in .sota/verify-commands, one per line) that is NOT piped, chained with `;`/`||`, or
+WHAT COUNTS AS VERIFICATION: a command whose command WORD matches a test/gate runner (DEFAULT_VERIFY,
+or the regexes in .sota/verify-commands, one per line; `echo pytest` is not one) that is NOT piped, chained with `;`/`||`, or
 backgrounded — `pytest | tail` reports tail's status (sota-shell-scripting rules/01 §3), so it
 is recorded as IGNORED and named in the block reason. `cd x && pytest` counts.
 
@@ -125,16 +125,44 @@ def save(path, data):
 
 def verify_patterns(cwd):
     extra = os.path.join(cwd, ".sota", "verify-commands")
-    pats = list(DEFAULT_VERIFY)
+    out = [re.compile(p) for p in DEFAULT_VERIFY]
     if os.path.exists(extra):
         with open(extra, encoding="utf-8") as f:
-            pats += [l.strip() for l in f if l.strip() and not l.startswith("#")]
-    return [re.compile(p) for p in pats]
+            for n, line in enumerate(f, 1):
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                try:
+                    out.append(re.compile(line))
+                except re.error as e:   # one bad line must not drop the defaults with it
+                    sys.stderr.write("verified-done-hook: %s line %d is not a regex, skipped: %s\n" % (extra, n, e))
+    return out
+
+
+# Words that run the next word as the command: `uv run pytest`, `FOO=1 pytest`, `time make test`.
+LEAD = re.compile(r"\s*(?:(?:[A-Za-z_][A-Za-z0-9_]*=\S*|env|time|command|exec|nice|sudo|npx|bunx"
+                  r"|(?:uv|poetry|pipenv|hatch|pdm|rye|bundle|pnpm|yarn)\s+(?:run|exec))\s+)*")
+
+
+def runs_verifier(segment, pats):
+    """True when a verifier pattern matches in the segment's command word, not in an argument of
+    some other command. Until 2026-12-18 a match anywhere counted, so `echo pytest`,
+    `git log --grep pytest` and `true # pytest` each recorded a passing run (external review of
+    v1.68.2, F-10, reproduced)."""
+    start = LEAD.match(segment).end()
+    rest = segment[start:]
+    word = len(rest.split(None, 1)[0]) if rest.strip() else 0
+    for p in pats:
+        m = p.search(rest)
+        if m and m.start() < word:
+            return True
+    return False
 
 
 def classify(cmd, cwd):
     """'verify' | 'ignored' (a verifier, but its exit status is not its own) | None."""
-    if not any(p.search(cmd) for p in verify_patterns(cwd)):
+    pats = verify_patterns(cwd)
+    if not any(runs_verifier(seg, pats) for seg in re.split(r"&&|\|\||;|\||\n|&", cmd)):
         return None
     return "ignored" if UNSAFE.search(cmd) else "verify"
 
@@ -287,6 +315,23 @@ def self_test():
         shutil.rmtree(nongit, ignore_errors=True)
         dirty = git(tmp, "status", "--porcelain").stdout
         check("ledger lives outside the worktree", None if "sota" not in dirty else {"decision": "block"}, "allow")
+        # F-10 (external review of v1.68.2): a verifier named as an argument is not a verification run.
+        for cmd, want in (("echo pytest", None), ("git log --grep pytest", None), ("true # pytest", None),
+                          ("cat pytest.ini", None), ("pytest -q", "verify"), ("cd sub && pytest", "verify"),
+                          ("uv run pytest -x", "verify"), ("FOO=1 python3 -m pytest", "verify"),
+                          ("./scripts/check-invariants.sh", "verify"), ("pytest | tail -1", "ignored")):
+            got = classify(cmd, tmp)
+            fails += got != want
+            print("  [%s] classify %r: %s%s" % ("ok" if got == want else "FAIL", cmd, got,
+                                                "" if got == want else " (want %s)" % want))
+        os.makedirs(os.path.join(tmp, ".sota"), exist_ok=True)
+        with open(os.path.join(tmp, ".sota", "verify-commands"), "w", encoding="utf-8") as f:
+            f.write("([unclosed\n\\bmycheck\\b\n")
+        got = (classify("pytest", tmp), classify("mycheck --all", tmp))
+        fails += got != ("verify", "verify")
+        print("  [%s] a bad .sota/verify-commands line keeps the defaults and the good lines: %s"
+              % ("ok" if got == ("verify", "verify") else "FAIL", got))
+        os.remove(os.path.join(tmp, ".sota", "verify-commands"))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print("SELF-TEST %s (%d failure(s))" % ("PASS" if not fails else "FAIL", fails))

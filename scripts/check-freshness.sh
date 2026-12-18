@@ -14,7 +14,7 @@
 # rule that governs it, at the point of use (docs/CONVENTIONS-LEDGER.md).
 #
 # This script:
-#   - fails (exit 1) if the stamp is older than the re-verify window
+#   - fails (exit 1) once the stamp is the re-verify window old (whole months, day counted)
 #     (default 6 months — content drifts far faster than the old 12-month
 #     window allowed, per the 2026-07-10 audit; 6mo stays clearable so a red
 #     report stays meaningful rather than perpetually-ignored);
@@ -57,11 +57,23 @@ case "$stamp" in
   *) echo "error: LAST-VERIFIED must contain a YYYY-MM-DD date, got: '$stamp'" >&2; exit 1 ;;
 esac
 
-y=${stamp%%-*}
-m=${stamp#*-}; m=${m%%-*}
+# Whole months elapsed, counting the day: 2026-09-26 is 3 months old on 2026-12-26, not on
+# 2026-12-01. Month-only arithmetic printed every age up to a month high ("4 months ago" for a
+# stamp 3 months and 5 days old; external review of v1.68.2, F-11). A stamp is STALE once its age
+# REACHES the window (-ge): the job runs on the 1st only, so `-gt` on a day-accurate age would
+# report up to a month late, and `-ge` keeps the dates the docs state (ROADMAP item 5: red on
+# 2027-04-01; the routing baseline: red on 2027-01-01).
 now_y=$(date +%Y)
 now_m=$(date +%m)
-age=$(( (now_y * 12 + ${now_m#0}) - (y * 12 + ${m#0}) ))
+now_d=$(date +%d)
+months_since() {  # YYYY-MM-DD -> whole months from then to today
+  local y m d
+  y=${1%%-*}; m=${1#*-}; m=${m%%-*}; d=${1##*-}
+  local n=$(( (now_y * 12 + ${now_m#0}) - (y * 12 + ${m#0}) ))
+  [ "${now_d#0}" -lt "${d#0}" ] && n=$((n - 1))
+  echo "$n"
+}
+age=$(months_since "$stamp")
 
 total=$(git ls-files 'skills/*/rules/*.md' | wc -l | tr -d ' ')
 # Fail closed on an empty scope. This report already printed its denominator, but
@@ -108,10 +120,9 @@ if [ -z "$newest_date" ]; then
   echo "error: no '# AUTHORED: YYYY-MM-DD' marker in any evals/cases/freshness*.jsonl" >&2
   exit 1
 fi
-sy=${newest_date%%-*}; sm=${newest_date#*-}; sm=${sm%%-*}
-set_age=$(( (now_y * 12 + ${now_m#0}) - (sy * 12 + ${sm#0}) ))
+set_age=$(months_since "$newest_date")
 echo "  newest freshness case set: ${newest_set##*/} authored ${newest_date} (${set_age} months ago)"
-if [ "$set_age" -gt "$WINDOW" ]; then
+if [ "$set_age" -ge "$WINDOW" ]; then
   echo
   echo "WARNING: the newest freshness case set is ${set_age} months old (window ${WINDOW})."
   echo "Its questions are ageing into the models' training cutoffs, so it now UNDER-reads"
@@ -145,10 +156,9 @@ else
     [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;
     *) echo "error: evals/ROUTING-BASELINE must start with YYYY-MM-DD, got: '$rstamp'" >&2; exit 1 ;;
   esac
-  ry=${rstamp%%-*}; rm_=${rstamp#*-}; rm_=${rm_%%-*}
-  r_age=$(( (now_y * 12 + ${now_m#0}) - (ry * 12 + ${rm_#0}) ))
+  r_age=$(months_since "$rstamp")
   echo "  routing baseline: ${rstamp}  (${r_age} months ago, window ${RWINDOW})"
-  if [ "$r_age" -gt "$RWINDOW" ]; then
+  if [ "$r_age" -ge "$RWINDOW" ]; then
     echo
     echo "STALE: the routing baseline is ${r_age} months old (window ${RWINDOW})."
     echo "The description classifier may have re-ranked under a newer model with no diff"
@@ -157,7 +167,7 @@ else
   fi
 fi
 
-if [ "$age" -gt "$WINDOW" ]; then
+if [ "$age" -ge "$WINDOW" ]; then
   echo
   echo "STALE: last full-library verification sweep was ${age} months ago (window ${WINDOW})."
   echo "Run a re-verification sweep against primary sources, apply fixes, then update LAST-VERIFIED."

@@ -50,8 +50,10 @@ if [ -n "$repo" ]; then
            "$HOME/.gemini/config/skills" "$HOME/.gemini/antigravity-cli/skills"; do
     f="$d/.sota-install"
     [ -r "$f" ] || continue
-    was_v=$(sed -n 's/^version=//p' "$f" 2>/dev/null | head -n 1)
-    was_c=$(sed -n 's/^commit=//p' "$f" 2>/dev/null | head -n 1)
+    # Kept to the characters a version and a commit id use: this text is printed into the agent's
+    # context, so a stamp file cannot carry instructions there (external review of v1.68.2, F-09).
+    was_v=$(sed -n 's/^version=//p' "$f" 2>/dev/null | head -n 1 | tr -cd 'A-Za-z0-9.+-' | cut -c1-40)
+    was_c=$(sed -n 's/^commit=//p' "$f" 2>/dev/null | head -n 1 | tr -cd 'A-Za-z0-9' | cut -c1-40)
     stale=0
     [ -n "$now_v" ] && [ -n "$was_v" ] && [ "$was_v" != "$now_v" ] && stale=1
     [ -n "$now_c" ] && [ -n "$was_c" ] && [ "$was_c" != "unknown" ] && [ "$was_c" != "$now_c" ] && stale=1
@@ -121,11 +123,14 @@ if [ -n "$repo" ] && [ -z "${CLAUDE_PLUGIN_ROOT:-}" ]; then
   case "${CLAUDE_CODE_SHELL:-}" in */zsh | */bash) [ -x "$CLAUDE_CODE_SHELL" ] && agent_shell=${CLAUDE_CODE_SHELL##*/} ;; esac
   [ -n "$agent_shell" ] || { agent_shell=${SHELL:-}; agent_shell=${agent_shell##*/}; }
   missing=""
-  for h in code-rules-hook.py zsh-equals-hook.py action-rules-hook.py; do
+  # memory-guard-hook.py joined 2026-12-18: install.sh offers it with the other three, and it was the
+  # one default hook this check never named (external review of v1.68.2, F-09)
+  for h in code-rules-hook.py zsh-equals-hook.py action-rules-hook.py memory-guard-hook.py; do
     [ -f "$repo/scripts/$h" ] || continue
     case "$h" in
       code-rules-hook.py) case "${SOTA_CODE_RULES_HOOK:-}" in off | OFF | 0 | false | FALSE | no) continue ;; esac ;;
       action-rules-hook.py) case "${SOTA_ACTION_RULES_HOOK:-}" in off | OFF | 0 | false | FALSE | no) continue ;; esac ;;
+      memory-guard-hook.py) case "${SOTA_MEMORY_GUARD:-}" in off | OFF | 0 | false | FALSE | no) continue ;; esac ;;
       zsh-equals-hook.py)
         [ "$agent_shell" = zsh ] || continue
         case "${SOTA_ZSH_EQUALS_HOOK:-}" in off | OFF | 0 | false | FALSE | no) continue ;; esac ;;

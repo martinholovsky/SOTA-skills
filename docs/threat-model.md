@@ -62,11 +62,12 @@ flowchart LR
 | Entry point | Who reaches it | Checkpoint (evidence) | Runs with |
 |---|---|---|---|
 | Pull request | anyone on GitHub | `main` protected, PR-only, admins included (`gh api …/branches/main/protection`); maintainer review | n/a until merged |
-| `local-ci.py --pr N` | the maintainer, on a PR | fork PRs refused (`scripts/local-ci.py:519`); Linux jobs in a podman container with memory and PID caps (`:58`, `:357`) | maintainer's user |
+| `local-ci.py --pr N` | the maintainer, on a PR | fork PRs refused (`scripts/local-ci.py:530`); Linux jobs in a podman container with memory and PID caps (`:58`, `:357`) ; macos-latest jobs run on the host as the maintainer, unsandboxed, so only a commit the maintainer would run is tested (`docs/LOCAL-CI.md`); artifacts are copied as regular files, a symlink is skipped (`:446`, `:461`) | maintainer's user |
 | Tag push → `plugin-dist.yml` | write access only | `permissions: {}` at the top, `contents: write` on one job (`.github/workflows/plugin-dist.yml:18,39`) | GITHUB_TOKEN |
 | `ci.yml`, `freshness.yml` | dispatch, schedule | `contents: read` (`ci.yml:15`); actions pinned by SHA | GITHUB_TOKEN, read |
 | `install.sh` / `update.sh` | the user | `--ff-only` pulls; asks before repointing a hook (`scripts/install.sh:528`) | user |
 | Plugin hooks (`hooks/hooks.json`) | every Claude Code session with the plugin | stdin JSON; Python and shell, no `shell=True`, git invoked by argv | user |
+| `sota-mcp-server.py` (optional) | the MCP client the user configures, over stdio | read-only: serves library files and prompts; a line over 1 MiB is read in bounded pieces and refused, `params`, `arguments` and `id` are type-checked (`scripts/sota-mcp-server.py`, `scripts/test-mcp-server.py`) | user |
 | Skill text | every agent that loads a skill | none at runtime: review before merge is the only check | the agent's tools |
 | Intake (reports, outside repos) | the maintainer's agent | quotes re-checked against `origin/main`, licence check first (`docs/FIELD-REPORT-PROMPT.md`) | maintainer's agent |
 
@@ -80,9 +81,16 @@ project names) · **A5** release integrity (tags, `plugin-dist`).
 - **AS1**: only the maintainer can push to this repository. Check: collaborators list.
 - **AS2**: GitHub enforces branch protection for admins too. Check: `enforce_admins` is true.
 - **AS3**: a fork's code never runs on the maintainer's machine outside a container. Check:
-  `local-ci.py:519`, and no other script checks out PR heads.
-- **AS4**: hooks read stdin and the repository and write no files outside the temp directory
-  and `.git/`. Check: read each `scripts/*-hook.*`.
+  `local-ci.py:530`, and no other script checks out PR heads.
+- **AS4**: hooks and the session-start scripts read stdin and the repository, and write only to
+  `.git/` (`verified-done-hook.py`, `completion-gate-hook.py`) and to the per-user data folder
+  `$CLAUDE_PLUGIN_DATA`, else `${CLAUDE_CONFIG_DIR:-~/.claude}/sota-skills-data`
+  (`action-rules-hook.py` and `code-rules-hook.py` under `run/`, created 0700 and refused unless owned
+  by the user; `update-reminder.sh`, `plugin-budget-check.sh`, `plugin-notice.sh`, `statusline.sh`).
+  No hook keeps state in the shared temp directory. Check: grep each `scripts/*-hook.*` and those four
+  scripts for writes outside their self-tests. Corrected 2026-12-18: it said "outside the temp
+  directory and `.git/`", false for the four session scripts, and the temp directory was the defect
+  (an external review of v1.68.2).
 - **AS5**: nothing in CI uses the denylist secret on a fork PR. Check: `denylist-parity.yml`
   runs on `pull_request`, and GitHub withholds secrets from fork PRs.
 
@@ -90,11 +98,12 @@ project names) · **A5** release integrity (tags, `plugin-dist`).
 
 | ID | Threat (actor → action → asset → impact) | Class | Disposition | Control and its evidence |
 |---|---|---|---|---|
-| T2 | A fork contributor gets local CI to run their PR's code, which reads the gh token and the API key (A3) | E, I | mitigated | Fork PRs refused before checkout (`local-ci.py:519`); GitHub CI is dispatch-only with read permissions |
+| T2 | A fork contributor gets local CI to run their PR's code, which reads the gh token and the API key (A3) | E, I | mitigated | Fork PRs refused before checkout (`local-ci.py:530`); GitHub CI is dispatch-only with read permissions |
 | T3 | A compromised or retagged action, or a workflow injection, writes to the repository (A1, A5) | T | mitigated | Every action pinned by full SHA; default permissions read or `{}`; one write-scoped job, run only by a tag push; zizmor in pre-commit (`.pre-commit-config.yaml:42`) |
 | T4 | The maintainer commits an API key, and it is public for good (A3) | I | mitigated | gitleaks in pre-commit; CI scans the full history and requires the scanned count to equal `git rev-list --all --count` (`ci.yml:585-602`); `.env` is git-ignored |
 | T5 | A session's private material (report filename, client name, transcript id) is published in a commit, branch name or message (A4) | I | mitigated | `*.local.*` git-ignored (`.gitignore:17`); the internal-name denylist in invariant 3 and in the pre-push check of what a push publishes (`scripts/check-published-names.sh`) |
 | T6 | A release rewrites `plugin-dist` history or ships a commit other than the tag (A5) | T | mitigated | Fast-forward push only, no `--force` (`scripts/publish-plugin-dist.sh:17,113`); RELEASING.md checks `SOURCE_COMMIT` against the tag commit |
+| T9 | Another local user on a shared host creates a hook's state folder in `/tmp` first, so the hook's guard (the signing and secret-read refusals) silently stops for everyone else (A2) | D, T | mitigated | State moved to the per-user data folder, created 0700 and refused unless owned by the user (`own_dir()` in `action-rules-hook.py` and `code-rules-hook.py`); an unusable folder turns refusals into notes that say why, never a silent pass. Both hooks' self-tests cover it |
 | T8 | The installer overwrites a user's `settings.json` or points a hook at the wrong checkout (A2) | T | mitigated | It asks before repointing (`install.sh:528`) and writes with `cat`, not `mv`, so a symlinked file keeps its link |
 
 ## 5. Security requirements

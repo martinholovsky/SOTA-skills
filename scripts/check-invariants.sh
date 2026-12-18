@@ -1557,6 +1557,11 @@ audit_sec=$(awk '/^## AUDIT mode — workflow/{f=1} f&&/^## Library map/{exit} f
 if [ -z "$audit_sec" ]; then
   note "router §AUDIT section not found — the markers moved, so this pin verifies nothing"
   v20=1
+elif ! command -v python3 >/dev/null 2>&1; then
+  # Fail closed, as check 30 does, but say why: without this an absent python3 printed
+  # "AUDIT DRIFT" over an empty hash (external review of v1.68.2, F-11)
+  note "python3 not available — the §AUDIT pin is not verified"
+  v20=1
 else
   got=$(printf '%s' "$audit_sec" | sed -e 's/[[:space:]]*$//' | python3 -c \
         'import hashlib,sys; print(hashlib.sha256(sys.stdin.read().strip().encode()).hexdigest()[:16])')
@@ -3400,6 +3405,10 @@ if [ "$v40" -ne 0 ]; then fail=1; fi
 # gate and the eval cannot disagree. Bump procedure is unchanged: rules/02 §5.
 echo "[41/44] Router §BUILD matches the eval mirror's pin (bump only after sota/rules/02 §5)"
 v41=0
+if ! command -v python3 >/dev/null 2>&1; then
+  c41_out="python3 not available — the §BUILD pin is not verified"   # fail closed, and say why (F-11)
+  v41=1
+else
 c41_out=$(python3 -I - <<'PY41'
 import hashlib, re, sys
 t = open("skills/sota/SKILL.md", encoding="utf-8").read()
@@ -3422,6 +3431,7 @@ if got != m.group(1):
 print(f"    ok (router §BUILD matches pin {got})")
 PY41
 ) || v41=1
+fi
 while IFS= read -r l; do
   case "$l" in '    ok ('*|'') ;; *) note "$l" ;; esac
 done <<EOF41

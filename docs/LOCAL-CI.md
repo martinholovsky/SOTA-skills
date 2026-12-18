@@ -49,6 +49,12 @@ the main checkout), and a Mac for the `macos-latest` job.
   ci.yml feature therefore cannot pass here without running.
 - **A pull request from a fork is refused**, because its code would run on this machine. A
   maintainer reads it first and pushes it to a branch of this repository.
+- **Run it only on a commit you would run yourself.** The commit's own ci.yml decides what runs, and
+  a macos-latest job runs as you on this Mac with no sandbox, so the container is not a boundary for
+  that job. The fork refusal above is the control; nothing inside the runner contains a hostile
+  commit. Artifacts are copied on the host, as regular files only: a symlink in an upload or a
+  download is skipped and logged, never followed (external review of v1.68.2, F-01: a symlink to a
+  host file was copied as that file's contents).
 
 ## What it posts
 

@@ -157,13 +157,25 @@ check("non-string prompt name is invalid params, not an internal error",
       r[4].get("error", {}).get("code") == -32602, str(r[4]))
 
 # 6. framing robustness
-r = run([INIT, "{not json", "x" * (1 << 20 + 1), {"jsonrpc": "2.0", "id": 9, "method": "bogus/method"},
+r = run([INIT, "{not json", "x" * ((1 << 20) + 1), {"jsonrpc": "2.0", "id": 9, "method": "bogus/method"},
          {"jsonrpc": "1.0", "id": 10, "method": "ping"}, {"jsonrpc": "2.0", "id": 11, "method": "ping"}])
 codes = [x.get("error", {}).get("code") for x in r[1:]]
 check("parse error, oversize, unknown method, bad jsonrpc", codes[:4] == [-32700, -32600, -32601, -32600], str(codes))
 check("server still answers after bad input", r[-1].get("result") == {})
 
-EXPECTED_CHECKS = 38  # bump deliberately when adding a check; a SHRINKING total is a failure
+# 7. shapes the server used to coerce (external review of v1.68.2, F-07): a list as params or
+# arguments was served as {}, an object id was echoed back as if valid
+r = run([INIT, {"jsonrpc": "2.0", "id": 20, "method": "tools/list", "params": []},
+         {"jsonrpc": "2.0", "id": 21, "method": "tools/call", "params": {"name": "list_skills", "arguments": []}},
+         {"jsonrpc": "2.0", "id": {"x": 1}, "method": "ping"},
+         {"jsonrpc": "2.0", "id": 22, "method": "ping"}])
+check("a list as params is invalid params", r[1].get("error", {}).get("code") == -32602, str(r[1])[:120])
+check("a list as arguments is invalid params", r[2].get("error", {}).get("code") == -32602, str(r[2])[:120])
+check("an object id is an invalid request", r[3].get("error", {}).get("code") == -32600 and r[3].get("id") is None,
+      str(r[3])[:120])
+check("server still answers after the coerced shapes", r[4].get("result") == {})
+
+EXPECTED_CHECKS = 42  # bump deliberately when adding a check; a SHRINKING total is a failure
 total = passed + len(failed)
 print("test-mcp-server: %d/%d checks passed" % (passed, total))
 if total != EXPECTED_CHECKS:

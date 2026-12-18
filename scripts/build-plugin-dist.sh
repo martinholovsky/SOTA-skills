@@ -69,6 +69,13 @@ readonly ALLOW=(
   scripts/session-load-audit.py
   scripts/check-checklist-probes.py
   scripts/check-probe-fixtures.py
+  # the slash commands run these (check-plugin-dist.py [command-refs]); missing until 2026-12-18, when
+  # an external review of v1.68.2 found /sota-init, /sota-close and /sota-resume naming them (F-02)
+  scripts/threat-model-check.py
+  scripts/toolchain-check.py
+  scripts/verify-setup.sh
+  scripts/claude-code-present.sh
+  scripts/command-as-skill.sh
 )
 
 repo=$(git rev-parse --show-toplevel 2>/dev/null) || die "not inside a git repository"
