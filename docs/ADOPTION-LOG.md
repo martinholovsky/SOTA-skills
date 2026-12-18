@@ -8012,7 +8012,7 @@ a control arm. The cost figures come from sota-agent-evals `reports/2026-10-13-v
 
 ## 2026-10-15 — external review "Architectural Evaluation, Improvement Proposals & Experimental Alternatives", taken in 2026-10-15
 
-**Source:** an unsolicited report in `~/Downloads` (165 lines, read in full, kept local). It
+**Source:** an unsolicited report (165 lines, read in full, kept local). It
 describes the library, proposes a "SOTA 2.0" runtime and five A/B experiments. Each factual claim
 was checked against this tree before a verdict; the one adopted mechanism was reproduced with a
 canary.
@@ -8055,7 +8055,7 @@ runs ≈ 75K per run); its "~19K tokens" is chars/4 and unverified.
 
 ## 2026-10-16 — external proposals "code-generation evaluation improvements for SOTA-skills", taken in 2026-10-16
 
-**Source:** a proposals document in `~/Downloads` (99 lines, read in full, kept local), itself
+**Source:** a proposals document (99 lines, read in full, kept local), itself
 distilled from a report titled *Evaluating & Comparing LLM-Generated Code (v2)* that was not
 supplied. Every in-tree citation it made was opened at `67bec4df` and held. Its "0 hits" claims
 were re-run with `git grep` over the 809 tracked files, with `Slopsquatting` as the positive
@@ -8107,7 +8107,7 @@ against the merged tree found that it overstated three things:
 
 ## 2026-10-17 — external proposal "harness strategy and tests for SOTA-skills", taken in 2026-10-17
 
-**Source:** a proposals document in `~/Downloads` (103 lines, read in full, kept local). Its
+**Source:** a proposals document (103 lines, read in full, kept local). Its
 thesis: do not build a coding harness; own confinement, gates outside the model, and
 evaluation, plus one minimal reference harness used only to measure; then run eight tests
 (T0–T7). External sources were fetched 2026-10-17: arXiv abstracts through WebFetch, and the
