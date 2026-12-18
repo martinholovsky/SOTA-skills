@@ -35,6 +35,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     prints day-accurate ages (the red dates are unchanged); checks 20 and 41 say "python3 not available"
     instead of a false drift; `local-ci.py` copies artifacts as regular files only, and
     `docs/LOCAL-CI.md` states the runner's trust boundary; the update reminder names the memory guard.
+- **The session's own field report, taken in** (`docs/ADOPTION-LOG.md` 2026-12-19): `AGENTS.md` names the
+  harness shard range (`0/4`..`3/4`); a rule on scheduled checks whose threshold is finer than their cadence,
+  and a `session-load-audit.py` fix for removed worktrees, are deferred with their triggers. Three
+  `~/Downloads` paths left the adoption log, and the threat model is pinned past the review intake.
 
 ## [1.69.0] - 2026-12-18
 
