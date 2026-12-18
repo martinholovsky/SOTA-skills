@@ -209,7 +209,9 @@ class Server:
 
     # --- dispatch ----------------------------------------------------------------------
     def handle(self, msg):
-        method, params = msg.get("method"), msg.get("params") or {}
+        # "params" absent means {}; any other non-object is invalid. `msg.get("params") or {}`
+        # turned [] and "" into {} and served them (external review of v1.68.2, F-07, reproduced).
+        method, params = msg.get("method"), msg.get("params", {})
         if not isinstance(params, dict):
             raise RpcError(-32602, "params must be an object")
         meta = params.get("_meta") if isinstance(params.get("_meta"), dict) else {}
@@ -255,7 +257,10 @@ class Server:
             return {"tools": TOOLS}
         if method == "tools/call":
             try:
-                text = self.call_tool(params.get("name"), params.get("arguments") or {})
+                args = params.get("arguments", {})
+                if not isinstance(args, dict):
+                    raise RpcError(-32602, "arguments must be an object")
+                text = self.call_tool(params.get("name"), args)
                 return {"content": [{"type": "text", "text": text}], "isError": False}
             except (ToolError, ValueError, OSError) as e:
                 return {"content": [{"type": "text", "text": str(e)}], "isError": True}
@@ -297,9 +302,27 @@ def reply(obj):
     sys.stdout.flush()
 
 
-def serve(server, stream):
-    for raw in stream:
+def lines(stream):
+    """Each request line, or None for one longer than MAX_LINE, read with a bound: iterating the stream
+    held a whole over-long line in memory before its length was ever checked (external review of
+    v1.68.2, F-07). The rest of an over-long line is read and dropped in MAX_LINE pieces."""
+    while True:
+        raw = stream.readline(MAX_LINE + 1)
+        if not raw:
+            return
         if len(raw) > MAX_LINE:
+            while not raw.endswith("\n"):
+                raw = stream.readline(MAX_LINE)
+                if not raw:
+                    break
+            yield None
+            continue
+        yield raw
+
+
+def serve(server, stream):
+    for raw in lines(stream):
+        if raw is None:
             reply({"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "request too large"}})
             continue
         line = raw.strip()
@@ -309,6 +332,11 @@ def serve(server, stream):
             msg = json.loads(line)
         except ValueError:
             reply({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "parse error"}})
+            continue
+        bad_id = isinstance(msg, dict) and "id" in msg and (isinstance(msg["id"], bool)
+                                                           or not isinstance(msg["id"], (str, int)))
+        if bad_id:  # MCP: a request id is a string or an integer, never null, an object or a list
+            reply({"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "invalid request id"}})
             continue
         if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0" or not isinstance(msg.get("method"), str):
             if isinstance(msg, dict) and "id" in msg and "method" not in msg:

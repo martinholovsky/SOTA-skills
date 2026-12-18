@@ -438,9 +438,17 @@ class Runner:
                 return False
             dest = self.artifacts / w["name"]
             dest.mkdir(parents=True, exist_ok=True)
+            n = 0
             for f in files:
-                shutil.copy2(f, dest)
-            log.write(f"upload-artifact {w['name']}: {len(files)} file(s)\n")
+                # Regular files only, never through a link: shutil.copy2 follows a symlink, so one
+                # in an upload copied a host file's contents into the artifacts (external review
+                # of v1.68.2, F-01). The macOS job is not sandboxed either: docs/LOCAL-CI.md.
+                if os.path.islink(f) or not os.path.isfile(f):
+                    log.write(f"upload-artifact: skipped {f}: not a regular file\n")
+                    continue
+                shutil.copy2(f, dest, follow_symlinks=False)
+                n += 1
+            log.write(f"upload-artifact {w['name']}: {n} file(s)\n")
             return True
         dest = Path(w["path"])
         dest.mkdir(parents=True, exist_ok=True)
@@ -450,7 +458,10 @@ class Runner:
             target = dest if str(w.get("merge-multiple", "false")).lower() == "true" else dest / d
             target.mkdir(parents=True, exist_ok=True)
             for f in (self.artifacts / d).iterdir():
-                shutil.copy2(f, target)
+                if f.is_symlink() or not f.is_file():
+                    log.write(f"download-artifact: skipped {f.name}: not a regular file\n")
+                    continue
+                shutil.copy2(f, target, follow_symlinks=False)
         log.write(f"download-artifact {w['pattern']}: {len(names)} artifact(s)\n")
         return True
 

@@ -25,7 +25,8 @@ status must be 0, 1 or (xargs) 123 — an rc 2 never searched anything and fails
 
 THE RATCHET. scripts/probe-fixture-baseline.json lists runnable probes that have no fixtures yet.
   F1  a runnable probe with no fixtures that is not in the baseline   (a new probe ships proven)
-  F2  a fixture that fails: bad printed nothing, good printed something, or rc 2
+  F2  a fixture that fails: bad printed nothing, good printed something, rc 2, or the output
+      names '(standard input)' (grep -l/-L on a pipe, which names no file)
   F3  a baseline entry that now has fixtures, or whose probe no longer exists  (--tighten)
   F4  a fixture directory whose probe no longer exists: the probe was edited, so re-prove it
   F5  the baseline grew against the merge base
@@ -121,6 +122,11 @@ def check_case(span, case_dir, want_output):
         if sorted(out.strip().splitlines()) == sorted(want.splitlines()):
             return None
         return "stdout %r, .expect %r" % (out.strip()[:80], want[:80])
+    if "(standard input)" in out.splitlines():
+        # grep -l/-L reading a pipe names the pipe, never a file, and prints it for a tree with no
+        # defect too: a bad/ case passed on it while the probe missed every mixed tree (external
+        # review of v1.68.2, F-06; two sota-python probes)
+        return "the probe printed '(standard input)': grep -l/-L on a pipe names no file"
     if want_output and not out.strip():
         return "the known-bad tree printed nothing: the probe misses what it claims to catch"
     if not want_output and out.strip():
@@ -273,6 +279,8 @@ def self_test():
             fails += 1; print("FAIL a bad case that prints nothing passed")
         if check_case("grep -rnE '(' .", b, True) is None:
             fails += 1; print("FAIL an rc-2 probe passed")
+        if check_case("grep -rn 'eval' --include='*.py' . | grep -L safe", b, True) is None:
+            fails += 1; print("FAIL a probe printing '(standard input)' passed as a catch")
         with open(os.path.join(g, ".expect"), "w") as fh:
             fh.write("0")
         if check_case("grep -rn 'eval(' . | wc -l | tr -d ' '", g, False) is not None:

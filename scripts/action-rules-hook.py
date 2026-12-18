@@ -604,7 +604,8 @@ def code_rules_note(paths: list[str], cmd: str, event: dict) -> str:
     notes = []
     for path in paths:
         out = mod.respond({"tool_name": "Write", "tool_input": {"file_path": path, "content": written_content(cmd, path)},
-                           "session_id": event.get("session_id"), "transcript_path": event.get("transcript_path")})
+                           "session_id": event.get("session_id"), "transcript_path": event.get("transcript_path"),
+                           "cwd": event.get("cwd")})
         if out:
             notes.append(json.loads(out)["hookSpecificOutput"]["additionalContext"])
     if not notes:
@@ -1015,16 +1016,53 @@ def classify(cmd: str, cwd: str | None = None, config=git_config_true, depth: in
 # ---------------------------------------------------------------- once per session
 
 
+STATE_TTL = 14 * 86400   # a session folder untouched this long is removed when another session starts
+
+
+def state_root() -> str:
+    """Per-user state, never the shared temp dir. Until 2026-12-18 it was <tempdir>/sota-action-rules-hook:
+    on a shared Linux /tmp another user who created that folder first made every claim() raise, and
+    main() swallowed it, so the signing and secret-read refusals silently stopped (external review of
+    v1.68.2, F-03, reproduced in a container). code-rules-hook.py carries the same function: keep them equal."""
+    base = os.environ.get("CLAUDE_PLUGIN_DATA") or os.path.join(
+        os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude"),
+        "sota-skills-data")
+    return os.path.join(base, "run")
+
+
+def own_dir(d: str) -> str:
+    """Create `d` (mode 0700) and refuse it unless it is a real directory owned by this user."""
+    import stat
+    new = not os.path.lexists(d)
+    os.makedirs(d, mode=0o700, exist_ok=True)
+    st = os.lstat(d)
+    uid = getattr(os, "getuid", lambda: st.st_uid)()
+    if not stat.S_ISDIR(st.st_mode) or st.st_uid != uid:
+        raise PermissionError("%s is not a directory owned by this user" % d)
+    if new:   # a new session: drop the folders of sessions long gone, so the state does not grow forever
+        import shutil
+        import time
+        parent = os.path.dirname(d)
+        for name in os.listdir(parent):
+            old = os.path.join(parent, name)
+            try:
+                if old != d and os.path.isdir(old) and not os.path.islink(old) \
+                        and time.time() - os.stat(old).st_mtime > STATE_TTL:
+                    shutil.rmtree(old, ignore_errors=True)
+            except OSError:
+                pass
+    return d
+
+
 def state_dir(session_id: str) -> str:
-    import tempfile
     safe = re.sub(r"[^A-Za-z0-9_-]", "_", session_id or "nosession")[:80]
-    return os.path.join(tempfile.gettempdir(), "sota-action-rules-hook", safe)
+    return os.path.join(state_root(), "action-rules-hook", safe)
 
 
 def claim(d: str, cls: str) -> bool:
     """True for exactly one caller per (session, class), even when two copies of the hook race."""
     import hashlib
-    os.makedirs(d, mode=0o700, exist_ok=True)
+    own_dir(d)
     try:
         fd = os.open(os.path.join(d, hashlib.sha256(cls.encode()).hexdigest()[:32]),
                      os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
@@ -1045,6 +1083,19 @@ def decide(event: dict, sd: str | None = None, config=git_config_true) -> dict |
         return None
     if sd is None:
         sd = state_dir(str(event.get("session_id") or ""))
+    try:
+        own_dir(sd)
+    except OSError as e:
+        # No state means no "once": a refusal would then repeat on every retry and block the command
+        # for good. So every note, refusals included, becomes context, with the reason (F-03).
+        sys.stderr.write("sota action-rules: state folder unusable (%s: %s); notes only, no refusal\n"
+                         % (type(e).__name__, e))
+        notes = [NOTES[c] for c in tuple(REFUSE_ONCE) + ("registry", "ci_edit", "scan", "release") if c in classes]
+        if not notes:
+            return None
+        notes.append("(sota action-rules: its state folder is unusable, so this note repeats and refuses nothing: "
+                     "%s: %s)" % (type(e).__name__, e))
+        return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": "\n".join(notes)}}
     for c in REFUSE_ONCE:
         if c in classes and claim(sd, c):
             return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
@@ -1065,7 +1116,8 @@ def main() -> int:
     try:
         event = json.load(sys.stdin)
         out = decide(event)
-    except Exception:  # noqa: BLE001 — a hook must never break the shell it guards
+    except Exception as e:  # noqa: BLE001 — a hook must never break the shell it guards
+        sys.stderr.write("sota action-rules: %s: %s — no note this time\n" % (type(e).__name__, e))
         return 0
     if out:
         sys.stdout.write(json.dumps(out))
@@ -1314,6 +1366,24 @@ def self_test() -> int:
     import tempfile
     from pathlib import Path
     fails = 0
+    # Every claim below, and the code-rules hook it calls, writes state under the config dir: keep it
+    # out of the user's real one for the whole run.
+    cfg_tmp = tempfile.TemporaryDirectory()
+    os.environ.pop("CLAUDE_PLUGIN_DATA", None)
+    os.environ["CLAUDE_CONFIG_DIR"] = cfg_tmp.name
+    if not state_root().startswith(cfg_tmp.name):
+        print("FAIL state_root() ignores CLAUDE_CONFIG_DIR: %s" % state_root())
+        return 1
+    # F-03 (external review of v1.68.2): a state folder this user cannot use turns the refusal into a
+    # note that says why, never a silent pass and never a refusal that repeats on every retry.
+    blocked = os.path.join(cfg_tmp.name, "blocked")
+    with open(blocked, "w", encoding="utf-8") as f:
+        f.write("a file where the folder should be")
+    ev0 = {"tool_name": "Bash", "tool_input": {"command": "git commit -S -m x"}, "session_id": "f03"}
+    out0 = (decide(ev0, os.path.join(blocked, "s")) or {}).get("hookSpecificOutput") or {}
+    if out0.get("permissionDecision") or "state folder is unusable" not in out0.get("additionalContext", ""):
+        fails += 1
+        print("FAIL an unusable state folder did not turn the signing refusal into a note: %r" % out0)
     for cmd, cfg, want in CASES:
         got = classify(cmd, None, lambda k, _w, cfg=cfg: k in cfg)
         if got != want:

@@ -2293,6 +2293,15 @@ sed 's#read `[^`]*`#read `/gone/skills/sota/SKILL.md`#' "$VS/home/CLAUDE.md" > "
 mv "$VS/home/CLAUDE.md.new" "$VS/home/CLAUDE.md"
 grep -qF '/gone/skills/sota/SKILL.md' "$VS/home/CLAUDE.md" || { echo "probe 2e (path) mutation did not land — aborting"; exit 1; }
 vs_probe_partial "a managed block naming a router path that is gone" "2e. managed block current"
+# Routing from the plugin's hook only, with the plugin switched off in settings: its hooks.json is still
+# on disk and none of its hooks runs, so check 2 must not count it (external review of v1.68.2, F-10;
+# until 2026-12-18 the file's presence alone read PASS).
+mkdir -p "$VS/home/plugins/cache/sota-skills/sota-skills/9/hooks"
+printf '{"hooks":{"UserPromptSubmit":[{"hooks":[{"command":"x/scripts/plugin-routing-hook.sh"}]}]}}\n' \
+  > "$VS/home/plugins/cache/sota-skills/sota-skills/9/hooks/hooks.json"
+printf '{"enabledPlugins":{"sota-skills@sota-skills":false}}\n' > "$VS/home/settings.json"
+grep -q '"sota-skills@sota-skills":false' "$VS/home/settings.json" || { echo "probe 2 (plugin off) mutation did not land — aborting"; exit 1; }
+vs_probe_partial "routing only from a plugin switched off in settings" "2. always-on routing"
 rm -f "$VS/home/settings.json" "$VS/home/CLAUDE.md"; vs_probe "no routing directive or hook"  "2. always-on routing"
 ln -sf /nonexistent/x.md "$VS/home/profiles/dangling.md"; vs_probe "dangling profile symlink" "3. stack profile"
 rm -f "$VS/repo/AGENTS.md";                     vs_probe "no agent file"                  "4. agent file present"

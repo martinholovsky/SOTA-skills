@@ -400,6 +400,20 @@ def check(dist: Path, rep: Report) -> None:
         else:
             rep.ok("icon", f"{ICON_PATH} PNG {wh[0]}x{wh[1]}, {size} bytes, named by plugin.json")
 
+    # command-refs: every script a slash command tells the agent to run ships (F-02, external review
+    # of v1.68.2: three commands named scripts the build left out, and [hook-refs] never read commands/)
+    cmds = sorted((dist / "commands").glob("*.md")) if (dist / "commands").is_dir() else []
+    named = {}
+    for c in cmds:
+        for ref in SCRIPT_REF.findall(c.read_text(encoding="utf-8", errors="replace")):
+            named.setdefault(ref, []).append(c.name)
+    absent = sorted(r for r in named if not (dist / r).is_file())
+    if absent:
+        rep.fail("command-refs", "a command runs a script that does not ship: "
+                 + ", ".join("%s (%s)" % (r, ", ".join(sorted(set(named[r])))) for r in absent))
+    else:
+        rep.ok("command-refs", f"{len(named)} script path(s) named by {len(cmds)} command(s), all shipped")
+
     # routing + hook-refs: run the hooks themselves, in a scratch config dir
     with tempfile.TemporaryDirectory() as t:
         tp = Path(t)
@@ -484,6 +498,9 @@ def good_tree(repo: Path, d: Path) -> None:
     (d / "scripts").mkdir()
     for s in SHIP_SCRIPTS:
         shutil.copy2(repo / "scripts" / s, d / "scripts" / s)
+    # a command naming a script that ships: [command-refs] must read it and pass
+    (d / "commands").mkdir()
+    (d / "commands/fixture-ok.md").write_text("Run `bash scripts/install.sh --routing`.\n")
 
 
 def m_files(d: Path) -> None:
@@ -544,6 +561,8 @@ MUTATIONS = [
     ("routing", "HOOK_CMD unreadable, so the hook prints only an error on stderr", m_install_line),
     ("hook-refs", "the notice names scripts/init-gates.sh and it does not ship",
      lambda d: (d / "scripts/init-gates.sh").unlink()),
+    ("command-refs", "a command names scripts/verify-setup.sh and it does not ship",
+     lambda d: (d / "commands" / "fixture.md").write_text("Run `bash scripts/verify-setup.sh` first.\n")),
 ]
 
 

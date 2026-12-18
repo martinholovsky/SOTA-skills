@@ -646,6 +646,16 @@ else
   fi
 fi
 
+# The plugin's hooks are found by its hooks.json on disk, which stays there when the plugin is switched
+# off in settings ("enabledPlugins": {"sota-skills@...": false}), and then none of them runs (external
+# review of v1.68.2, F-10). An explicit false for every sota-skills@ key counts as off; a missing key
+# is not read as off, since the settings a plugin install writes are not verified here.
+plugin_dir="$CLAUDE_HOME/plugins"
+if [ -f "$CLAUDE_HOME/settings.json" ] && command -v jq >/dev/null 2>&1 \
+  && [ "$(jq -r '[(.enabledPlugins // {}) | to_entries[] | select(.key | startswith("sota-skills@")) | .value]
+                 | if length > 0 and all(. == false) then "off" else "" end' "$CLAUDE_HOME/settings.json" 2>/dev/null)" = off ]; then
+  plugin_dir="$CLAUDE_HOME/plugins/.sota-skills-switched-off"   # a path with no hooks.json under it
+fi
 [ -f "$CLAUDE_HOME/CLAUDE.md" ] && grep -qi 'sota' "$CLAUDE_HOME/CLAUDE.md" 2>/dev/null && directive=1
 if [ -f "$CLAUDE_HOME/settings.json" ]; then
   # Substring test, not a JSON parse: the hook may be a shell one-liner, a script
@@ -657,11 +667,11 @@ if [ -f "$CLAUDE_HOME/settings.json" ]; then
 fi
 # The plugin ships the same reminder as its own UserPromptSubmit hook since 2026-10-08
 # (scripts/plugin-routing-hook.sh), ON unless SOTA_ROUTING_HOOK=off. Found by the plugin's
-# hooks.json naming that script; whether the plugin is ENABLED is not checked here.
-if [ "$hook" -eq 0 ] && [ -d "$CLAUDE_HOME/plugins" ]; then
+# hooks.json naming that script, unless settings switch the plugin off ($plugin_dir, above).
+if [ "$hook" -eq 0 ] && [ -d "$plugin_dir" ]; then
   case "${SOTA_ROUTING_HOOK:-on}" in
     off | OFF | 0 | false | FALSE | no) ;;
-    *) if [ -n "$(find -L "$CLAUDE_HOME/plugins" -maxdepth 7 -path '*hooks/hooks.json' -exec grep -l 'plugin-routing-hook.sh' {} + 2>/dev/null)" ]; then
+    *) if [ -n "$(find -L "$plugin_dir" -maxdepth 7 -path '*hooks/hooks.json' -exec grep -l 'plugin-routing-hook.sh' {} + 2>/dev/null)" ]; then
          hook=1
        fi ;;
   esac
@@ -698,11 +708,11 @@ $(grep -o '/[^"]*code-rules-hook\.py' "$s" 2>/dev/null || true)
 EOF_CR
 done
 cr_oldplugin=0
-if [ -d "$CLAUDE_HOME/plugins" ]; then
-  if [ -n "$(find -L "$CLAUDE_HOME/plugins" -maxdepth 7 -path '*hooks/hooks.json' \
+if [ -d "$plugin_dir" ]; then
+  if [ -n "$(find -L "$plugin_dir" -maxdepth 7 -path '*hooks/hooks.json' \
        -exec grep -l 'code-rules-hook\.py' {} + 2>/dev/null)" ]; then
     cr_have="${cr_have:+$cr_have, }the plugin"
-  elif [ -n "$(find -L "$CLAUDE_HOME/plugins" -maxdepth 7 -path '*sota-skills*/hooks/hooks.json' 2>/dev/null)" ]; then
+  elif [ -n "$(find -L "$plugin_dir" -maxdepth 7 -path '*sota-skills*/hooks/hooks.json' 2>/dev/null)" ]; then
     cr_oldplugin=1   # the sota-skills plugin is here, in a version from before the hook
   fi
 fi
@@ -747,11 +757,11 @@ $(grep -o '/[^"]*action-rules-hook\.py' "$s" 2>/dev/null || true)
 EOF_AR
 done
 ar_oldplugin=0
-if [ -d "$CLAUDE_HOME/plugins" ]; then
-  if [ -n "$(find -L "$CLAUDE_HOME/plugins" -maxdepth 7 -path '*hooks/hooks.json' \
+if [ -d "$plugin_dir" ]; then
+  if [ -n "$(find -L "$plugin_dir" -maxdepth 7 -path '*hooks/hooks.json' \
        -exec grep -l 'action-rules-hook\.py' {} + 2>/dev/null)" ]; then
     ar_have="${ar_have:+$ar_have, }the plugin"
-  elif [ -n "$(find -L "$CLAUDE_HOME/plugins" -maxdepth 7 -path '*sota-skills*/hooks/hooks.json' 2>/dev/null)" ]; then
+  elif [ -n "$(find -L "$plugin_dir" -maxdepth 7 -path '*sota-skills*/hooks/hooks.json' 2>/dev/null)" ]; then
     ar_oldplugin=1   # the sota-skills plugin is here, in a version from before the hook (< v1.56.0)
   fi
 fi
@@ -796,11 +806,11 @@ $(grep -o '/[^"]*memory-guard-hook\.py' "$s" 2>/dev/null || true)
 EOF_MG
 done
 mg_oldplugin=0
-if [ -d "$CLAUDE_HOME/plugins" ]; then
-  if find -L "$CLAUDE_HOME/plugins" -maxdepth 7 -path '*hooks/hooks.json' \
+if [ -d "$plugin_dir" ]; then
+  if find -L "$plugin_dir" -maxdepth 7 -path '*hooks/hooks.json' \
        -exec grep -l 'memory-guard-hook\.py' {} + 2>/dev/null | grep . >/dev/null; then
     mg_have="${mg_have:+$mg_have, }the plugin"
-  elif find -L "$CLAUDE_HOME/plugins" -maxdepth 7 -path '*sota-skills*/hooks/hooks.json' 2>/dev/null | grep . >/dev/null; then
+  elif find -L "$plugin_dir" -maxdepth 7 -path '*sota-skills*/hooks/hooks.json' 2>/dev/null | grep . >/dev/null; then
     mg_oldplugin=1   # the sota-skills plugin is here, in a version from before the guard
   fi
 fi
@@ -859,7 +869,7 @@ for s in "$CLAUDE_HOME/settings.json" "$CLAUDE_HOME/settings.local.json"; do
 $(grep -o '/[^"]*zsh-equals-hook\.py' "$s" 2>/dev/null || true)
 EOF_EQ
 done
-if [ -d "$CLAUDE_HOME/plugins" ] && [ -n "$(find -L "$CLAUDE_HOME/plugins" -maxdepth 7 -path '*hooks/hooks.json' \
+if [ -d "$plugin_dir" ] && [ -n "$(find -L "$plugin_dir" -maxdepth 7 -path '*hooks/hooks.json' \
      -exec grep -l 'zsh-equals-hook\.py' {} + 2>/dev/null)" ]; then
   eq_have="${eq_have:+$eq_have, }the plugin"
 fi

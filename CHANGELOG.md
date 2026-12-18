@@ -5,6 +5,37 @@ All notable changes to SOTA-skills are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- **An external static review of v1.68.2, taken in** (13 findings, 15 claims; `docs/ADOPTION-LOG.md`
+  2026-12-18). Every behaviour claim was reproduced first, the Linux-only ones in a disposable container.
+  None was refuted; five needed a correction of scope, severity or proposal. What changed:
+  - **Hook state no longer lives in the shared temp directory.** On a shared Linux host, another user who
+    created `/tmp/sota-action-rules-hook` first silently switched off the signing and secret-read
+    refusals for everyone else (reproduced as user `nobody`). The action-rules and code-rules hooks now
+    keep per-session state in the plugin data folder, else `~/.claude/sota-skills-data/run/`, created 0700
+    and refused unless owned by the user; an unusable folder turns refusals into notes that say why.
+  - **The code-rules hook reads the path inside the project.** A project anywhere under a `test/`,
+    `spec/` or `scratchpad/` directory got no note at all; the exclusion now reads the path relative to
+    the session's folder or the enclosing work tree.
+  - **`verified-done-hook.py` counts a test runner only as the command**, not as an argument:
+    `echo pytest` and `git log --grep pytest` no longer pass as a verification run, and one bad line in
+    `.sota/verify-commands` no longer drops the rest.
+  - **The MCP server reads a request line with a bound** and refuses a non-object `params` or
+    `arguments` and a non-string, non-integer `id`; its test's oversize case was 2 MiB, not 1 MiB + 1.
+  - **Two `sota-python` checklist probes rewritten**: a pipe into `grep -L` named `(standard input)` for
+    a clean tree and nothing for a tree mixing good and bad handlers. Invariant 44's fixture check now
+    refuses `(standard input)` output, and the two fixtures hold mixed trees.
+  - **The plugin build ships the scripts its commands run** (`verify-setup.sh`, `threat-model-check.py`,
+    `toolchain-check.py` and two helpers), and `check-plugin-dist.py [command-refs]` fails on a command
+    naming a script the build leaves out.
+  - **`SECURITY.md` no longer says the library ships no executable code**; the threat model's AS4 names
+    every place a hook writes, and a new T9 covers the shared-`/tmp` threat.
+  - Smaller: `verify-setup.sh` does not count a plugin switched off in settings; `check-freshness.sh`
+    prints day-accurate ages (the red dates are unchanged); checks 20 and 41 say "python3 not available"
+    instead of a false drift; `local-ci.py` copies artifacts as regular files only, and
+    `docs/LOCAL-CI.md` states the runner's trust boundary; the update reminder names the memory guard.
+
 ## [1.69.0] - 2026-12-18
 
 **Front door checked:** check-mermaid · CWE crosswalk · does not reproduce · PRACTICES.md
