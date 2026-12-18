@@ -5,7 +5,9 @@ All notable changes to SOTA-skills are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.69.1] - 2026-12-19
+
+**Front door checked:** threat model · MCP server · SECURITY.md · verify-setup
 
 - **An external static review of v1.68.2, taken in** (13 findings, 15 claims; `docs/ADOPTION-LOG.md`
   2026-12-18). Every behaviour claim was reproduced first, the Linux-only ones in a disposable container.
@@ -13360,6 +13362,7 @@ Releases **1.10.0 and earlier** are archived: 1.10.0–1.5.0 in
 [docs/CHANGELOG-archive.md](docs/CHANGELOG-archive.md), 1.4.0 and earlier in
 [docs/CHANGELOG-archive-2.md](docs/CHANGELOG-archive-2.md).
 
+[1.69.1]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.69.1
 [1.69.0]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.69.0
 [1.68.2]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.68.2
 [1.68.1]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.68.1
