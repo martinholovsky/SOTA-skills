@@ -101,6 +101,33 @@ TEST_PATH = re.compile(r"(^|/)(?i:tests?|spec|__tests__)/|(^|/)test[_-][^/]*$|[_
 # are skipped. Operator decision 2026-10-23, after 5 false triggers there and none useful.
 SCRATCH_PATH = re.compile(r"(^|/)scratchpad/")
 
+
+def match_path(path: str, cwd: str = "") -> str:
+    """The part of `path` that TEST_PATH and SCRATCH_PATH are matched against: relative to the
+    session's cwd when the file is inside it, else to the nearest enclosing git work tree, else the
+    path as given. Matching the absolute path silenced the hook for every file of a project that
+    merely sat under a directory named test/, spec/ or scratchpad/ (external review of v1.68.2,
+    reproduced 2026-12-18: /Users/dev/test/prod-app/src/export.py got no note). A scratchpad outside
+    the project still matches, since it has no work tree and keeps its absolute path."""
+    if not path.startswith("/"):
+        return path
+    for base in ([cwd] if cwd else []):
+        b = base.rstrip("/") + "/"
+        if path.startswith(b):
+            return path[len(b):]
+    d = os.path.dirname(path)
+    while d and d != "/":
+        if os.path.exists(os.path.join(d, ".git")):
+            return path[len(d) + 1:]
+        d = os.path.dirname(d)
+    return path
+
+
+def excluded(path: str, cwd: str = "") -> bool:
+    """A test or scratchpad file: no note (the reasons are beside TEST_PATH and SCRATCH_PATH)."""
+    m = match_path(path, cwd)
+    return bool(TEST_PATH.search(m) or SCRATCH_PATH.search(m))
+
 # (what the code does, pattern, [(skill, rules file number, section to check)]). Order is priority:
 # specific surfaces first, the generic ones (handlers, logging, retries) last. Each row was written
 # from the skills' own rules indexes, not from any eval task.
@@ -482,10 +509,47 @@ def written_text(tool_input: dict) -> str:
     return "\n".join(p for p in parts if isinstance(p, str))
 
 
+STATE_TTL = 14 * 86400   # a session folder untouched this long is removed when another session starts
+
+
+def state_root() -> Path:
+    """Per-user state, never the shared temp dir: the plugin's data dir when the plugin runs the hook,
+    else the Claude config dir's sota-skills-data, where the session-start scripts already write.
+    Until 2026-12-18 it was <tempdir>/sota-code-rules-hook: on a shared Linux /tmp another user who
+    created that folder first switched this hook off for everyone else (external review of v1.68.2,
+    F-03, reproduced in a container). action-rules-hook.py carries the same function: keep them equal."""
+    base = os.environ.get("CLAUDE_PLUGIN_DATA") or os.path.join(
+        os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude"),
+        "sota-skills-data")
+    return Path(base) / "run"
+
+
+def own_dir(d: Path) -> Path:
+    """Create `d` (mode 0700) and refuse it unless it is a real directory owned by this user."""
+    import stat
+    new = not os.path.lexists(d)
+    d.mkdir(mode=0o700, parents=True, exist_ok=True)
+    st = os.lstat(d)
+    uid = getattr(os, "getuid", lambda: st.st_uid)()
+    if not stat.S_ISDIR(st.st_mode) or st.st_uid != uid:
+        raise PermissionError("%s is not a directory owned by this user" % d)
+    if new:   # a new session: drop the folders of sessions long gone, so the state does not grow forever
+        import shutil
+        import time
+        for old in d.parent.iterdir():
+            try:
+                if old != d and old.is_dir() and not old.is_symlink() \
+                        and time.time() - old.stat().st_mtime > STATE_TTL:
+                    shutil.rmtree(old, ignore_errors=True)
+            except OSError:
+                pass
+    return d
+
+
 def state_dir(session_id: str) -> Path:
     """One marker file per rules file named in this session; its content is the path."""
     safe = re.sub(r"[^A-Za-z0-9_-]", "_", session_id or "nosession")[:80]
-    return Path(tempfile.gettempdir()) / "sota-code-rules-hook" / safe
+    return state_root() / "code-rules-hook" / safe
 
 
 def named_before(d: Path) -> set[str]:
@@ -497,7 +561,7 @@ def named_before(d: Path) -> set[str]:
 
 def claim(d: Path, p: Path) -> bool:
     """True for exactly one caller per (session, file), even when two copies race."""
-    d.mkdir(parents=True, exist_ok=True)
+    own_dir(d)
     try:
         fd = os.open(d / hashlib.sha256(str(p).encode()).hexdigest()[:32],
                      os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
@@ -612,18 +676,30 @@ def respond(event: dict) -> str:
     rows = rows_for(path)
     if rows is None:
         return ""
-    if TEST_PATH.search(path) or SCRATCH_PATH.search(path):
+    if excluded(path, str(event.get("cwd") or "")):
         return ""
     sd = state_dir(str(event.get("session_id") or ""))
-    picks = [x for x in select(written_text(ti), named_before(sd), rows) if claim(sd, x[1])]
+    warn = ""
+    try:
+        own_dir(sd)
+        once = lambda key: claim(sd, key)   # noqa: E731
+        before = named_before(sd)
+    except OSError as e:
+        # No state: name the rules anyway, every time, and say why, rather than going silent (F-03).
+        warn = ("(sota code-rules-hook: its state folder is unusable, so this note may repeat: %s: %s)"
+                % (type(e).__name__, e))
+        print(warn, file=sys.stderr)
+        once = lambda key: True   # noqa: E731
+        before = set()
+    picks = [x for x in select(written_text(ti), before, rows) if once(x[1])]
     lang = ""
     skill = lang_skill(path)
     # claimed once per session even when the skill is loaded, so the transcript is read at most once
-    if skill and claim(sd, Path("lang:" + skill)) and not skill_named(str(event.get("transcript_path") or ""), skill):
+    if skill and once(Path("lang:" + skill)) and not skill_named(str(event.get("transcript_path") or ""), skill):
         lang = language_note(path, skill)
     if not picks and not lang:
         return ""
-    text = "\n\n".join(x for x in (message(path, picks) if picks else "", lang) if x)
+    text = "\n\n".join(x for x in (message(path, picks) if picks else "", lang, warn) if x)
     return json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse",
                                               "additionalContext": text[:LIMIT]}})
 
@@ -732,7 +808,7 @@ def replay_language(root: str) -> int:
                     continue
                 path = str(inp.get("file_path") or "")
                 sk = lang_skill(path)
-                if not sk or TEST_PATH.search(path) or SCRATCH_PATH.search(path):
+                if not sk or excluded(path):
                     continue
                 edited = True
                 if sk in noted or sk in named:
@@ -746,7 +822,7 @@ def replay_language(root: str) -> int:
                 later = seq[i + 1:]
                 n_after = sum(1 for _t, nm, inp in later if nm in {"Edit", "Write", "MultiEdit"}
                               and lang_skill(str(inp.get("file_path") or "")) == sk
-                              and not TEST_PATH.search(str(inp.get("file_path") or "")))
+                              and not excluded(str(inp.get("file_path") or "")))
                 after.append(n_after)
                 zero_after += n_after == 0
                 named_later += any(sk in json.dumps(inp) for _t, _n, inp in later)
@@ -785,7 +861,7 @@ def self_test() -> int:
             fails.append(label)
 
     with tempfile.TemporaryDirectory() as t:
-        env = {k: v for k, v in os.environ.items() if k != "SOTA_CODE_RULES_HOOK"}
+        env = {k: v for k, v in os.environ.items() if k not in ("SOTA_CODE_RULES_HOOK", "CLAUDE_PLUGIN_DATA")}
         env.update({"TMPDIR": t, "HOME": t, "CLAUDE_CONFIG_DIR": str(Path(t) / "no-config")})   # resolve to THIS checkout
 
         def run(event, extra=None, raw=None):
@@ -895,6 +971,44 @@ def self_test() -> int:
         check("claim: the first caller wins", claim(d, f) is True)
         check("claim: a second caller for the same file loses", claim(d, f) is False)
         check("claim: the marker records the path", named_before(d) == {str(f)})
+        # F-05 (external review of v1.68.2): the test/scratchpad exclusion reads the path inside the
+        # project, not the directories above it.
+        csv_src = "import csv\nw = csv.writer(f)\nw.writerow(row)\n"
+        for root, want in (("/Users/dev/work/app", True), ("/Users/dev/test/app", True),
+                           ("/Users/dev/spec/app", True), ("/Users/dev/scratchpad/app", True)):
+            _rc, c, _e = run({"tool_name": "Write", "session_id": "f05-" + root.replace("/", "_"), "cwd": root,
+                              "tool_input": {"file_path": root + "/src/export.py", "content": csv_src}})
+            check("F-05: a project under %s gets its note" % root, ("rules/01" in c) is want)
+        for rel in ("tests/test_export.py", "spec/export_spec.rb", "src/export_test.go"):
+            _rc, c, _e = run({"tool_name": "Write", "session_id": "f05t-" + rel.replace("/", "_"),
+                              "cwd": "/Users/dev/test/app",
+                              "tool_input": {"file_path": "/Users/dev/test/app/" + rel, "content": csv_src}})
+            check("F-05: a test file inside the project (%s) still gets none" % rel, c == "")
+        check("F-05: a scratchpad outside the project stays excluded",
+              excluded("/Volumes/x/claude/s/1/scratchpad/poc.py", "/Users/dev/work/app"))
+        check("F-05: a git work tree under test/ reads relative to its root",
+              not excluded(str(Path(t) / "test" / "proj" / "src" / "a.py")) if
+              (Path(t) / "test" / "proj" / ".git").mkdir(parents=True) is None else False)
+        # F-03: the state folder is per user, and a folder this user does not own is refused loudly.
+        check("F-03: state lives under the config dir, not the temp dir",
+              str(state_root()).startswith(str(Path(t) / "no-config")) if
+              os.environ.get("CLAUDE_CONFIG_DIR") == str(Path(t) / "no-config") else True)
+        trap = Path(t) / "trap"
+        (Path(t) / "elsewhere").mkdir()
+        trap.symlink_to(Path(t) / "elsewhere")
+        try:
+            own_dir(trap)
+            check("F-03: a symlinked state folder is refused", False)
+        except PermissionError:
+            check("F-03: a symlinked state folder is refused", True)
+        blocked = Path(t) / "blocked-cfg"
+        blocked.mkdir()
+        (blocked / "sota-skills-data").write_text("not a folder", encoding="utf-8")
+        rc, c, err = run({"tool_name": "Write", "session_id": "f03", "cwd": "/srv/app",
+                          "tool_input": {"file_path": "/srv/app/src/export.py", "content": csv_src}},
+                         extra={"CLAUDE_CONFIG_DIR": str(blocked)})
+        check("F-03: an unusable state folder still names the rules, and says why",
+              rc == 0 and "rules/01" in c and "state folder is unusable" in c and "state folder" in err)
         rc, c, err = run(None, raw="{not json")
         check("malformed input: exit 0, no output, says why", rc == 0 and c == "" and "code-rules-hook" in err)
 

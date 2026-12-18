@@ -263,7 +263,10 @@ async def pipeline(items: AsyncIterator[Item]) -> None:
       `grep -rn "return_exceptions=True" --include="*.py" src/` (are results isinstance-checked
       after?)
 - [ ] **Swallowed cancellation (§4) [HIGH]** —
-      `grep -rn -A3 "except asyncio.CancelledError" --include="*.py" src/ | grep -L raise` ;
+      `grep --null -rlE 'except.*CancelledError' --include='*.py' src/ | xargs -0 -r awk 'FNR==1{if(n>0&&!r)print h; n=0} /except.*CancelledError/{if(n>0&&!r)print h; h=FILENAME":"FNR; n=3; r=0; next} n>0{if(/raise/)r=1; n--; if(n==0&&!r)print h} END{if(n>0&&!r)print h}'`
+      (each handler with no `raise` in its next 3 lines, as `file:line`; the earlier pipe into grep -L read
+      one stream, so it named `(standard input)` for a clean tree and nothing for a tree mixing
+      good and bad handlers) ;
       `grep -rn "except BaseException" --include="*.py" src/`
 - [ ] **Timeouts** (§4, §6) — `grep -rn "asyncio.timeout\|wait_for" --include="*.py" src/ | wc -l` (zero
       in a network service = finding); `grep -rn "AsyncClient()" --include="*.py" src/`

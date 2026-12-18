@@ -286,13 +286,13 @@ testpaths = ["tests"]
 ## Audit checklist
 
 - [ ] **FastAPI** —
-      `grep -rn "async def" $(grep -rln "APIRouter\|FastAPI" --include="*.py" src/) | head`
+      `grep --null -rl "APIRouter\|FastAPI" --include="*.py" src/ | xargs -0 -r grep -Hn "async def" | head`
       (lists every async def in a FastAPI module; each hit is read for blocking calls
       inside, not a finding);
       `grep -rn "requests\.\|time.sleep\|session.query\|Session(" --include="*.py" src/ | grep -i route`
       (sync-in-async [HIGH]);
-      `grep -rn "@\(app\|router\)\.\(get\|post\|put\|delete\)" --include="*.py" src/ -A3 | grep -L response_model | head`
-      (ORM leak risk); `grep -rn "AsyncClient()" --include="*.py" src/ | grep -v lifespan`
+      `grep --null -rlE '@(app|router)\.(get|post|put|delete)\(' --include='*.py' src/ | xargs -0 -r awk 'FNR==1{if(n>0&&!r)print h; n=0} /@(app|router)\.(get|post|put|delete)\(/{if(n>0&&!r)print h; h=FILENAME":"FNR; n=3; r=/response_model/; next} n>0{if(/response_model/)r=1; n--; if(n==0&&!r)print h} END{if(n>0&&!r)print h}' | head`
+      (each route with no `response_model` in its decorator or next 3 lines: ORM leak risk); `grep -rn "AsyncClient()" --include="*.py" src/ | grep -v lifespan`
       (per-request clients [MEDIUM]);
       `grep -rn -A2 'livez\|/health\|healthz' --include='*.py' src/ | grep -E '^[^:]+[-:][0-9]+[-:][[:space:]]*def '`
       (a sync `def` health handler; liveness should be `async def`, no deps (§1 exception));
