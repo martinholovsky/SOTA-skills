@@ -26,5 +26,5 @@ The SOTA engineering skills are installed, with a per-prompt routing reminder ON
   - Status line showing which skills were used this session.
   - Pre-commit gates for the current repo (scripts/init-gates.sh).
   - AGENTS.md so Codex/Copilot/Gemini/Cursor use the skills too (scripts/gen-agents-md.sh).
-The scripts ship with the plugin. Steps: https://github.com/martinholovsky/SOTA-skills#optional-extras-for-plugin-users
+The scripts ship with the plugin. Steps: https://github.com/martinholovsky/SOTA-skills/blob/main/docs/SETUP-OPTIONAL.md#optional-extras-for-plugin-users
 MSG

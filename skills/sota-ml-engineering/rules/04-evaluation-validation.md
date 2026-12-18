@@ -24,6 +24,11 @@ rubric (data / model / infra / monitoring tests) is the backbone.
   shouldn't ship.
 - Ablate: does the new feature/complexity actually help on held-out data, or just
   fit noise?
+- **Name the strongest official baseline, then check it was compared.** A gain over a
+  weak or self-chosen baseline says nothing about the one a reader would pick: the
+  vendor's own released checkpoint or configuration for the same task, or the best
+  published number on the same benchmark and budget. Field-read 2026-11-29: a public
+  self-improvement repository never compared the vendor's own variable-loop checkpoint.
 
 ## 3. Sliced evaluation and fairness
 
@@ -113,7 +118,8 @@ rubric (data / model / infra / monitoring tests) is the backbone.
       current-prod comparison? A single aggregate number is a finding.) Manual: does
       the metric fit the objective (not accuracy alone on imbalanced data), is the offline metric's
       relation to the online business metric stated, and does each added feature survive an
-      ablation on held-out data?
+      ablation on held-out data? Is the strongest official baseline (the vendor's checkpoint,
+      the best published number on the same budget) named and compared (§2)?
 - [ ] **Sliced / fairness evaluation — HIGH if absent on a high-stakes model** (§3) —
       `grep -rniE 'group_?by|slice|segment|subgroup|fairness|by_cohort|disaggregat' --include='*.py' . || echo "no sliced evaluation — aggregate metrics only"`
 - [ ] **Validation gate before promotion — HIGH if missing** (§4) —
