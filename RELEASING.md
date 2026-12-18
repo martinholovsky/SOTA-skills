@@ -112,7 +112,7 @@ five capabilities shipped across v1.17.0–v1.19.7 with no front-door mention, a
 So before tagging, for each capability this release (and the last few) added:
 
 ```sh
-grep -ic '<distinctive term>' README.md docs/INDEX.md
+grep -ic '<distinctive term>' README.md docs/INDEX.md docs/PRACTICES.md
 ```
 
 Zero hits is a **documentation finding**, not a polish item — fix it in the release
@@ -154,7 +154,7 @@ Check a candidate before you commit to it:
 ```sh
 sec=$(awk -v v="## [$VER]" 'index($0,v)==1{f=1;print;next} f&&/^## \[/{exit} f{print}' CHANGELOG.md)
 printf '%s\n' "$sec" | grep -v 'ront door checked' | grep -qiF -- "$term" && \
-  grep -qiF -- "$term" README.md docs/INDEX.md && echo "usable"
+  grep -qiF -- "$term" README.md docs/INDEX.md docs/PRACTICES.md && echo "usable"
 ```
 
 Note also that invariant 14 and invariant 11 are **diff-based**: they resolve against a
