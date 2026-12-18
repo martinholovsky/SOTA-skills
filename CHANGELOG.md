@@ -5,7 +5,9 @@ All notable changes to SOTA-skills are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.69.0] - 2026-12-18
+
+**Front door checked:** check-mermaid · CWE crosswalk · does not reproduce · PRACTICES.md
 
 - **The README fits on one screen** (ROADMAP 107, operator request 2026-12-17). It went from 1,933 lines
   to 122: what the library is, the how-it-works picture, why it matters, what it costs, a quick start,
@@ -46,6 +48,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   held-out set. `sota-ml-engineering` rules/04 §2: name the strongest official baseline and check
   it was compared. `sota-code-security` rules/10 §1: a green suite whose only exact asserts are on
   an integrity file holds nothing in place.
+  The audit class list in [docs/PRACTICES.md](docs/PRACTICES.md) gains the class at the release cut, as
+  its 33rd entry, so the capability has a front door.
 - **CONTRIBUTING's Toolchain table lists a Mermaid renderer** (`mmdc`, mermaid-cli, with Node.js
   as its runtime) on the operator's request: a diagram is rendered and looked at before it is
   committed (ROADMAP 107). Node 22's EOL, 2027-04-30, looked up on endoflife.date 2026-12-17.
@@ -13321,6 +13325,7 @@ Releases **1.10.0 and earlier** are archived: 1.10.0–1.5.0 in
 [docs/CHANGELOG-archive.md](docs/CHANGELOG-archive.md), 1.4.0 and earlier in
 [docs/CHANGELOG-archive-2.md](docs/CHANGELOG-archive-2.md).
 
+[1.69.0]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.69.0
 [1.68.2]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.68.2
 [1.68.1]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.68.1
 [1.68.0]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.68.0

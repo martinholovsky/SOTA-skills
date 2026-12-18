@@ -154,7 +154,7 @@ corpus, and we have no instrument that would.
 ### What the audit hunts that a scanner can't
 
 <!-- count-check: ^- \*\* -->
-Thirty-two classes of defect survive every linter, SAST rule, and CVE scanner, because in
+Thirty-three classes of defect survive every linter, SAST rule, and CVE scanner, because in
 each one the code isn't *wrong*. The library hunts them as explicit passes
 (this said "Eleven" for seventeen days — correct when written on 2026-08-27 and **fifteen
 classes** behind by the time anyone recounted at the v1.41.2 cut. Recount the list, never
@@ -542,6 +542,13 @@ because the same change added three more classes below):
   raw bytes, and a single-quoted ERE reads `\|` as a literal pipe, so the copied search
   matches nothing (2 lines intended, 0 copied, on four searchers;
   [docs-workflow rules/02](../skills/sota-docs-workflow/rules/02-api-reference-changelogs.md) §1).
+- **A published evaluation result that does not reproduce** — a score under a token cap that
+  mixes completion rate with accuracy, a best-of-k picked on the same set it reports, the
+  strongest official baseline left out, a green suite whose only exact asserts pin an integrity
+  file. Replay the result through the committed gate that accepted it, and report the number
+  once from a held-out set ([llm-engineering rules/01](../skills/sota-llm-engineering/rules/01-evals.md) §8,
+  [ml-engineering rules/04](../skills/sota-ml-engineering/rules/04-evaluation-validation.md) §2,
+  [code-security rules/10](../skills/sota-code-security/rules/10-silent-control-failure.md) §1).
 
 **Where this is *not* backed by a number:** the measured lift is in BUILD
 (completeness, freshness). **Nine audit instruments across four designs sit at
