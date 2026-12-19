@@ -303,6 +303,37 @@ default branch went red on the merge commit.
   lines were missing). Read the hook for every early `exit` before appending, put the step above
   them, and prove it with a commit that touches only the step's own inputs.
 
+### 2d. A scheduled check fires on its run dates, not on its threshold
+
+A freshness, expiry or rotation-age check that runs on a schedule cannot fire between runs. Its
+real deadline is **the first run on or after the threshold**, so the comparison is designed against
+the schedule, not the calendar. Two delays stack:
+
+- **The schedule.** A check that runs every C fires up to C after the threshold, however exact its
+  arithmetic.
+- **A strict comparison on whole units.** An age counted in whole months satisfies "older than 3
+  months" (`>`) only when it reaches 4, a full month after the window closed. `>=` fires when the
+  window is reached.
+
+Field-measured 2026-12-18 in this library's own freshness job, which runs on the 1st of each month
+with a 3-month window. The stamp, 2026-09-26, reaches the window on 2026-12-26. A proposed fix
+counted whole months, the day of the month included, and compared with `>`: that holds only from
+2027-01-26, so the first failing run would have been 2027-02-01, a month after the documented red
+date of 2027-01-01. What shipped compares with `>=`. Fake-clock runs: the 2026-12-01 and 2026-12-18
+runs pass, the 2027-01-01 run fails.
+
+- **Compare with `>=` in the unit the age is counted in**, so the first run at or past the threshold
+  fires. If the promise is finer than the schedule ("stale after 90 days"), run more often than that
+  precision, or state the promise in run dates.
+- **Write the red date as a run date** ("the 2027-01-01 run fails"), never as the threshold date
+  alone. A reader plans around the date in the docs.
+- **Test with a fake clock on the run dates either side of the threshold**: the last run before it
+  passes, the first run after it fails. A clock set to a day the job never runs proves nothing about
+  when it fires.
+- The same gap exists wherever a periodic job enforces a deadline. A cleanup job that deletes
+  expired records leaves them readable until its next run, which is why
+  [`sota-llm-engineering` rules/03](../../sota-llm-engineering/rules/03-rag-retrieval.md) makes expiry a filter applied at read time.
+
 ## 3. A gate only gates if failing it makes the artifact unconsumable
 
 Everything above is about a gate being **skipped**. This is the case where the gate
@@ -397,6 +428,9 @@ release tag directly is the finding.
 - [ ] **Does any check branch on the shape of the diff?** (§2c) Sweep versus small edit,
       release versus not. If so, was the other arm run before merge, and was the default
       branch's run on the merge commit read, not just the PR's?
+- [ ] **Does each scheduled check with a threshold** (staleness, expiry, rotation age) compare in the
+      schedule's own unit with greater-or-equal, and was it run on a fake clock set to the run dates
+      on either side of the threshold? (§2d)
 - [ ] Does any step of a hook sit after an early `exit` that skips it for the changes it exists to
       check, and was each new step proved on a commit that touches only its own inputs? (§2c)
 - [ ] **No required gate is skippable to Success (§1), Medium-High:** no required check's job carries an `if:` that PR-controlled input (labels, paths, actor, branch name) can make false, since a job skipped by `if:` reports Success; and the ruleset's required-check names diff clean against the current job names (a renamed job is silently un-required)

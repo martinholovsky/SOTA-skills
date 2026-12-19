@@ -5,6 +5,14 @@ All notable changes to SOTA-skills are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- **`sota-devsecops` rules/09 §2d: a scheduled check fires on its run dates, not on its threshold.** Two
+  delays stack, the schedule and a strict comparison on a whole-unit age, so a freshness or expiry check
+  compares with `>=` and is tested on a fake clock set to the run dates either side of the threshold.
+  From the 2026-12-19 field report (F1), with its draft corrected; a checklist item and the skill's index
+  row follow.
+
 ## [1.69.1] - 2026-12-19
 
 **Front door checked:** threat model · MCP server · SECURITY.md · verify-setup
