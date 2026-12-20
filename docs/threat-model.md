@@ -1,6 +1,6 @@
 # Threat Model: SOTA-skills, v01
 
-Covers: d7b5c966506c135ec3bf983da5084cc35020ec47
+Covers: a059f8d2878c180314ec796a9642c924e1dedffd
 Owner: the maintainer · Last full review: 2026-12-15 · Depth: light model (`/sota-audit` step 3),
 reconstructed from code per `sota-threat-modeling` rules/06 · Methodology: STRIDE per boundary
 crossing. No LINDDUN pass: the library collects no personal data. Transcripts and field reports
@@ -105,6 +105,7 @@ project names) · **A5** release integrity (tags, `plugin-dist`).
 | T6 | A release rewrites `plugin-dist` history or ships a commit other than the tag (A5) | T | mitigated | Fast-forward push only, no `--force` (`scripts/publish-plugin-dist.sh:17,113`); RELEASING.md checks `SOURCE_COMMIT` against the tag commit |
 | T9 | Another local user on a shared host creates a hook's state folder in `/tmp` first, so the hook's guard (the signing and secret-read refusals) silently stops for everyone else (A2) | D, T | mitigated | State moved to the per-user data folder, created 0700 and refused unless owned by the user (`own_dir()` in `action-rules-hook.py` and `code-rules-hook.py`); an unusable folder turns refusals into notes that say why, never a silent pass. Both hooks' self-tests cover it |
 | T8 | The installer overwrites a user's `settings.json` or points a hook at the wrong checkout (A2) | T | mitigated | It asks before repointing (`install.sh:528`) and writes with `cat`, not `mv`, so a symlinked file keeps its link |
+| T16 | The installer deletes or replaces a skill-named folder or link it did not install, destroying the user's own skill (A2) | T, D | mitigated | A name held by something the library did not install is kept and reported (`scripts/install.sh:1745`); interactively it asks, default no, and moves a folder aside instead of deleting it. `scripts/test-install-ownership.sh` runs in CI (`.github/workflows/ci.yml:400`) and failed 4 of 8 against the earlier installer. `--update` refuses a checkout with staged changes (`install.sh:1482`) |
 
 ## 5. Security requirements
 
@@ -140,3 +141,4 @@ such a surface; `/sota-close` runs it.
 |---|---|---|
 | 2026-12-15 | v01 | First model: light reconstruction from code at the pinned commit, during a `/sota-close` |
 | 2026-12-19 | v01 | Pin moved to the external-review intake (PR #857), which rewrote AS4, added T9 (hook state in a shared temp folder), the MCP server row and the local-CI trust boundary; the checker's only other hit since the pin was probe-fixture paths, which are not entry points |
+| 2026-12-20 | v01 | Pin moved to v1.69.2 plus the field-report intake (PR #865). Added T16 (installer ownership, from the second external review, PR #862). The code-rules hook now notes test files too, from the same transcript read as before; the session-load audit change is a printed label. Neither changes a boundary. The checker flagged only `session-load-audit.py`; the hook and installer changes were found by reading §7's list |
