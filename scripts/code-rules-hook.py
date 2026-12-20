@@ -36,8 +36,9 @@ most once per session, and at most PER_EVENT new files per edit, so a long sessi
 "Once" holds when two copies run on one edit (the plugin's and the installer's, which Claude Code
 runs in parallel): each file is claimed with an exclusive create, and only the copy that wins
 names it.
-Test files and an agent's scratchpad (a `scratchpad/` path segment) are skipped: what matters is
-what the shipped code does. Config files (CONFIG_EXT: YAML,
+An agent's scratchpad (a `scratchpad/` path segment) is skipped, and test files skip the trigger
+rows: what matters is what the shipped code does. A test file still gets the language note and, once
+per session, a note naming `sota-testing` when no tool call has loaded it (since 2026-12-20). Config files (CONFIG_EXT: YAML,
 .j2, .conf, .service, .toml) are read by the host-config rows only (CONFIG_ROWS), since 2026-10-22;
 JSON is never read. Since 2026-11-18 a Dockerfile/Containerfile (no extension) is read as config too,
 and CONFIG_ROWS gained a CI workflow, a Dockerfile and a Dependabot row, which fire on config files
@@ -124,9 +125,14 @@ def match_path(path: str, cwd: str = "") -> str:
 
 
 def excluded(path: str, cwd: str = "") -> bool:
-    """A test or scratchpad file: no note (the reasons are beside TEST_PATH and SCRATCH_PATH)."""
+    """A test or scratchpad file: no trigger-row note (the reasons are beside TEST_PATH and SCRATCH_PATH)."""
     m = match_path(path, cwd)
     return bool(TEST_PATH.search(m) or SCRATCH_PATH.search(m))
+
+
+def scratch(path: str, cwd: str = "") -> bool:
+    """A scratchpad file: no note at all, not even the language or sota-testing one."""
+    return bool(SCRATCH_PATH.search(match_path(path, cwd)))
 
 # (what the code does, pattern, [(skill, rules file number, section to check)]). Order is priority:
 # specific surfaces first, the generic ones (handlers, logging, retries) last. Each row was written
@@ -639,6 +645,22 @@ def skill_named(transcript: str, skill: str) -> bool:
     return False
 
 
+# Field report 2026-12-20 (a test-only Python session): the early return for test files also dropped
+# the language note, and nothing named sota-testing, which router cross-cutting rule 7 loads for any
+# build that writes logic. Replayed over 482 local transcripts (2026-12-20): 63 sessions wrote a test
+# file in a covered language; before that first write, 43 had no tool call naming sota-testing and 24
+# none naming the language skill. So a test file still skips the trigger rows (they misfire on
+# fixtures), but gets the language note and, once per session, this one.
+def testing_note(path: str) -> str:
+    d = skill_dir("sota-testing")
+    if d is None:
+        return ""
+    return ("SOTA: this session writes a test (%s), and no tool call in it has loaded sota-testing yet. "
+            "The router's cross-cutting rule 7 loads it for any build that writes logic. Its index is %s: "
+            "its Top-10 non-negotiables and its rules index (test design, doubles, test data, flake policy) "
+            "apply to this and every later test edit. Read it before the next edit." % (path, d / "SKILL.md"))
+
+
 def language_note(path: str, skill: str) -> str:
     d = skill_dir(skill)
     if d is None:
@@ -676,8 +698,10 @@ def respond(event: dict) -> str:
     rows = rows_for(path)
     if rows is None:
         return ""
-    if excluded(path, str(event.get("cwd") or "")):
+    cwd = str(event.get("cwd") or "")
+    if scratch(path, cwd):
         return ""
+    is_test = excluded(path, cwd)
     sd = state_dir(str(event.get("session_id") or ""))
     warn = ""
     try:
@@ -691,15 +715,19 @@ def respond(event: dict) -> str:
         print(warn, file=sys.stderr)
         once = lambda key: True   # noqa: E731
         before = set()
-    picks = [x for x in select(written_text(ti), before, rows) if once(x[1])]
+    picks = [] if is_test else [x for x in select(written_text(ti), before, rows) if once(x[1])]
     lang = ""
     skill = lang_skill(path)
     # claimed once per session even when the skill is loaded, so the transcript is read at most once
     if skill and once(Path("lang:" + skill)) and not skill_named(str(event.get("transcript_path") or ""), skill):
         lang = language_note(path, skill)
-    if not picks and not lang:
+    test = ""
+    if is_test and skill and once(Path("testing")) and not skill_named(
+            str(event.get("transcript_path") or ""), "sota-testing"):
+        test = testing_note(path)
+    if not picks and not lang and not test:
         return ""
-    text = "\n\n".join(x for x in (message(path, picks) if picks else "", lang, warn) if x)
+    text = "\n\n".join(x for x in (message(path, picks) if picks else "", lang, test, warn) if x)
     return json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse",
                                               "additionalContext": text[:LIMIT]}})
 
@@ -808,7 +836,7 @@ def replay_language(root: str) -> int:
                     continue
                 path = str(inp.get("file_path") or "")
                 sk = lang_skill(path)
-                if not sk or excluded(path):
+                if not sk or scratch(path):
                     continue
                 edited = True
                 if sk in noted or sk in named:
@@ -822,7 +850,7 @@ def replay_language(root: str) -> int:
                 later = seq[i + 1:]
                 n_after = sum(1 for _t, nm, inp in later if nm in {"Edit", "Write", "MultiEdit"}
                               and lang_skill(str(inp.get("file_path") or "")) == sk
-                              and not excluded(str(inp.get("file_path") or "")))
+                              and not scratch(str(inp.get("file_path") or "")))
                 after.append(n_after)
                 zero_after += n_after == 0
                 named_later += any(sk in json.dumps(inp) for _t, _n, inp in later)
@@ -906,23 +934,24 @@ def self_test() -> int:
         rc, c, _ = run({"tool_name": "MultiEdit", "session_id": "s5",
                         "tool_input": {"file_path": "/w/a.py", "edits": [{"old_string": "x", "new_string": "import tarfile"}]}})
         check("MultiEdit edits are read", "Zip Slip" in c)
-        for label, e in (("test file is silent", ev("s6", "/w/tests/test_export.py", "import csv")),
+        for label, e in (("test file skips the trigger rows", ev("s6", "/w/tests/test_export.py", "import csv")),
                          ("test_ prefix is silent", ev("s6", "/w/test_export.py", "import csv")),
                          # hyphenated names, this repository's own convention (scripts/test-*.sh);
                          # field-reported 2026-11-10: every test here was read as shipped code
                          # (own sessions: in s6 a first fire would hide the second, once per session)
-                         ("test- prefix is silent", ev("s6a", "/w/scripts/test-export.sh", "import csv")),
-                         ("-test suffix is silent", ev("s6b", "/w/scripts/export-test.sh", "import csv")),
-                         ("SwiftPM Tests/ is silent", ev("s6c", "/w/Tests/AppTests/StoreTests.swift", "import csv")),
-                         (".NET .Tests project is silent", ev("s6d", "/w/Shop.Api.Tests/OrderTests.cs", "import csv")),
-                         ("RSpec _spec.rb is silent", ev("s6e", "/w/lib/user_spec.rb", "import csv")),
-                         ("JUnit *Test.java is silent", ev("s6f", "/w/src/main/java/a/UserServiceTest.java", "import csv")),
+                         ("test- prefix skips the trigger rows", ev("s6a", "/w/scripts/test-export.sh", "import csv")),
+                         ("-test suffix skips the trigger rows", ev("s6b", "/w/scripts/export-test.sh", "import csv")),
+                         ("SwiftPM Tests/ skips the trigger rows", ev("s6c", "/w/Tests/AppTests/StoreTests.swift", "import csv")),
+                         (".NET .Tests project skips the trigger rows", ev("s6d", "/w/Shop.Api.Tests/OrderTests.cs", "import csv")),
+                         ("RSpec _spec.rb skips the trigger rows", ev("s6e", "/w/lib/user_spec.rb", "import csv")),
+                         ("JUnit *Test.java skips the trigger rows", ev("s6f", "/w/src/main/java/a/UserServiceTest.java", "import csv")),
                          ("scratchpad file is silent", ev("s6", "/tmp/claude-1/x/scratchpad/poc.py", "import csv")),
                          ("markdown is silent", ev("s6", "/w/README.md", "export as csv")),
                          ("no trigger is silent", ev("s6", "/w/a.py", "x = 1 + 2\n")),
                          ("other tool is silent", {"tool_name": "Bash", "tool_input": {"command": "csv"}})):
             rc, c, _ = run(e)
-            check(label, rc == 0 and c == "")
+            # a test file still gets the language and sota-testing notes, never a trigger row
+            check(label, rc == 0 and ("Its rules:" not in c if label.endswith("skips the trigger rows") else c == ""))
         # Config files: only CONFIG_ROWS fire. A generic row's words in YAML stay silent; JSON is not read.
         rc, c, _ = run(ev("s8", "/w/roles/selinux/tasks/main.yml", "- name: relax\n  shell: setenforce 0\n"))
         check("config: a host-config row fires on YAML", "02-linux-os-hardening" in c and "§6 LSMs" in c)
@@ -956,8 +985,24 @@ def self_test() -> int:
         check("language note: silent when a tool call loaded the skill", c == "")
         rc, c, _ = run(ev("L3", "/w/app/core.py", "x = 1\n", transcript=Path(t) / "missing.jsonl"))
         check("language note: an unreadable transcript still reminds", py_md in c)
-        rc, c, _ = run(ev("L4", "/w/tests/test_core.py", "x = 1\n", transcript=listing))
-        check("language note: a test file is silent", c == "")
+        # Field report 2026-12-20: a test file gets the language note and, once, the sota-testing note
+        t_md = str(ROOT.joinpath("skills", "sota-testing", "SKILL.md"))
+        rc, c, _ = run(ev("L4", "/w/tests/test_core.py", "import csv\nx = 1\n", transcript=listing))
+        check("test file: the language note fires", py_md in c)
+        check("test file: the sota-testing note fires, naming its index", t_md in c and "rule 7" in c)
+        check("test file: still no trigger row", "Its rules:" not in c)
+        rc, c, _ = run(ev("L4", "/w/tests/test_other.py", "y = 2\n", transcript=listing))
+        check("test file: the sota-testing note is once per session", c == "")
+        named_t = Path(t) / "named-testing.jsonl"
+        named_t.write_text(json.dumps({"type": "assistant", "message": {"role": "assistant", "content": [
+            {"type": "tool_use", "id": "z", "name": "Skill", "input": {"skill": "sota-testing"}}]}}) + "\n",
+            encoding="utf-8")
+        rc, c, _ = run(ev("L6", "/w/tests/test_core.py", "x = 1\n", transcript=named_t))
+        check("test file: no sota-testing note once a tool call loaded it", t_md not in c)
+        rc, c, _ = run(ev("L7", "/w/app/core.py", "x = 1\n", transcript=listing))
+        check("a shipped file never gets the sota-testing note", t_md not in c)
+        rc, c, _ = run(ev("L8", "/w/tests/notes.md", "export as csv", transcript=listing))
+        check("a non-code test path gets nothing", c == "")
         rc, c, _ = run(ev("L5", "/w/app/export.py", "import csv\nw = csv.writer(f)\n", transcript=listing))
         check("language note: combined with a rules note in one message", "01-" in c and py_md in c)
         rc, c, _ = run(ev("L6", "/w/README.md", "python code", transcript=listing))
@@ -983,7 +1028,7 @@ def self_test() -> int:
             _rc, c, _e = run({"tool_name": "Write", "session_id": "f05t-" + rel.replace("/", "_"),
                               "cwd": "/Users/dev/test/app",
                               "tool_input": {"file_path": "/Users/dev/test/app/" + rel, "content": csv_src}})
-            check("F-05: a test file inside the project (%s) still gets none" % rel, c == "")
+            check("F-05: a test file inside the project (%s) still gets no trigger row" % rel, "rules/01" not in c)
         check("F-05: a scratchpad outside the project stays excluded",
               excluded("/Volumes/x/claude/s/1/scratchpad/poc.py", "/Users/dev/work/app"))
         check("F-05: a git work tree under test/ reads relative to its root",

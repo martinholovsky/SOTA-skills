@@ -1008,7 +1008,11 @@ def markdown(r: dict) -> str:
     L += ["", "| Library file | First (turn) | How | Checklist read | Re-read after last edit | Probes run |",
           "|---|---|---|---|---|---|"]
     for f in r["files"]:
-        how = ", ".join(sorted({a["tool"] for a in f["accesses"]}))
+        # the access kind beside the tool, unless it read: `sed … | grep` is a search, and a bare
+        # `Bash:sed` here read as a read beside the hook section's "searched or mentioned only"
+        # (field report 2026-12-20; both sections already shared the kind)
+        how = ", ".join(sorted({a["tool"] + ("" if a["kind"] in {"read", "invoke"} else f" ({a['kind']})")
+                                for a in f["accesses"]}))
         probes = f"{len(f['probes_run'])}/{f['probes_total']}" if f["probes_total"] else "-"
         L.append(f"| `{f['file']}` | {f['first']} ({f['first_turn']}) | {how} | {f['checklist_read']} "
                  f"| {f['checklist_reread_after_last_edit']} | {probes} |")
@@ -1746,6 +1750,15 @@ def self_test() -> int:
         crn = next((a for a in r6h["hooks"]["acts"] if a["hook"] == "code-rules-hook.py" and a["kind"] == "context"), {})
         check(crn.get("touched_only") == [cs21] and f"`{cs21}` (not read; searched or mentioned only)" in markdown(r6h),
               f"a named file only searched is labelled so: {crn}")
+        check(f"| `{cs21}` |" in markdown(r6h) and "| Bash:grep (search) |" in markdown(r6h),
+              "the file table names a search as one, matching the hook section")
+        hl6b = hl + [asst("2026-01-02T00:00:11Z", tu("h_sedgrep", "Bash",
+                                                    {"command": f"sed -n '1,200p' /x/{cs21} | grep -n upload"}))]
+        ph6b = Path(d) / "hooks6b.jsonl"
+        ph6b.write_text("\n".join(json.dumps(x) for x in hl6b) + "\n", encoding="utf-8")
+        md6b = markdown(build(parse([ph6b]), ROOT))
+        check("| Bash:sed (search) |" in md6b and "(not read; searched or mentioned only)" in md6b,
+              "a reader piped into grep is a search in both sections")
         check(f"`{cs21}` (never read)" in markdown(rh), "a named file the session never touched still reads never read")
         mdh = markdown(rh)
         check("### Hooks that acted" in mdh and "followed yes" in mdh, "the hooks section is printed")

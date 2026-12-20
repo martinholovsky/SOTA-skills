@@ -5,6 +5,20 @@ All notable changes to SOTA-skills are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- **Field report intake (an unattended session on a Python security-testing CLI).** The code-rules hook
+  no longer goes silent on a test file: it still skips the trigger rows there, but gives the language
+  note and, once per session, a note naming `sota-testing` when no tool call has loaded it. Replayed
+  over 482 local transcripts first: 43 of the 63 sessions that wrote a test file had not loaded
+  `sota-testing` before the first one. `/sota-resume` step 4.1 (which `/sota-auto` follows) asks for
+  the list of rules files loaded before an item's commit. `/sota-close` step 3b now states the light
+  threat model it builds (an entry-point table and the assumptions the code implies) instead of citing
+  two texts that disagree, and step 6 says a written SHA must name a commit on the default branch,
+  since a rebase merge rewrites branch commits (reproduced). The session-load audit's file table
+  prints the access kind, so a reader piped into `grep` shows as a search there too. Ledger:
+  `docs/ADOPTION-LOG.md`, 2026-12-20.
+
 ## [1.69.2] - 2026-12-20
 
 **Front door checked:** install.sh · verify-setup · sota-close · ADOPTION-LOG

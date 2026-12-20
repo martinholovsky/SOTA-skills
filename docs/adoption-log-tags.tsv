@@ -442,3 +442,10 @@ cd1d0d55fd1a	status-lost,instrument-defect,in-context-broken	F1: `/sota-close` s
 39c57e46821c	hook-false-trigger	F3(a): three new bare-keyword false triggers (`_PERMISSION_CWES`, `seccomp` in a
 d34f279807b8	hook-blind-spot	F3(b): a new trigger row for a log announcing a skipped missing tool, pointing a
 c96c1d90d8da	hook-false-trigger	F3 (outcome note): none of the 6 relayed notes were read; in 4 of them the match
+cc1a525f6ccb	routing-miss,hook-blind-spot	F1: a session that writes only test files never gets the language note or a note
+8394ff0a0c9e	routing-miss,in-context-broken	F1 (optional): a "list what you loaded" checkpoint before an unattended item's c
+4c55d4f6391a	in-context-broken,worked	F2: `\b` under `git grep -E` twice with rules/06 §2f read 78 s earlier; `zsh-equ
+079864505b11	library-wrong	F3: `/sota-close` step 3b builds "the model its AUDIT mode reconstructs (rules/0
+339ef184df48	coverage-gap,unverified-claim	F4: a SHA pinned in an evidence README and a report named a branch commit that t
+fbd9f7c054de	worked	F5: `/sota-close` step 1's candidate shapes caught three wrong claims before the
+a64d90a4877b	instrument-defect	F6: the session-load audit's file table credits `sota-python/SKILL.md` as read (

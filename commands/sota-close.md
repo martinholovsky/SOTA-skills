@@ -184,10 +184,12 @@ only. Report its status line, then act on it:
 - **`no-code`, `declined` or `current`**: one line, nothing to do. A decline stays until someone
   deletes its line; do not ask again.
 - **`missing`** (no model, and no decline recorded): offer it **once**, in one question with three
-  answers. **Yes**: invoke the `sota-threat-modeling` skill, build the model its AUDIT mode
-  reconstructs (rules/06), at the depth `/sota-audit` step 3 calls the light model unless the
-  operator asks for the full one, write it with a `Covers: <HEAD sha>` line, and add `Threat
-  model: <path>` to the agent file. **Not now**: nothing is written, and the next close asks
+  answers. **Yes**: invoke the `sota-threat-modeling` skill and build the light model
+  `/sota-audit` step 3 defines, from the **code**, not the docs: one table of entry point ·
+  authn/authz checkpoint (`file:line`) · asset or store reached · privilege it runs with, then the
+  assumptions the code implies, each checked against the code or config or marked **unverified**.
+  Build the full reconstruction (`sota-threat-modeling` rules/06) only if the operator asks for it.
+  Write it with a `Covers: <HEAD sha>` line, and add `Threat model: <path>` to the agent file. **Not now**: nothing is written, and the next close asks
   again. **No**: write `Threat model: declined <date>: <the operator's reason>` in the agent file,
   outside any generated block, so no later close asks. **Where it lives is the operator's
   call** on a public or broadly shared repository (`sota-threat-modeling` rules/05 §1: the full
@@ -302,6 +304,12 @@ result either: `$?` after a pipeline is the *last stage's* status. The chain mus
 and the two SHAs must match. If the commit ran in an earlier call, compare with the SHA that
 call printed, not with HEAD now. If the branch needs a PR, open it or say plainly that it is
 unlanded.
+
+**A SHA you write down names a commit on the default branch.** A pin in an evidence file, a
+report, an undo range or a `Covers:` line that names a branch commit dies with the merge: a
+rebase or squash merge rewrites every SHA, and the old one survives only while its branch ref
+does. Write it after the merge, from `main`, or re-pin it then (`git merge-base --is-ancestor
+<sha> origin/main` must succeed).
 
 ## Finally
 
