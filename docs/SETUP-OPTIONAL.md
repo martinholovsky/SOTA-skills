@@ -268,9 +268,11 @@ all falsely: an open `0.0.0.0/0`, a wildcard IAM action, public or unencrypted s
 locks a table. Each fires on its construct only (measured on local files first), and never on
 ordinary code. SurrealQL is the one exception (since 2026-12-13, hook-only): its row fires on a
 `.surql` file and also on SurrealQL inside code strings (`DEFINE`, `type::record(`, `<record>` casts,
-`RELATE`, `SCHEMAFULL`, typed binds), naming `sota-databases` rules/08. Test files and an agent's
-`scratchpad/` are skipped: what matters is the shipped code (scratchpad since 2026-10-23, after five
-false triggers there).
+`RELATE`, `SCHEMAFULL`, typed binds), naming `sota-databases` rules/08. An agent's `scratchpad/` is
+skipped (since 2026-10-23, after five false triggers there), and test files skip these rows: what
+matters is the shipped code. Since 2026-12-20 a test file still gets the language-skill note and, once
+per session, a note naming `sota-testing` when no tool call has loaded it: over 482 local
+transcripts, 43 of the 63 sessions that wrote a test file had not loaded it before the first one.
 
 **Since 2026-10-21 it also ships the zsh EQUALS hook**, on by default (`scripts/zsh-equals-hook.py`,
 a `PreToolUse` hook on `Bash`). zsh rewrites an unquoted word starting with `=` to a command's path
