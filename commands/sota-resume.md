@@ -158,6 +158,10 @@ For each agreed item:
    it names for that change's language and domain: the skills this command loads route its searches,
    not the code an item turns out to need (field-reported 2026-12-13: 11 prompts through library
    commands, 11 `.py` edits, the router never invoked).
+   Naming the route is not loading it: before the item's commit, list the rules files you loaded
+   for it (the router's BUILD step 4). An empty list for a language you wrote, or no `sota-testing`
+   when the item wrote tests, means go back (field-reported 2026-12-20: "Routing: sota-python +
+   sota-testing" written, neither loaded, two test files merged).
 2. **Run this project's own verification** — find its entry point, do not assume one.
    `Makefile`, `package.json` scripts, `justfile`, `tox.ini`, `noxfile.py`, `.pre-commit-config.yaml`,
    and above all `.github/workflows/*` — CI is the definition of "passing" that actually
