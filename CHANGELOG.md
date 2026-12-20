@@ -5,7 +5,14 @@ All notable changes to SOTA-skills are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.69.3] - 2026-12-20
+
+**Front door checked:** sota-testing · sota-close · sota-resume · session-load-audit · threat model
+
+- **Threat model re-pinned.** `docs/threat-model.md` now covers a059f8d2 and gains T16: the installer
+  deleting or replacing a skill-named folder it did not install, mitigated by the ownership check and
+  its CI test from the second review intake. The hook and installer changes behind it were found by
+  reading the model's own re-model list: `threat-model-check.py` flagged only `session-load-audit.py`.
 
 - **Field report intake (an unattended session on a Python security-testing CLI).** The code-rules hook
   no longer goes silent on a test file: it still skips the trigger rows there, but gives the language
@@ -13423,6 +13430,7 @@ Releases **1.10.0 and earlier** are archived: 1.10.0–1.5.0 in
 [docs/CHANGELOG-archive.md](docs/CHANGELOG-archive.md), 1.4.0 and earlier in
 [docs/CHANGELOG-archive-2.md](docs/CHANGELOG-archive-2.md).
 
+[1.69.3]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.69.3
 [1.69.2]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.69.2
 [1.69.1]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.69.1
 [1.69.0]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.69.0
