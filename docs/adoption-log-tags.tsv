@@ -434,3 +434,6 @@ f43d48597ebf	instrument-defect	F1: `session-load-audit.py` reads only the Claude
 dc2816fe7bf7	routing-miss,in-context-broken	F2: the router loaded and no domain skill followed on operational work (a harnes
 99f6637509c4	coverage-gap	F3: `A && B && nohup cmd &` runs the whole list in a background subshell, so var
 52d78223ac66	coverage-gap	F4: `/sota-close` step 6 assumes a git work folder
+c050e09294f3	instrument-defect,coverage-gap	F1: a staleness check run monthly, with a day-accurate age compared by `>`, reports up to a month late
+32f78c9dc1d6	unverified-claim,in-context-broken	F2: a count restated from memory in a chat message, with router principle 7 loaded
+08451c027d8d	instrument-defect	F4: `session-load-audit.py --diff` cannot attribute Edit/Write calls made in a worktree removed after merge
