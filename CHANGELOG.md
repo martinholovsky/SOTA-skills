@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Intake of a second external review of v1.68.2 (17 findings).** `install.sh` no longer deletes or
+  replaces a skill-named folder or link it did not install. A non-interactive run or `--yes` keeps it
+  and says so; interactively it asks, default no, and moves a folder to
+  `~/.local/share/sota-skills/replaced/` instead of deleting it. `scripts/test-install-ownership.sh`
+  runs in CI and failed 4 of 8 against the old installer. `--update` refuses a checkout with staged
+  changes, which it used to unstage. A `--copy` install no longer offers the live-checkout MCP server
+  unless `--mcp` asks for it. `sota-databases` rules/02 gains the partitioned-table exception to
+  `CREATE INDEX CONCURRENTLY`, reproduced on PostgreSQL 19.0. The stock-Mac smoke test now requires a
+  clean reachability footer; it used to accept any footer starting with `PASS`. The MCP inventory
+  test compares the exact URI set, and `verify-setup.sh` 1f needs a readable `SKILL.md` (new part-B
+  probe). `init-gates.sh` writes one scoped JS audit per lockfile. Generated command skills check that
+  the command was invoked instead of asserting it. The claims gate names the IDs it skipped. Docs drift
+  fixed in `/sota-report`, `docs/` and `WHY-IT-WORKS.md`. Ledger: `docs/ADOPTION-LOG.md`, 2026-12-20.
+
 - **`sota-devsecops` rules/09 §2d: a scheduled check fires on its run dates, not on its threshold.** Two
   delays stack, the schedule and a strict comparison on a whole-unit age, so a freshness or expiry check
   compares with `>=` and is tested on a fake clock set to the run dates either side of the threshold.

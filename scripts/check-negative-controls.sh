@@ -2049,6 +2049,13 @@ vs_probe_partial "a skill is a copied snapshot, not a link" "1e. install is live
 # here, which is the whole report: the Claude install is invisible to Copilot CLI.
 rm -rf "$VS/uhome/.agents"
 vs_probe_partial "another agent present, ~/.agents/skills empty" "1f. other agents reach skills"
+# 1f: every name is present in ~/.agents/skills but as an empty folder, no SKILL.md — what
+# an interrupted copy or a hand-made placeholder leaves. Existence alone passed until 2026-12-20
+# (external review A13); the row now requires a readable SKILL.md per skill.
+for _s in sota sota-testing sota-golang; do
+  rm -f "$VS/uhome/.agents/skills/$_s"; mkdir -p "$VS/uhome/.agents/skills/$_s"
+done
+vs_probe_partial "the shared agents skills dir holds empty folders named like the skills" "1f. other agents reach skills"
 # 1f, Antigravity: ~/.agents/skills is complete, but Antigravity's own skills path is
 # empty — the gap a ~/.agents-only installer leaves (the 2026-10-06 external review).
 rm -rf "$VS/uhome/.gemini/antigravity-cli/skills"

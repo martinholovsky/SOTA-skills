@@ -32,7 +32,7 @@ set -uo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
-ran=0; failed=0; skipped=0
+ran=0; failed=0; skipped=0; skipped_ids=""
 
 pass() { printf '  [%s] %s — holds\n' "$1" "$2"; ran=$((ran + 1)); }
 fail() {
@@ -41,7 +41,7 @@ fail() {
   printf '        %s\n' "$4"
   ran=$((ran + 1)); failed=$((failed + 1))
 }
-skip() { printf '  [%s] %s — SKIPPED: %s\n' "$1" "$2" "$3"; skipped=$((skipped + 1)); }
+skip() { printf '  [%s] %s — SKIPPED: %s\n' "$1" "$2" "$3"; skipped=$((skipped + 1)); skipped_ids="${skipped_ids:+$skipped_ids }$1"; }
 
 fresh() { local d="$WORK/$1"; rm -rf "$d"; mkdir -p "$d"; printf '%s' "$d"; }
 
@@ -614,4 +614,10 @@ if [ "$failed" -ne 0 ]; then
   echo "      blocker, not a caveat (docs/ADOPTION-LOG.md, 2026-09-13)."
   exit 1
 fi
-echo "PASS: every executable claim still holds on this host."
+# "every claim" only when every claim ran: a skip is a claim this host did not test, and a pass
+# that hid it read as full coverage (external review A08, 2026-12-20).
+if [ "$skipped" -eq 0 ]; then
+  echo "PASS: every executable claim still holds on this host."
+else
+  echo "PASS: the $ran claims that ran still hold on this host; $skipped did not run here (IDs: $skipped_ids) — see SKIPPED above."
+fi

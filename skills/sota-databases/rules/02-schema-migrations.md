@@ -115,6 +115,19 @@ DROP INDEX CONCURRENTLY old_idx;
   migration idempotent: drop invalid index if present, then create.
 - Unique constraints on live tables: `CREATE UNIQUE INDEX CONCURRENTLY` then
   `ALTER TABLE ... ADD CONSTRAINT ... UNIQUE USING INDEX ...`.
+- **A partitioned table is the exception: CONCURRENTLY is refused on the parent.**
+  PostgreSQL rejects it (`cannot create index on partitioned table … concurrently`,
+  reproduced 2026-12-20 on PostgreSQL 19.0, supported to 2031-11-19; the docs say concurrent
+  builds on partitioned tables "are currently not supported"). Build it in three steps, so no
+  step blocks writes for a whole build:
+  ```sql
+  CREATE INDEX orders_user_idx ON ONLY orders (user_id);           -- parent only: metadata, marked INVALID
+  CREATE INDEX CONCURRENTLY orders_2026_user_idx ON orders_2026 (user_id);  -- each partition
+  ALTER INDEX orders_user_idx ATTACH PARTITION orders_2026_user_idx;        -- each partition
+  ```
+  The parent turns valid once every partition has an attached index (`pg_index.indisvalid`),
+  and a partition created later gets a matching index automatically. A failed leaf build is
+  the invalid-index case above, per partition: drop it and rebuild that leaf before attaching.
 
 ### Worked example: `int` → `bigint` PK on a hot table (the full sequence)
 The most common forced rewrite. Memorize the shape; it generalizes to any
@@ -199,7 +212,7 @@ WHERE events.user_id = u.id
 | Change type | New column + trigger dual-write + backfill + swap |
 | Add NOT NULL | CHECK NOT VALID → VALIDATE → SET NOT NULL; from PG18, `ADD CONSTRAINT … NOT NULL col NOT VALID` → VALIDATE (the catalog reports NOT NULL before VALIDATE) |
 | Add FK/CHECK | NOT VALID → VALIDATE CONSTRAINT |
-| Add index | CREATE INDEX CONCURRENTLY (non-transactional migration) |
+| Add index | CREATE INDEX CONCURRENTLY (non-transactional migration); on a partitioned table, `ON ONLY` the parent, CONCURRENTLY per partition, then `ATTACH PARTITION` (§2) |
 | Add unique | UNIQUE INDEX CONCURRENTLY → ADD CONSTRAINT USING INDEX |
 | Drop default / change default | Safe, metadata only |
 | Partitioning an existing table | New partitioned table + dual-write + backfill + swap, or pg_partman/logical replication route |
@@ -298,7 +311,9 @@ The expand/contract and lock-timeout doctrines are identical; mechanics differ:
       not-null constraint added `NOT VALID` is VALIDATEd soon after, and nothing reads
       `is_nullable`/`attnotnull` in between: both report NOT NULL while NULL rows remain (§2).
 - [ ] All index builds on live tables use CONCURRENTLY in non-transactional
-      migrations; no INVALID indexes present in the catalog, and a re-run drops
+      migrations, except on a partitioned parent, which PostgreSQL refuses: there `ON ONLY`
+      the parent, CONCURRENTLY per partition, `ATTACH PARTITION` each, and the parent is valid
+      at the end; no INVALID indexes present in the catalog, and a re-run drops
       an invalid leftover before re-creating; unique constraints added via
       `CREATE UNIQUE INDEX CONCURRENTLY` + `ADD CONSTRAINT … USING INDEX` (§2).
 - [ ] Backfills batched by keyset, idempotent, resumable, throttled against

@@ -135,7 +135,16 @@ r = run([INIT, {"jsonrpc": "2.0", "id": 1, "method": "resources/list"},
          {"jsonrpc": "2.0", "id": 5, "method": "resources/read", "params": {"uri": 123}},
          {"jsonrpc": "2.0", "id": 6, "method": "ping"}])
 uris = [x["uri"] for x in r[1]["result"]["resources"]]
-check("resources cover every rules file", len(uris) > 300 and all(u.startswith("sota://skills/") for u in uris), str(len(uris)))
+# The exact set, from an independent disk inventory: a floor (`> 300`) let a missing rules file
+# pass, and so would a duplicate standing in for it (external review A13, 2026-12-20).
+_skills = SERVER.parent.parent / "skills"
+expected = {"sota://skills/%s" % f.relative_to(_skills).as_posix()
+            for pattern in ("*/SKILL.md", "*/rules/*.md") for f in _skills.glob(pattern)}
+check("resources are exactly every SKILL.md and rules file, once each",
+      len(expected) > 300 and len(uris) == len(set(uris)) and set(uris) == expected,
+      "%d listed, %d distinct, %d on disk; missing %s, extra %s" % (
+          len(uris), len(set(uris)), len(expected),
+          sorted(expected - set(uris))[:3], sorted(set(uris) - expected)[:3]))
 check("resource read", "# 05" in r[2]["result"]["contents"][0]["text"])
 check("traversal uri rejected", r[3].get("error", {}).get("code") == -32002)
 check("file:// uri rejected", r[4].get("error", {}).get("code") == -32002)

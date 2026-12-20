@@ -149,8 +149,16 @@ skill directory) and prune links to removed ones — pull and re-link at once:
 ```
 
 It's idempotent: re-running only links what's new and prunes what's gone, and
-never touches symlinks it didn't create (`--copy` snapshots don't auto-update —
-re-run to refresh). With always-on routing enabled, a re-run also **refreshes
+never replaces a skill-named entry it did not install (`--copy` snapshots don't auto-update —
+re-run to refresh). *Its own* means a link into this checkout or another clone of the library,
+a dangling link, or a copy carrying the `.sota-skill` marker the installer writes into each copied
+skill (or, for a copy made before the marker, a stamped folder and a matching `name:`). Anything
+else with a skill's name, such as your own `sota/` directory, is kept and reported, and a
+non-interactive run or `--yes` keeps it. Interactively it asks first, default no: a link is
+replaced without touching its target, a real directory is moved aside to
+`~/.local/share/sota-skills/replaced/`, never deleted. A copy is refreshed by building the new one
+beside it and swapping, so a failed refresh leaves the previous copy in place, and the next
+run clears what an interrupted one left behind. With always-on routing enabled, a re-run also **refreshes
 the managed routing directive and reminder hook in place** when their wording
 changes upstream — prompting first, backing up, touching only the managed
 block; a hook you customized is left untouched. Before it asks anything, a re-run

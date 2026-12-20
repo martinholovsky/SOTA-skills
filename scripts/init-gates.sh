@@ -126,11 +126,35 @@ PYRUN=""
 if has '(^|/)uv\.lock$' || (has '(^|/)pyproject\.toml$' && grep -qs '\[tool\.uv\]' pyproject.toml); then
   PYRUN="uv run "
 fi
-# JS: pick the audit command for the detected package manager.
-JS_AUDIT="npm audit --audit-level=high --omit=dev"
-has '(^|/)pnpm-lock\.yaml$' && JS_AUDIT="pnpm audit --audit-level high --prod"
-has '(^|/)yarn\.lock$'      && JS_AUDIT="yarn npm audit --severity high"
-has '(^|/)bun\.lockb?$'     && JS_AUDIT="bun audit"   # bun.lock (>=1.2 text) or legacy bun.lockb
+# JS: one audit per lockfile, run in that lockfile's directory with its own manager. A single
+# repo-wide pick (the last manager matched, run at the root) audited the wrong package, or with
+# the wrong manager, when a repo holds independent packages: web/pnpm-lock.yaml beside
+# ui/yarn.lock got one root `yarn npm audit` (external review A09, reproduced 2026-12-20). A
+# workspace has one lockfile at its root, so it still gets one root command. No lockfile at all:
+# a root `npm audit`, as before. A directory name outside [A-Za-z0-9._/-] is not written into a
+# shell command; it is listed for the user to add by hand.
+js_audit_cmd() {  # $1 lockfile basename
+  case "$1" in
+    pnpm-lock.yaml) echo "pnpm audit --audit-level high --prod" ;;
+    yarn.lock)      echo "yarn npm audit --severity high" ;;
+    bun.lock|bun.lockb) echo "bun audit" ;;   # bun.lock (>=1.2 text) or legacy bun.lockb
+    *)              echo "npm audit --audit-level=high --omit=dev" ;;
+  esac
+}
+JS_AUDITS=""      # lines of "dir<TAB>command"; dir "." is the root
+JS_AUDIT_SKIPPED=""
+while IFS= read -r lf; do
+  [ -n "$lf" ] || continue
+  case "$lf" in node_modules/*|*/node_modules/*) continue ;; esac
+  ld="$(dirname "$lf")"
+  case "$ld" in *[!A-Za-z0-9._/-]*) JS_AUDIT_SKIPPED="${JS_AUDIT_SKIPPED:+$JS_AUDIT_SKIPPED, }$ld"; continue ;; esac
+  JS_AUDITS="$JS_AUDITS$ld	$(js_audit_cmd "$(basename "$lf")")
+"
+done <<EOF_LOCKS
+$(grep -E '(^|/)(package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?)$' <<<"$FILES" | LC_ALL=C sort || true)
+EOF_LOCKS
+[ -n "$JS_AUDITS" ] || JS_AUDITS=".	$(js_audit_cmd none)
+"
 
 # --- block generation --------------------------------------------------------
 emit_block() {
@@ -288,15 +312,26 @@ YAML
         stages: [pre-push]
 YAML
     fi
-    cat <<YAML
-      - id: sota-js-audit
-        name: dependency audit (high+)
-        entry: ${JS_AUDIT}
+    while IFS='	' read -r jd jc; do
+      [ -n "$jc" ] || continue
+      if [ "$jd" = "." ]; then jid="sota-js-audit"; jname="dependency audit (high+)"; jentry="$jc"
+      else
+        jid="sota-js-audit-$(printf '%s' "$jd" | tr '/.' '--')"
+        jname="dependency audit (high+): $jd"
+        jentry="bash -c 'cd $jd && $jc'"
+      fi
+      cat <<YAML
+      - id: ${jid}
+        name: ${jname}
+        entry: ${jentry}
         language: system
         pass_filenames: false
         always_run: true
         stages: [pre-push]
 YAML
+    done <<EOF_AUD
+$JS_AUDITS
+EOF_AUD
   fi
 
   if [ "$USE_SH" -eq 1 ]; then
@@ -431,6 +466,8 @@ if [ -z "$detected" ]; then
 fi
 
 log "detected:$detected gitleaks zizmor$([ "$DOCS_GATE" -eq 1 ] && echo ' +docs-gate')"
+[ "$USE_JS" -eq 1 ] && [ -n "$JS_AUDIT_SKIPPED" ] \
+  && warn "no dependency audit written for lockfile folder(s) with unusual characters: $JS_AUDIT_SKIPPED — add one by hand"
 HAS_WORKFLOWS=0
 has '(^|/)\.github/workflows/[^/]+\.ya?ml$' && HAS_WORKFLOWS=1
 block_file="$(mktemp)"

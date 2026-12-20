@@ -392,6 +392,13 @@ jobs:
         # status it posts; watched to fail first on 2026-12-09 (three cases, fixed before landing).
         run: python3 scripts/local-ci.py --self-test
 
+      - name: Prove install.sh keeps a skill-named entry it did not install
+        # A non-interactive install deleted a user's own `sota/` directory at exit 0 in copy and link
+        # mode until 2026-12-20 (external review A01). Eight cases in throwaway HOMEs: foreign
+        # directories and links survive, including under --yes, and what the installer owns is still
+        # replaced. Watched to fail first: 4 of 8 against the previous install.sh.
+        run: scripts/test-install-ownership.sh
+
       - name: Prove the plugin-dist checker and publisher still refuse their known-bads
         # plugin-dist.yml runs both at release; here they run on every PR so a broken gate is found
         # before a tag needs it. The checker's 23 known-bads each fail their own check and nothing

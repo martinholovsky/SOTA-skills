@@ -492,6 +492,8 @@ fi
 # — vendor docs fetched 2026-09-29, table in docs/MULTI-AGENT.md. So an install that
 # passes check 1 is invisible to them, which is what the field report found.
 # Detection is by the agent's home directory, honouring the documented overrides.
+# A skill counts only where its SKILL.md is readable: an empty folder of the right name passed
+# until 2026-12-20 (external review A13), as check 1 already required for ~/.claude/skills.
 # PARTIAL, never FAIL: this library is native to Claude Code, and another agent
 # being installed is not evidence the user wants the skills in it.
 oa_found=""
@@ -506,12 +508,12 @@ oa_dir="$HOME/.agents/skills"
 # Each surface whose home exists must reach the router through its OWN path.
 ag_have=""; ag_lack=""
 if [ -d "$HOME/.gemini/config" ] || [ -d "$HOME/.gemini/antigravity" ]; then
-  if [ -e "$HOME/.gemini/config/skills/sota" ] || [ -e "$HOME/.gemini/antigravity/skills/sota" ]; then
+  if [ -f "$HOME/.gemini/config/skills/sota/SKILL.md" ] || [ -f "$HOME/.gemini/antigravity/skills/sota/SKILL.md" ]; then
     ag_have="Antigravity app/IDE"
   else ag_lack="Antigravity app/IDE (~/.gemini/config/skills)"; fi
 fi
 if [ -d "$HOME/.gemini/antigravity-cli" ]; then
-  if [ -e "$HOME/.gemini/antigravity-cli/skills/sota" ]; then
+  if [ -f "$HOME/.gemini/antigravity-cli/skills/sota/SKILL.md" ]; then
     ag_have="${ag_have:+$ag_have, }Antigravity CLI"
   else ag_lack="${ag_lack:+$ag_lack, }Antigravity CLI (~/.gemini/antigravity-cli/skills)"; fi
 fi
@@ -526,10 +528,10 @@ else
     for s in "$LIB_ROOT"/skills/*/; do
       [ -d "$s" ] || continue
       nm="$(basename "$s")"
-      if [ -e "$oa_dir/$nm" ]; then oa_n=$((oa_n + 1)); else oa_missing="${oa_missing:+$oa_missing, }$nm"; fi
+      if [ -f "$oa_dir/$nm/SKILL.md" ]; then oa_n=$((oa_n + 1)); else oa_missing="${oa_missing:+$oa_missing, }$nm"; fi
     done
   fi
-  if [ ! -e "$oa_dir/sota" ]; then
+  if [ ! -f "$oa_dir/sota/SKILL.md" ]; then
     row "PARTIAL" "1f. other agents reach skills" \
       "found $oa_found, but $oa_dir has no sota router — the one skills path they all document is empty; run scripts/install.sh --target all"
   elif [ -n "$oa_missing" ]; then

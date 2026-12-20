@@ -48,6 +48,16 @@ case "$v" in
   3.*) ;;
   *) err "/bin/bash is $v, not 3.x — this check no longer tests the bash a stock Mac runs; revisit it"; exit 1 ;;
 esac
+# The reach-only footer always STARTS with "PASS" ("PASS 0 · FAIL 1 · PARTIAL 0" included), so
+# matching ^PASS accepted a failed install (external review A07, 2026-12-20). The verdict needs
+# at least one pass and no failure; the separators are matched as any non-space run, so the
+# check does not depend on the locale reading the middle dot as one character.
+reach_ok() { grep -qE '^PASS [1-9][0-9]* [^ ]+ FAIL 0 [^ ]+ PARTIAL 0$' "$@"; }
+for bad in 'PASS 0 · FAIL 1 · PARTIAL 0' 'PASS 42 · FAIL 1 · PARTIAL 0' 'PASS 42 · FAIL 0 · PARTIAL 2' 'PASS 0 · FAIL 0 · PARTIAL 0'; do
+  if printf '%s\n' "$bad" | reach_ok; then err "the reachability predicate accepts '$bad' — fix reach_ok"; exit 1; fi
+done
+printf '%s\n' 'PASS 42 · FAIL 0 · PARTIAL 0' | reach_ok \
+  || { err "the reachability predicate rejects a clean footer — fix reach_ok"; exit 1; }
 home="$(mktemp -d)"
 trap 'rm -rf "$home"' EXIT
 rc=0
@@ -59,8 +69,8 @@ if [ "$rc" -ne 0 ]; then
   cat "$home/out" "$home/err"; err "install.sh exited $rc under /bin/bash $v"; fail=1
 elif grep -nE 'syntax error|command substitution:|unbound variable|command not found|bad substitution' "$home/out" "$home/err"; then
   err "install.sh (or the verify-setup it runs) printed a shell error under /bin/bash $v (above)"; fail=1
-elif ! grep -q '^PASS' "$home/out"; then
-  cat "$home/out" "$home/err"; err "no reachability PASS line — the install did not complete"; fail=1
+elif ! reach_ok "$home/out"; then
+  cat "$home/out" "$home/err"; err "no clean reachability footer (at least one PASS, FAIL 0, PARTIAL 0) — the install did not reach every skill"; fail=1
 else
   echo "ok: install.sh (and its verify-setup --reach-only) ran clean under /bin/bash $v"
 fi

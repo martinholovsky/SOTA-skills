@@ -59,7 +59,7 @@ skill, *scope* to one rule file, or *stack* an exact combo.
 
 > Create profiles/<name>.md for my stack: <stores, auth, platform, policies>.
 
-> Add a new skill for <domain>, same structure: SKILL.md + rules/ under 500 lines
+> Add a new skill for <domain>, same structure: SKILL.md + rules/ at most 500 lines each
 > each, claims web-verified.
 
 **Tips:**
