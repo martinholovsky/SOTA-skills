@@ -283,16 +283,25 @@ describes the change:
 - the command and its result for any number the message states;
 - what is still open, in one line.
 
-Then confirm the push landed, which is a different fact from "the push command ran":
+Then confirm the commit exists and the push landed: two facts, and checking the second cannot
+see the first. A commit a pre-commit hook refused leaves HEAD where it was, a push of the
+unchanged branch exits 0, and the two SHAs then match the *previous* commit (field-reported twice,
+2026-10-22 and 2026-12-20; reproduced on git 2.55). So record HEAD first and require it to move:
 
 ```sh
-git push -u origin "$(git rev-parse --abbrev-ref HEAD)" && git rev-parse HEAD '@{u}'
+before=$(git rev-parse HEAD)
+git commit -F msg.txt \
+  && git push -u origin "$(git rev-parse --abbrev-ref HEAD)" \
+  && [ "$(git rev-parse HEAD)" != "$before" ] \
+  && git rev-parse HEAD '@{u}'
 ```
 
 `&&`, never `;` — `;` ignores exit status, and a gate-then-act chain written with it will
 report success after a printed FAIL. Do not pipe the push through `tail`/`head` and read the
-result either: `$?` after a pipeline is the *last stage's* status. The two SHAs must match. If
-the branch needs a PR, open it or say plainly that it is unlanded.
+result either: `$?` after a pipeline is the *last stage's* status. The chain must reach the end
+and the two SHAs must match. If the commit ran in an earlier call, compare with the SHA that
+call printed, not with HEAD now. If the branch needs a PR, open it or say plainly that it is
+unlanded.
 
 ## Finally
 

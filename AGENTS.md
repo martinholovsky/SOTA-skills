@@ -2,8 +2,8 @@
 
 Operational guidance for AI assistants (and humans) working **on** this repository. This
 is the SOTA-skills library — Markdown skills that an AI assistant reads to build and
-audit software. There is no application to run; changes are edits to Markdown held to a
-few hard invariants. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full conventions.
+audit software, plus the hooks, installer and scripts that run on the user's machine
+([SECURITY.md](SECURITY.md)). Changes are held to a few hard invariants. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full conventions.
 
 This file is the single source of truth for every agent: tools that follow the
 [AGENTS.md standard](https://agents.md) (Codex, Cursor, Copilot, …) read it directly,

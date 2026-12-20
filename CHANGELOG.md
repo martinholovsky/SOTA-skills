@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Field report intake (a vulnerability-scanner build session), plus two review deferrals closed.**
+  `/sota-close` step 6 now records HEAD before the commit and requires it to move. The old check
+  printed matching SHAs after a commit a pre-commit hook refused (reproduced with a control arm;
+  the second report of it). Router principle 7 names the commit message, the one place a claim
+  cannot be corrected afterwards. Four new known false triggers join the code-rules hook's
+  self-test. A proposed skip-log trigger was replayed over 478 transcripts and deferred: it fired
+  mostly on skips that already warn. `AGENTS.md` no longer says there is no application to run
+  (review A05). `check-claims.sh --ci-host` makes each CI job fail when it skips a claim in its
+  declared share, and both fail on a claim in no share (review A08). Ledger:
+  `docs/ADOPTION-LOG.md`, 2026-12-20.
+
 - **Intake of a second external review of v1.68.2 (17 findings).** `install.sh` no longer deletes or
   replaces a skill-named folder or link it did not install. A non-interactive run or `--yes` keeps it
   and says so; interactively it asks, default no, and moves a folder to

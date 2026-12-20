@@ -437,3 +437,8 @@ dc2816fe7bf7	routing-miss,in-context-broken	F2: the router loaded and no domain 
 c050e09294f3	instrument-defect,coverage-gap	F1: a staleness check run monthly, with a day-accurate age compared by `>`, reports up to a month late
 32f78c9dc1d6	unverified-claim,in-context-broken	F2: a count restated from memory in a chat message, with router principle 7 loaded
 08451c027d8d	instrument-defect	F4: `session-load-audit.py --diff` cannot attribute Edit/Write calls made in a worktree removed after merge
+cd1d0d55fd1a	status-lost,instrument-defect,in-context-broken	F1: `/sota-close` step 6's `git push … && git rev-parse HEAD '@{u}'` prints two 
+03d7430ac86f	unverified-claim,in-context-broken,worked	F2: three overstated claims (an aggregate status in a commit subject, "confirmed
+39c57e46821c	hook-false-trigger	F3(a): three new bare-keyword false triggers (`_PERMISSION_CWES`, `seccomp` in a
+d34f279807b8	hook-blind-spot	F3(b): a new trigger row for a log announcing a skipped missing tool, pointing a
+c96c1d90d8da	hook-false-trigger	F3 (outcome note): none of the 6 relayed notes were read; in 4 of them the match

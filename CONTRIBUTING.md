@@ -171,7 +171,9 @@ staging.
 **2. If the claim is executable and deterministic, ship the check** in
 [`scripts/check-claims.sh`](scripts/check-claims.sh), naming the rule it backs. It runs on
 **Linux and macOS** in CI, because several of these claims are *platform splits* and a single
-runner can only confirm its own half.
+runner can only confirm its own half. Add the new claim's ID to `ALL_IDS` and to the share of a
+host that has its tool (`CI_MUST_LINUX` or `CI_MUST_MACOS`): under `--ci-host` each CI job fails
+if it skips a claim in its share, and both fail on an ID that is in no share.
 
 **3. If it is not executable, say so in the rule** — and be precise about which part is
 unmeasured. This is the rule that has actually bitten: `rules/05` §3b shipped with GNU `sed`
