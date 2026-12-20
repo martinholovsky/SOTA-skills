@@ -12,6 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   compares with `>=` and is tested on a fake clock set to the run dates either side of the threshold.
   From the 2026-12-19 field report (F1), with its draft corrected; a checklist item and the skill's index
   row follow.
+- **Tracker corrections from an unattended `/sota-auto` pass (2026-12-20).** Two `docs/ADOPTION-LOG.md`
+  deferrals that had already been done are marked resolved (the zizmor bump, PR #792; hook state out of the
+  shared temp directory, 1.69.1), three fired triggers are recorded (the `docs/INDEX.md` hand process, the
+  bash 3.2 note, the untagged-row gate, whose decision is queued for the operator), the 2026-12-19 intake's
+  three finding rows are tagged so `scripts/ledger-tags.py --check` passes on `main` again, and ROADMAP 107
+  records that this repository's README rewrite merged rather than staying on a branch.
 
 ## [1.69.1] - 2026-12-19
 
