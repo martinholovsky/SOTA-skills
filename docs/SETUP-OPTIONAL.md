@@ -109,7 +109,7 @@ VS Code). Where Copilot CLI is installed, the installer offers to run it once, d
 Copilot request and starts an agent pre-approved to run `echo` and to redirect its output into files, which Copilot cannot scope to the folder), and records
 the answer so it does not ask again. Detail: [docs/MULTI-AGENT.md](MULTI-AGENT.md).
 
-**Without Claude Code, nothing is written under `~/.claude`.** When `scripts/claude-code-present.sh`
+**Without Claude Code, nothing is written under `~/.claude` except the stack profile link.** When `scripts/claude-code-present.sh`
 finds no `claude` command, no session store and no `.claude.json`, but another agent is installed, the
 installer links `~/.agents/skills`, writes the commands there as skills, mirrors the directive into
 each agent's own file, and prints one "skipped" line for each Claude Code step: the skills links, the

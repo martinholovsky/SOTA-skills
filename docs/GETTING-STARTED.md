@@ -164,7 +164,7 @@ requests are enough. Name a skill only if you want to force one, for example "ch
 against `sota-databases`".
 
 **Will it slow my assistant down or fill its memory?** Only a small amount. Only the rule
-files that match your task are loaded, and each file is kept under 500 lines for this reason.
+files that match your task are loaded, and each file is kept to at most 500 lines for this reason.
 
 **Does it send my code anywhere?** No. The library is text files on your machine and never
 contacts any server. Your assistant itself works as it always does.
