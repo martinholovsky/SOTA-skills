@@ -3022,6 +3022,15 @@
     "sota-secrets-management/rules/04-detection-and-remediation.md#0d0fea221087",
     "sota-secrets-management/rules/04-detection-and-remediation.md#6e8d08b451cb"
    ]
+  },
+  {
+   "verdict": "deliberate",
+   "note": "devsecops rules/09 §2d generalises the periodic-deadline gap and links to the RAG rule as its worked case; the RAG rule is the domain instance. One idea, two scopes, cross-linked.",
+   "sample": "- The same gap exists wherever a periodic job enforces a deadline. A cleanup job that deletes expired records leaves the",
+   "members": [
+    "sota-devsecops/rules/09-gates-that-hold.md#3b75735f5fd9",
+    "sota-llm-engineering/rules/03-rag-retrieval.md#f7f2328a6c97"
+   ]
   }
  ],
  "model": "qwen3-embedding:8b",

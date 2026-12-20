@@ -5,7 +5,15 @@ All notable changes to SOTA-skills are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.69.2] - 2026-12-20
+
+**Front door checked:** install.sh · verify-setup · sota-close · ADOPTION-LOG
+
+- **Release housekeeping.** `AGENTS.md` now gives the negative-control harness as 153 probes, 151
+  live (`PASS: 151/151`, measured 2026-12-20), after the review intake below added a `verify-setup`
+  part-B probe; it said 150. One new semantic-duplicate group (the periodic-deadline gap in
+  `sota-devsecops` rules/09 and the expiry filter in `sota-llm-engineering` rules/03) is recorded as
+  deliberate: the first generalises the second and links to it.
 
 - **Field report intake (a vulnerability-scanner build session), plus two review deferrals closed.**
   `/sota-close` step 6 now records HEAD before the commit and requires it to move. The old check
@@ -13401,6 +13409,7 @@ Releases **1.10.0 and earlier** are archived: 1.10.0–1.5.0 in
 [docs/CHANGELOG-archive.md](docs/CHANGELOG-archive.md), 1.4.0 and earlier in
 [docs/CHANGELOG-archive-2.md](docs/CHANGELOG-archive-2.md).
 
+[1.69.2]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.69.2
 [1.69.1]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.69.1
 [1.69.0]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.69.0
 [1.68.2]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.68.2
