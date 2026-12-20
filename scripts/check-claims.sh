@@ -32,16 +32,36 @@ set -uo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
-ran=0; failed=0; skipped=0; skipped_ids=""
+ran=0; failed=0; skipped=0; skipped_ids=""; seen_ids=" "
 
-pass() { printf '  [%s] %s — holds\n' "$1" "$2"; ran=$((ran + 1)); }
+# --- CI coverage: which host must run which claim (external review A08, 2026-12-20) -------
+# A skip is not a failure on a developer's machine, so a claim that skipped on BOTH CI jobs
+# passed unseen. With --ci-host, each required job enforces its share, and both check that the
+# two shares together cover every claim ID this script prints. Adding a claim? Put its ID in
+# ALL_IDS and in at least one share, or both CI jobs fail. Linux installs ugrep, ripgrep and zsh
+# but not gitleaks or clippy; the macOS job (the operator's Mac under scripts/local-ci.py) has both.
+ALL_IDS="1 2 3 4 5 6 7 8 8b 9 10 11-bash 11-zsh 12 13 14 15 16 17 18 19 20 21"
+CI_MUST_LINUX="1 2 3 4 5 6 7 8 8b 9 10 11-bash 11-zsh 12 13 14 15 16 17 18 19"
+CI_MUST_MACOS="20 21"
+ci_host=""
+case "${1:-}" in
+  --ci-host)
+    case "${2:-}" in
+      Linux) ci_host=linux ;; macOS) ci_host=macos ;;
+      *) echo "usage: $0 [--ci-host Linux|macOS]" >&2; exit 2 ;;
+    esac ;;
+  "") ;;
+  *) echo "usage: $0 [--ci-host Linux|macOS]" >&2; exit 2 ;;
+esac
+
+pass() { printf '  [%s] %s — holds\n' "$1" "$2"; ran=$((ran + 1)); seen_ids="$seen_ids$1 "; }
 fail() {
   printf '  [%s] %s — CLAIM NO LONGER HOLDS\n' "$1" "$2"
   printf '        backs: %s\n' "$3"
   printf '        %s\n' "$4"
-  ran=$((ran + 1)); failed=$((failed + 1))
+  ran=$((ran + 1)); failed=$((failed + 1)); seen_ids="$seen_ids$1 "
 }
-skip() { printf '  [%s] %s — SKIPPED: %s\n' "$1" "$2" "$3"; skipped=$((skipped + 1)); skipped_ids="${skipped_ids:+$skipped_ids }$1"; }
+skip() { printf '  [%s] %s — SKIPPED: %s\n' "$1" "$2" "$3"; skipped=$((skipped + 1)); skipped_ids="${skipped_ids:+$skipped_ids }$1"; seen_ids="$seen_ids$1 "; }
 
 fresh() { local d="$WORK/$1"; rm -rf "$d"; mkdir -p "$d"; printf '%s' "$d"; }
 
@@ -600,6 +620,23 @@ fi
 
 # --- Result ----------------------------------------------------------------
 echo
+if [ -n "$ci_host" ]; then
+  cov_bad=0
+  for id in $ALL_IDS; do
+    case " $CI_MUST_LINUX $CI_MUST_MACOS " in *" $id "*) ;; *) echo "FAIL: claim $id is in neither CI host's share (CI_MUST_LINUX / CI_MUST_MACOS)"; cov_bad=1 ;; esac
+    case "$seen_ids" in *" $id "*) ;; *) echo "FAIL: claim $id is listed in ALL_IDS but this run never reported it"; cov_bad=1 ;; esac
+  done
+  for id in $seen_ids; do
+    case " $ALL_IDS " in *" $id "*) ;; *) echo "FAIL: claim $id ran but is not in ALL_IDS — add it there and to a host's share"; cov_bad=1 ;; esac
+  done
+  if [ "$ci_host" = linux ]; then must="$CI_MUST_LINUX"; else must="$CI_MUST_MACOS"; fi
+  for id in $must; do
+    case " $skipped_ids " in *" $id "*) echo "FAIL: claim $id must run on the $ci_host CI job and was skipped (reason above)"; cov_bad=1 ;; esac
+  done
+  [ "$cov_bad" -eq 0 ] || { echo "FAIL: CI claim coverage is incomplete — the two jobs together must run every claim."; exit 1; }
+  n_must=0; for id in $must; do n_must=$((n_must + 1)); done
+  echo "ok: CI coverage — every claim is in a host's share, and this $ci_host job ran all $n_must of its own."
+fi
 if [ "$ran" -eq 0 ]; then
   echo "FAIL: 0 claims were executed — every one skipped. A claims gate that checks"
   echo "      nothing passes silently; treat this as a broken environment, not a pass."

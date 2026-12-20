@@ -1150,7 +1150,15 @@ def self_test() -> int:
                        ("decides who may do what", "from pkg.llm.base import Message, Provider, Role"),
                        ("issues or checks a session or token", "marker = secrets.token_hex(16)"),
                        ("builds an email or a message header", "from email.utils import parsedate_to_datetime"),
-                       ("logs, returns errors", "from email.utils import parsedate_to_datetime")):
+                       ("logs, returns errors", "from email.utils import parsedate_to_datetime"),
+                       # 2026-12-20 field report (a vulnerability scanner): a CWE-id table named for
+                       # permission weaknesses, a seccomp profile named in a status string, a regex
+                       # engine's "backtrack limit" in a comment, and a skip log carrying no data
+                       ("decides who may do what", "if finding.cwe_id in _PERMISSION_CWES:"),
+                       ("runs or configures a container",
+                        'Tier3Status.GAP, "Zorya (custom seccomp profile, decision 4) not wired"'),
+                       ("returns a list that can grow", "# rc = preg_last_error() (2 = backtrack limit, 1 = internal)"),
+                       ("logs, returns errors", 'logger.debug("afl-tmin not found, skipping crash minimization")')):
         check("known false trigger still fires (see the deferral before changing): %s" % what,
               fires(what, text))
     check('true trigger the "Cc" category sample cannot be told from: msg["Cc"] = addr',

@@ -453,7 +453,12 @@ jobs:
         # as the dated record it is rather than swapped for another unsourced number
         # -- but do not carry it into new prose. If you restate it, state the
         # command too; that is the whole reason this note exists.
-        run: ./scripts/check-claims.sh
+        # --ci-host (2026-12-20, external review A08): each job must run its declared share
+        # (CI_MUST_LINUX / CI_MUST_MACOS in the script), and both check that the shares cover
+        # every claim, so a claim skipped on both hosts fails instead of passing unseen.
+        env:
+          CLAIMS_CI_HOST: ${{ runner.os }}
+        run: ./scripts/check-claims.sh --ci-host "$CLAIMS_CI_HOST"
       - name: Every audit-checklist grep probe runs (none exits 2)
         # scripts/check-checklist-probes.py: each `grep` probe after `## Audit checklist` runs under
         # bash in an empty dir; an rc 2 that is not a missing path is a probe that never searched
