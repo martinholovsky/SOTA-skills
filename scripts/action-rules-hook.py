@@ -108,7 +108,8 @@ or resumed transcript had counted them again): gate_chain 30 calls in 11 session
 6, sign 14 in 3, src_edit 4,003 in 73 (136 calls fewer: scripts that only read the named file, 8 of 8
 sampled correct).
 
-Off with SOTA_ACTION_RULES_HOOK=off. Any internal error lets the command run (exit 0, no output):
+Off with SOTA_ACTION_RULES_HOOK=off. Any internal error lets the command run (exit 0, no decision on stdout)
+and prints one line on stderr naming the error, so a failed run is told apart from nothing to flag:
 a hook must never break the shell. `--self-test` runs the labelled cases.
 """
 from __future__ import annotations

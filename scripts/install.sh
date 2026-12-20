@@ -1216,6 +1216,16 @@ maybe_setup_mcp() {
   # heading reads as a step that silently did nothing (fresh-Mac install, 2026-12-02).
   [ "$TARGET" = "$HOME/.claude/skills" ] || { log "project install — the MCP server is offered on a personal install only"; return 0; }
   [ "$DO_MCP" -eq 0 ] && { log "skipped (--no-mcp)"; return 0; }
+  # The comment above promised this and no code enforced it (external review A15, 2026-12-20): a
+  # --copy install is a snapshot, but the server reads this checkout live, so registering it would
+  # serve rules the copied skills do not hold. Skipped unless --mcp asks for it, and then said.
+  if [ "${USE_COPY:-0}" -eq 1 ]; then
+    if [ "$DO_MCP" -ne 1 ]; then
+      log "skipped for a --copy install: the MCP server would serve this checkout live, not the copied snapshot (--mcp registers it anyway)"
+      return 0
+    fi
+    warn "--copy with --mcp: the MCP server reads $REPO live, so it will not match the copied skills after a git pull"
+  fi
   local line label f kind todo="" n=0 seen=0
   while IFS= read -r line; do
     [ -n "$line" ] || continue
@@ -1454,13 +1464,22 @@ check_tools || true
 # if the edits still apply cleanly, they are put back; otherwise the checkout stays at the new
 # version and the edits are kept in the stash, with the commands to see or restore them. None of
 # these paths prompts, and none deletes an edit. Untracked files are left alone (a pull that would
-# overwrite one still fails, and says so).
+# overwrite one still fails, and says so). Staged changes are refused before the stash (below):
+# the restore brings back file contents, not what was staged.
 pull_checkout() {
   local repo="$1" before after tmp p n names
   local ident=() changed=() differ=()
   if git -C "$repo" diff --quiet HEAD --; then
     git -C "$repo" pull --ff-only || die "pull failed — resolve manually, then re-run"
     return 0
+  fi
+  # Staged changes are refused before anything moves. The restore below re-applies the working
+  # tree's diff and drops the stash, so the index layer (stash parent 2) was lost: a partly staged
+  # file came back wholly unstaged, and a staged version the working tree had since changed was
+  # gone (external review A03, reproduced 2026-12-20 in a disposable clone). A library checkout
+  # with staged work is someone's work in progress, not drift to tidy away.
+  if ! git -C "$repo" diff --cached --quiet --; then
+    die "the checkout at $repo has staged changes — commit or unstage them (git -C \"$repo\" restore --staged .), then re-run; nothing was changed"
   fi
   # `git stash` writes a commit, and refuses with no identity configured (a fresh machine).
   git -C "$repo" config user.email >/dev/null 2>&1 \
@@ -1588,25 +1607,101 @@ if [ "$USE_COPY" -eq 0 ] && ! can_symlink; then
 fi
 
 # --- link (or copy) every skill, idempotently --------------------------------
+# OWNERSHIP. A skills directory is shared: the user's own skills and other tools' live beside
+# ours, and a name can collide (`sota`, `sota-testing`). Until 2026-12-20 this loop replaced
+# whatever held the name: `rm -rf` in copy mode, and in link mode a "replace it?" question whose
+# default was yes, which a non-interactive run or --yes takes without asking. A user's own
+# `sota/` directory was deleted at exit 0 (external review A01, reproduced in a scratch HOME in
+# both modes). Now the loop replaces only what is ours, and anything else needs an interactive
+# yes, defaults to no, and is moved aside rather than deleted:
+#   ours, a real directory: holds the .sota-skill marker this loop writes into every copy, or
+#     (a copy made before the marker existed) sits in a directory stamped .sota-install and its
+#     SKILL.md declares `name: <name>`;
+#   ours, a link: points into this checkout, at nothing (dangling), or at a skill directory of
+#     another checkout of this library (a moved or second clone: SKILL.md declares the name and
+#     ../../scripts/install.sh exists beside it).
+readonly SKILL_MARKER=".sota-skill"
+SET_ASIDE_ROOT="$HOME/.local/share/sota-skills/replaced"  # beside the field-report inbox: never in a repo, never under ~/.claude
+
+owned_copy() {  # $1 dest, $2 name: a real directory this installer wrote
+  [ -d "$1" ] && [ ! -L "$1" ] || return 1
+  [ -f "$1/$SKILL_MARKER" ] && return 0
+  [ -f "$(dirname "$1")/.sota-install" ] && grep -qx "name: $2" "$1/SKILL.md" 2>/dev/null
+}
+
+owned_link() {  # $1 dest, $2 name: a link this installer (or another clone's) wrote
+  local t
+  [ -L "$1" ] || return 1
+  t="$(readlink "$1")"
+  case "$t" in "$SKILLS_SRC"/*) return 0 ;; esac
+  [ -e "$1" ] || return 0
+  grep -qx "name: $2" "$1/SKILL.md" 2>/dev/null && [ -f "$1/../../scripts/install.sh" ]
+}
+
+# set_aside <dest> <name>: move a foreign entry out of the skills directory (a copy left inside
+# it would still load as a duplicate skill). Prints where it went; non-zero if it could not move.
+set_aside() {
+  local to
+  to="$SET_ASIDE_ROOT/$(basename "$(dirname "$1")")-$2.$(date +%Y%m%d%H%M%S).$$"
+  mkdir -p "$SET_ASIDE_ROOT" && mv "$1" "$to" && printf '%s' "$to"
+}
+
 # install_into <skills-dir>: one destination. Called once for Claude Code's own
 # directory and, with --target agents|all (or a yes to the offer below), once more
 # for the cross-agent one — the same links fanned out, never a second source.
 install_into() {
-  local dir="$1" src name dest tgt linked=0 created=0 pruned=0 copy_note=""
+  local dir="$1" src name dest tgt linked=0 created=0 pruned=0 kept=0 copy_note="" stage old to
   mkdir -p "$dir"
+  # Leftovers of an interrupted copy (below): a staged or retired copy holds a SKILL.md, so it
+  # would load as a duplicate skill if it stayed.
+  for old in "$dir"/.sota-stage.* "$dir"/.sota-old.*; do
+    [ -e "$old" ] && rm -rf "$old"
+  done
   for src in "$SKILLS_SRC"/*/; do
     name="$(basename "$src")"
     dest="$dir/$name"
     [ -e "$dest" ] || [ -L "$dest" ] || created=$((created + 1))
+    # 1. Anything already holding the name that is not ours: keep it unless the user says yes.
+    if [ -L "$dest" ]; then
+      if ! owned_link "$dest" "$name"; then
+        if ask_yn "$dest is a link to $(readlink "$dest"), which is not this library — replace the link? (its target is not touched)" n; then
+          rm -f "$dest"
+        else
+          warn "kept $dest (a link to $(readlink "$dest")): '$name' from this library is NOT installed there; remove or rename it and re-run to install it"
+          kept=$((kept + 1)); continue
+        fi
+      fi
+    elif [ -e "$dest" ] && ! owned_copy "$dest" "$name"; then
+      if ask_yn "$dest exists and was not installed by this library — move it aside to $SET_ASIDE_ROOT/ and install '$name' there?" n; then
+        if to="$(set_aside "$dest" "$name")"; then chg "moved $dest aside to $to"
+        else warn "could not move $dest aside — left in place, '$name' not installed there"; kept=$((kept + 1)); continue; fi
+      else
+        warn "kept $dest: it was not installed by this library, so '$name' is NOT installed there; move it away and re-run to install it"
+        kept=$((kept + 1)); continue
+      fi
+    fi
+    # 2. Install. A copy is built beside the destination first and swapped in only once it is
+    # complete, so a failed copy leaves the previous version in place rather than nothing.
     if [ "$USE_COPY" -eq 1 ]; then
-      rm -rf "$dest"
-      cp -R "${src%/}" "$dest"
+      stage="$(mktemp -d "$dir/.sota-stage.XXXXXX")" || { warn "could not stage a copy in $dir — '$name' not refreshed"; continue; }
+      if ! { cp -R "${src%/}/." "$stage/" && printf '%s\n' "$REPO" >"$stage/$SKILL_MARKER"; }; then
+        rm -rf "$stage"; warn "copying '$name' failed — the previous version at $dest is unchanged"; continue
+      fi
+      old="$dir/.sota-old.$name.$$"
+      if [ -e "$dest" ] || [ -L "$dest" ]; then
+        mv "$dest" "$old" || { rm -rf "$stage"; warn "could not replace $dest — left unchanged"; continue; }
+      fi
+      if mv "$stage" "$dest"; then rm -rf "$old"
+      else
+        [ -e "$old" ] || [ -L "$old" ] && mv "$old" "$dest"
+        rm -rf "$stage"; warn "could not install the copy of '$name' — previous version restored"; continue
+      fi
     else
       if [ -e "$dest" ] && [ ! -L "$dest" ]; then
-        # ln -sfn cannot replace a real directory — it would nest the link
-        # INSIDE it and leave the stale copy in place while we report success
-        # (the --copy → default-install switch). Ask, then replace for real.
-        if ask_yn "$name at $dest is a real directory (previous --copy install?) — replace it with a symlink?" y; then
+        # Our own earlier copy (the --copy → default-install switch). ln -sfn cannot replace a
+        # real directory — it would nest the link INSIDE it and leave the stale copy in place
+        # while we report success. Ask, then replace for real.
+        if ask_yn "$name at $dest is a copy from an earlier --copy install — replace it with a symlink?" y; then
           rm -rf "$dest"
         else
           warn "kept $dest as-is — it is a snapshot and will NOT update; re-run with --copy to refresh it"
@@ -1647,6 +1742,7 @@ install_into() {
     rm -f "$dir/.sota-install"
   fi
   ok "linked $linked skill(s) into $dir ($created new, $pruned pruned)$copy_note"
+  [ "$kept" -eq 0 ] || warn "$kept skill name(s) in $dir are held by something this library did not install — kept as they were (see the warnings above)"
 }
 
 # --- which agents are on this machine? --------------------------------------

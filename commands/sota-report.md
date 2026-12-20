@@ -243,8 +243,9 @@ you are handing to the maintainer, so hand over the numbers with it.
 
 ## Then offer a publishable extract — but do not publish it
 
-The file above is **private by default** and stays that way. After writing it, print (do not
-write to disk, do not post) a short **extract** suitable for a public issue:
+The file above is **private by default** and stays that way. After writing it, write a short
+**extract** suitable for a public issue to its own file beside the report (below), and print it;
+do not post it:
 
     What happened            generalised: "an eBPF sensor", not the real name
     Why — the mechanism
