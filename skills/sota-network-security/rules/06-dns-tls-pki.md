@@ -97,22 +97,41 @@ grep -rEn 'TLSv1\.0|TLSv1\.1|SSLv3|min_version.*1\.0' ./config
 browsers refuse plaintext. Roll max-age out in stages and preload last ([`sota-code-security` rules/20](../../sota-code-security/rules/20-browser-response-hardening.md) §3). Short-lived certs (R1) are now the primary revocation mechanism — a
 47-day compromised cert expires fast. **Let's Encrypt ended OCSP** (URLs dropped from certs May
 2025, responders off Aug 2025; revocation is CRL-only), so OCSP stapling is impossible on LE certs;
-enable stapling only where the CA still operates OCSP. Prefer ECDSA (P-256) certs for performance;
-RSA-2048+ acceptable.
+enable stapling only where the CA still operates OCSP.
+
+**R3.0 — Request ECDSA P-384 or RSA-3072 certificates; allow no P-256 key above the leaf.**
+- **Leaf:** Let's Encrypt recommends that ACME clients default to 384-bit ECDSA or 3072-bit RSA
+  (2026-12-03). Set the key type in the client. A P-256 or RSA-2048 leaf still works; replace it at
+  the next renewal, not as an emergency.
+- **Public chain:** from 2027-03-15 Chrome rejects a chain to a Chrome Root Store root if *any* CA
+  certificate in it has a P-256 key, whatever the leaf's issue date (locally trusted private PKIs
+  are exempt). Check what you serve now, and test the reissued chain before that date.
+- **Private CA:** a root or intermediate is trusted for years, so choose its key by [`sota-code-security` rules/24](../../sota-code-security/rules/24-post-quantum-migration.md) §1.
+  Set the key type explicitly: a CA tool's default is not a decision.
+- **Cost of P-384**, OpenSSL 4.1 on one development machine (2026-12-21): about 4,900 signatures/s
+  against 51,000 for P-256, one signature per full handshake. Measure yours before a busy edge switches.
 
 **R3.1 — Enable hybrid post-quantum key exchange where the stack supports it.** Offer the
 `X25519MLKEM768` hybrid group on TLS 1.3 (already default-on in modern stacks, e.g. Go 1.24+;
 configurable in current OpenSSL/BoringSSL and major CDNs). It defends *confidentiality* against
 harvest-now-decrypt-later — relevant for EU/long-lived-sensitive traffic — at negligible cost,
-and being hybrid it's no weaker than X25519 if the PQ part is ever broken. (Signatures/PKI stay
-classical for now.) See [sota-code-security rules/24](../../sota-code-security/rules/24-post-quantum-migration.md) §1.
+and being hybrid it's no weaker than X25519 if the PQ part is ever broken. Certificates are the
+next step: plan a post-quantum chain beside the current one. See [sota-code-security rules/24](../../sota-code-security/rules/24-post-quantum-migration.md) §1.
 
 **R3.2 — Set the server's TLS details explicitly; isolate legacy clients rather than weaken.**
 - **Name the key-exchange group list** instead of inheriting a library default that differs by
-  version: hybrid PQ first, then X25519, then NIST curves — e.g. OpenSSL `Groups =
-  X25519MLKEM768:X25519:prime256v1:secp384r1`, nginx `ssl_ecdh_curve` with the same list, Apache
+  version: hybrid PQ first, then classical — e.g. OpenSSL `Groups =
+  X25519MLKEM768:SecP384r1MLKEM1024:X25519:secp384r1:prime256v1`, nginx `ssl_ecdh_curve` with the same list, Apache
   `SSLOpenSSLConfCmd Groups`. (OpenSSL 3.5+ already puts `X25519MLKEM768` first in its default;
   an explicit list keeps an older or distro-patched build from silently differing.)
+  - **Order inside a `:` list does not make a server prefer P-384.** Measured on OpenSSL 4.1: with
+    `secp384r1` listed before `X25519`, a client that sent an X25519 key share still got X25519,
+    `-serverpref` included. Preference needs `/`, which separates priority tiers:
+    `X25519MLKEM768:SecP384r1MLKEM1024/secp384r1/X25519:prime256v1` chose P-384, at the price of a
+    second ClientHello (one more round trip) for that client. Use it where traffic must stay secret
+    for years and some clients have no hybrid; otherwise the plain list is fine.
+  - An unknown group name makes the whole list fail to load; prefix it with `?` where builds differ
+    (measured on 4.1).
 - **Encrypted Client Hello** (ECH, RFC 9849; keys published in DNS HTTPS/SVCB records, RFC 9848)
   encrypts the ClientHello, so on-path observers see only the client-facing server's public
   name, not the real SNI. ASVS 5.0 V12.1.5 asks for it at Level 3; elsewhere enable it where the
@@ -335,8 +354,14 @@ reaching DMARC enforcement; a Verified Mark Certificate is optional evidence, no
       separate endpoint rather than a weakened main one; `TLS_FALLBACK_SCSV` wherever 1.2 or
       older is still served?
 - [ ] HSTS on web origins? OCSP stapling only where the CA still runs OCSP (Let's Encrypt ended it
-      Aug 2025 — don't flag its absence on LE certs)? Certificate keys ECDSA P-256 (preferred) or
-      RSA-2048+ (§2)?
+      Aug 2025 — don't flag its absence on LE certs)? Certificate keys requested as ECDSA P-384 or
+      RSA-3072 (§2)? A P-256 or RSA-2048 leaf is Low until its next renewal.
+- [ ] **Does any CA above the leaf have a P-256 key (§2, R3.0)? HIGH on a public chain (Chrome
+      rejects it from 2027-03-15), MEDIUM on a private one.** Served chain:
+      `openssl s_client -connect <host>:443 -servername <host> -showcerts </dev/null` — read the
+      `a:PKEY` line of every certificate after the first. CA definitions in the repository:
+      `grep -rl --null -E 'isCA:[[:space:]]*true|CA:TRUE|is_ca_certificate[[:space:]]*=[[:space:]]*true|aws_acmpca_certificate_authority' . | xargs -0 grep -HnE 'size:[[:space:]]*256([^0-9]|$)|P-?256([^0-9]|$)|prime256v1|secp256r1|RSA_2048|rsa_bits[[:space:]]*=[[:space:]]*2048|size:[[:space:]]*2048'`
+      — read each hit: the key may belong to a leaf defined in the same file.
 - [ ] CAA records on public zones restrict issuance to your CA(s) (§3)? **Low — unbound CAA (R4):**
       `dig +short CAA <domain>` — an `issue` value with no `accounturi=` lets any account at that
       CA issue; credit `accounturi`/`validationmethods` as a control only where the CA documents

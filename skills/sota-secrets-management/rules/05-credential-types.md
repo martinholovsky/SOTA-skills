@@ -104,6 +104,13 @@ Usually irreplaceable by federation — manage the static secret well:
 - **Ed25519, per human, per device,** passphrase-protected, ideally hardware-backed
   (`sk-ssh-ed25519` FIDO2 keys, or platform agents like Secretive/TPM). Never share a private
   key between people or copy one to a second machine — generate a new key there.
+- **SSH CA keys are trusted for years, so they are not Ed25519 by default** ([`sota-code-security` rules/24](../../sota-code-security/rules/24-post-quantum-migration.md) §1).
+  Where every server and client runs OpenSSH 10.6 or later, use the hybrid `mldsa44-ed25519` type
+  (enabled in 10.6; accepted for CA signatures since portable 10.6p2; keys made with the
+  experimental 10.4 support must be regenerated). Otherwise ECDSA P-384 or RSA ≥3072. Host keys follow at reinstall.
+- **Keep the post-quantum key exchange on.** `mlkem768x25519-sha256` has been OpenSSH's default since
+  10.0, and a client since 10.1 warns when a server does not offer one. A pinned `KexAlgorithms`
+  line written earlier switches it off: read what is in force with `sshd -T` and `ssh -G <host>`.
 - **Better: short-lived SSH certificates** (Vault SSH CA, Teleport, Smallstep): users get
   certs valid for hours after SSO+MFA; servers trust the CA, not 400 stale `authorized_keys`
   entries. Eliminates key sprawl and offboarding gaps. At minimum, inventory and expire
@@ -291,7 +298,8 @@ token; [rules/01](01-lifecycle-and-workload-identity.md) §4) and treat any resi
       verification material published/versioned; signing operations audit-logged.
 - [ ] TLS (§4): ACME automation, ≤90d certs, keys generated in place, `0400`, no key files in
       repos/images/build contexts; internal mTLS via private CA; no disabled cert verification.
-- [ ] SSH (§5): Ed25519 per-person per-device or SSH CA certs; `authorized_keys` inventoried and
+- [ ] SSH (§5): Ed25519 per-person per-device or SSH CA certs (CA key hybrid ML-DSA, P-384 or RSA ≥3072); a
+      post-quantum key exchange in force (`sshd -T | grep -i kexalgorithms`); `authorized_keys` inventoried and
       pruned on offboarding; no private keys in repos/images; no unrestricted CI SSH keys;
       agent forwarding off.
 - [ ] **Are SSH host keys and the machine ID generated per instance, never baked into an image

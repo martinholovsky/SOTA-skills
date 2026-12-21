@@ -260,7 +260,7 @@ if (input.length > 256) reject();
 - **Session/refresh tokens never in `localStorage`/`sessionStorage`** — any XSS exfiltrates them (other sensitive data in browser storage: [rules/09](09-browser-platform-security.md)). Use cookies: `HttpOnly; Secure; SameSite=Lax` (or `Strict`), `Path` scoped, `__Host-` prefix.
 - SameSite is CSRF defense-in-depth, not complete: keep CSRF tokens (or strictly enforce custom-header + CORS preflight) for state-changing routes if any non-SameSite path exists.
 - If an SPA must hold an access token in JS (third-party API): keep it in memory only, short-lived (≤15min), refresh via httpOnly-cookie refresh token; accept that XSS can use (not just steal) it — XSS prevention remains the real control.
-- **Verify JWTs server-side properly**: pin the algorithm (`{ algorithms: ['RS256'] }` — never accept `alg` from the token; `none` and HS/RS confusion attacks), validate `iss`, `aud`, `exp`, clock skew. Use `jose`. Don't put secrets in JWT payloads — they're only base64.
+- **Verify JWTs server-side properly**: pin the algorithm (`{ algorithms: ['ES256'] }`, or whatever your issuer signs with — never accept `alg` from the token; `none` and HS/RS confusion attacks), validate `iss`, `aud`, `exp`, clock skew. Use `jose`. Don't put secrets in JWT payloads — they're only base64.
 - **`decode` is not `verify`.** jsonwebtoken's `jwt.decode` "Returns the decoded payload
   without verifying if the signature is valid", and its README says not to use it on
   untrusted messages. jose's `decodeJwt` decodes "without checking its signature or
