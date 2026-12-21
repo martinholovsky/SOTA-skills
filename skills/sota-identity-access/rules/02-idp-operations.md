@@ -172,7 +172,7 @@ refresh_token_lifetime  = "never"
 - The IdP's token-signing keys rotate on a schedule (e.g. quarterly) and immediately on
   suspected compromise. Each key has a `kid`; publish current + previous in the JWKS so
   in-flight tokens verify during the overlap, then retire the old `kid`.
-- Prefer asymmetric signing (ES256 as the portable default, RS256, or Ed25519 where supported — RFC 9864 deprecates the JOSE `EdDSA` identifier) so RPs verify with public keys and the
+- Prefer asymmetric signing (ES256 as the portable default, RS256, or Ed25519 where supported — RFC 9864 deprecates the JOSE `EdDSA` identifier; the 256-bit curves rely on the rotation above actually running, else ES384) so RPs verify with public keys and the
   private key never leaves the IdP. Avoid symmetric (`HS256`) signing across trust
   boundaries.
 - This is the IdP-operations side; the credential-rotation mechanics

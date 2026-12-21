@@ -143,7 +143,8 @@ OWASP: JSON Web Token, REST Security cheat sheets. If you use JWTs:
   (`algorithms=["ES256"]`); never trust the header's `alg`.
   Classic breaks: `alg: none` acceptance, and RS256→HS256 confusion where the
   public key is used as an HMAC secret (CWE-347).
-- **Algorithm choice**: ES256/384/512 is the portable default; PS256/384/512 also fits.
+- **Algorithm choice**: ES256/384/512 is the portable default; PS256/384/512 also fits. ES256 assumes
+  the signing key rotates within months; one that does not is long-lived: ES384 ([rules/24](24-post-quantum-migration.md) §1).
   Ed25519 where both ends support the fully-specified `Ed25519` identifier: RFC 9864
   (October 2025) deprecates the polymorphic `EdDSA`, and support varies (measured
   2026-09-26: `jose` 6.2 verifies both; PyJWT 2.15.0 lists only `EdDSA`; `jsonwebtoken`

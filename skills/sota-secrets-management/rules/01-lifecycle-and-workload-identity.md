@@ -32,8 +32,10 @@ reset_token = secrets.token_urlsafe(32)
 (gitleaks, GitHub secret scanning partner program) to detect leaks of *your* credentials, and
 make audit greps trivial. The prefix carries zero entropy cost.
 
-**Asymmetric keys:** Ed25519 by default for signing (SSH, artifact signing; JWT algorithm choice: [rules/05](05-credential-types.md) §6);
-ECDSA P-256 where Ed25519 unsupported; RSA only for legacy interop and then ≥3072 bits.
+**Asymmetric keys: choose by how long the key stays trusted** ([`sota-code-security` rules/24](../../sota-code-security/rules/24-post-quantum-migration.md) §1).
+Rotated within months: Ed25519, or ECDSA P-256 where Ed25519 is unsupported (JWT: [rules/05](05-credential-types.md) §6).
+Trusted for years (CA, release and artifact signing, firmware): ML-DSA where every verifier supports it,
+else ECDSA P-384 or RSA ≥3072. Record the retirement date with the key; without one it is long-lived.
 Generate keys *where they will live* (HSM, KMS, TPM, target host) so the private key never
 transits — `aws kms create-key`, `ssh-keygen` on the client, CSR-based TLS issuance. A private
 key that was ever in a chat, email, or ticket is compromised.
@@ -321,8 +323,8 @@ Operational rules for dynamic/leased credentials:
 - [ ] All token/key generation uses a CSPRNG with ≥256-bit entropy (§1); no UUIDs, timestamps, or
       hashes-of-predictables used as secrets.
 - [ ] Internally minted tokens carry a scannable prefix (§1).
-- [ ] Asymmetric keys (§1) are Ed25519/P-256 (RSA ≥3072 only for interop) and generated where they
-      live; no private key ever moved through chat/email/tickets.
+- [ ] Asymmetric keys (§1) match their trust lifetime — rotated: Ed25519/P-256; trusted for years: ML-DSA,
+      else P-384 or RSA ≥3072 — each with a retirement date, and are generated where they live; no private key ever moved through chat/email/tickets.
 - [ ] No secret distributed outside the secret store (§2); bootstrap uses platform identity, not a
       static "secret zero."
 - [ ] Every secret has owner, rotation interval, zero-downtime rotation runbook, and a tested

@@ -203,7 +203,7 @@ code  = f"{secrets.randbelow(1_000_000):06d}"
 ## 6a. Cryptography: this skill does not own it
 
 §6 covers *randomness*. Algorithm and protocol choice — AEAD selection, nonce discipline,
-key derivation, constant-time comparison, crypto agility, post-quantum migration — is
+key derivation, constant-time comparison, crypto agility, post-quantum migration ([rules/24](../../sota-code-security/rules/24-post-quantum-migration.md)) — is
 **[`sota-code-security` rules/04](../../sota-code-security/rules/04-cryptography.md)**, deliberately, because those decisions are identical across
 languages and drift badly when restated per runtime. Load it before designing anything
 cryptographic; this section is only the Python-specific part.
