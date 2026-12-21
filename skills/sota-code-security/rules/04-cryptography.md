@@ -79,22 +79,8 @@ by default (CWE-1240).
   keys with HKDF over the shared secret **and** both public keys, never use the raw shared
   secret as a key. OWASP: DotNet Security cheat sheet, Java Security cheat sheet, Key
   Management cheat sheet.
-- Post-quantum: for long-lived confidentiality (data recorded now, decrypted
-  later), prefer hybrid KEMs (X25519+ML-KEM-768) in TLS/protocol layers where
-  the stack supports it; signatures can wait, harvest-now-decrypt-later can't.
-  NIST IR 8547 (draft) sets the migration clock: 112-bit-security RSA/ECC
-  (RSA-2048, P-256) deprecated after 2030 and all quantum-vulnerable
-  RSA/ECDSA/ECDH/DSA disallowed after 2035 — maintain a cryptographic
-  inventory (CBOM) now so the swap to ML-KEM/ML-DSA/SLH-DSA is a config
-  change, not a rewrite (see §9 crypto agility).
-- **What that inventory holds**: every key, algorithm, parameter set and certificate; per
-  key, which components and operations may use it and which must not, and which data
-  classes it may and may not protect; and every place key material is generated, stored,
-  cached or processed (HSM, KMS, keystores, config, CI secrets, backups). Rebuild it on a
-  schedule and at each release by *discovery* — a sweep for every use of encryption,
-  hashing, signing, MAC and key agreement (§10 discovery row), not only the weak ones —
-  and reconcile: a call site the inventory does not list is a finding. OWASP: ASVS 5.0
-  V11.1.2, V11.1.3, Key Management cheat sheet.
+- **Post-quantum migration and the cryptographic inventory** moved to
+  [rules/24](24-post-quantum-migration.md) (§1 what to migrate and when, §2 the inventory) on 2026-12-21.
 
 ## 2. AEAD and nonce discipline (CWE-323)
 
@@ -199,7 +185,7 @@ token = secrets.token_urlsafe(32)                                  # 256-bit URL
   how long the data must stay secret: Table 4 lets 112-bit protection be *applied* only
   through 2030, and the text says data needing four years of secrecy should not be
   encrypted after 2026 with an algorithm whose lifetime ends in 2030. **New designs target
-  128-bit security**; 112 bits (§1.1) is a legacy allowance. OWASP: ASVS 5.0 V11.2.3,
+  128-bit security**; 112 bits ([rules/24](24-post-quantum-migration.md) §1) is a legacy allowance. OWASP: ASVS 5.0 V11.2.3,
   Cryptographic Storage cheat sheet, Key Management cheat sheet.
 - **Rotation must be designed in from day one**: version every ciphertext/token
   with a key ID; decrypt with old, encrypt with new; automate rotation cadence
@@ -494,7 +480,3 @@ KeyAgreement/KeyGenerator | createCipheriv/Hash/Hmac/Sign | crypto.subtle | hash
       on-chain randomness, and are imported public keys screened for weak classes (§3)? HIGH**:
       `grep -rn -A1 -E '(except|catch|rescue)' . | grep -E 'Math\.random|random\.(random|randint|choice)\(|java\.util\.Random|mt_rand\(|srand\(' ; grep -rnE 'getInstanceStrong\(|keccak256\(abi\.encode(Packed)?\([^;]*block\.(timestamp|prevrandao|difficulty)|blockhash\(' .`
       ; then pass each imported certificate and key file to `badkeys -c fermat,roca`.
-- [ ] **Does a cryptographic inventory list every key, its allowed uses, data classes and
-      holders, rebuilt by discovery (§1.1)? MEDIUM when absent** — reconcile every hit of
-      `grep -rnE '(Cipher|MessageDigest|Signature|Mac|KeyAgreement|KeyGenerator|KeyPairGenerator)\.getInstance|create(Cipheriv|Decipheriv|Hash|Hmac|Sign|Verify)\(|crypto\.subtle\.|hashlib\.|hmac\.new|cryptography\.hazmat|from nacl|"crypto/(aes|cipher|hmac|sha[0-9]+|ecdsa|ed25519|rsa|ecdh)"|EVP_[A-Za-z0-9_]+\(|System\.Security\.Cryptography' .`
-      against it; an unlisted call site is the finding.

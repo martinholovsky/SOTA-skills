@@ -195,12 +195,12 @@ XML and XXE (formerly section 3) moved to [rules/07](07-xml.md) §1 on 2026-09-2
     - an IV or GCM nonce from a constant, from a string's bytes, or from `new byte[16]`.
       It must come from `SecureRandom` per message.
 
-    For key sizes, [`sota-code-security` rules/04](../../sota-code-security/rules/04-cryptography.md) §1 already schedules RSA-2048 (112-bit)
+    For key sizes, [`sota-code-security` rules/24](../../sota-code-security/rules/24-post-quantum-migration.md) §1 already schedules RSA-2048 (112-bit)
     for deprecation after 2030. So a `KeyPairGenerator.initialize(1024)` is below a floor
     that is itself on its way out.
   - **Newer JDKs have JCA names for post-quantum and key derivation. Use them, not
     hand-rolled code.** The policy (which algorithm, hybrid or not, when) is
-    [`sota-code-security` rules/04](../../sota-code-security/rules/04-cryptography.md) §1; these are only the JVM spellings.
+    [`sota-code-security` rules/24](../../sota-code-security/rules/24-post-quantum-migration.md) §1; these are only the JVM spellings.
     - ML-KEM (JEP 496, since JDK 24) is `KeyPairGenerator.getInstance("ML-KEM")` with
       `KEM.getInstance("ML-KEM")`. The parameter sets are `ML-KEM-512`/`-768`/`-1024`.
     - ML-DSA (JEP 497, since JDK 24) is `Signature.getInstance("ML-DSA")`. The parameter

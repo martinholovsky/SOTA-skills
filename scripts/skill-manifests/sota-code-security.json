@@ -126,6 +126,11 @@
    "comparing any secret",
    "MACs",
    "constant time"
+  ],
+  "pq-migration": [
+   "post-quantum migration",
+   "trusted for years",
+   "cryptographic inventory"
   ]
  },
  "files": {
@@ -151,7 +156,7 @@
    "build": [
     "crypto"
    ],
-   "index_row": "| [rules/04-cryptography.md](rules/04-cryptography.md) | Algorithm table (AEAD, X25519, Ed25519), nonce discipline, CSPRNG use, key management/rotation/KMS, TLS config & cert verification, secrets in code/CI (constant-time comparison moved to [rules/22](rules/22-constant-time-comparison.md)); **key agreement — validate and authenticate the peer key (§1.1)** | ...encrypting, signing, hashing, generating tokens, configuring TLS, storing secrets, or you see any crypto primitive or `verify=False` in code; **constant time as a property of the emitted code (§6.1)** — secret-dependent division, strength reduction as an optimiser courtesy, the arch × `-O` matrix — now **[rules/22](rules/22-constant-time-comparison.md) §1.1** |"
+   "index_row": "| [rules/04-cryptography.md](rules/04-cryptography.md) | Algorithm table (AEAD, X25519, Ed25519), nonce discipline, CSPRNG use, key management/rotation/KMS, TLS config & cert verification, secrets in code/CI (constant-time comparison moved to [rules/22](rules/22-constant-time-comparison.md)); **key agreement — validate and authenticate the peer key (§1.1)**; post-quantum migration and the crypto inventory moved to [rules/24](rules/24-post-quantum-migration.md) | ...encrypting, signing, hashing, generating tokens, configuring TLS, storing secrets, or you see any crypto primitive or `verify=False` in code; **constant time as a property of the emitted code (§6.1)** — secret-dependent division, strength reduction as an optimiser courtesy, the arch × `-O` matrix — now **[rules/22](rules/22-constant-time-comparison.md) §1.1** |"
   },
   "05": {
    "build": [
@@ -267,6 +272,12 @@
     "llm-supply-chain"
    ],
    "index_row": "| [rules/23-llm-platform-supply-chain.md](rules/23-llm-platform-supply-chain.md) | Models, weights and adapters as executable dependencies, prompts and guardrail configs as security-relevant code, MCP server supply chain past the pin, named MCP/agent attack classes, prompt and completion logging (split out of [rules/08](rules/08-llm-ai-security.md), formerly section 5, now §1) | ...installing a model or MCP server, versioning prompts or guardrails, or logging model traffic |"
+  },
+  "24": {
+   "build": [
+    "pq-migration"
+   ],
+   "index_row": "| [rules/24-post-quantum-migration.md](rules/24-post-quantum-migration.md) | Moving off quantum-vulnerable algorithms: what to migrate first and when (§1), and the cryptographic inventory that makes it possible (§2) (split out of [rules/04](rules/04-cryptography.md) section 1.1) | ...planning a post-quantum migration, choosing keys that must stay trusted for years, or building a cryptographic inventory (CBOM) |"
   }
  },
  "via": [
@@ -275,6 +286,13 @@
    "to": "22",
    "when": [
     "compares-tokens"
+   ]
+  },
+  {
+   "from": "04",
+   "to": "24",
+   "when": [
+    "long-lived-key"
    ]
   },
   {
@@ -358,6 +376,18 @@
    "must_load": [
     "04",
     "22"
+   ]
+  },
+  {
+   "task": "create the signing key for our release artifacts, trusted for ten years",
+   "mode": "build",
+   "tags": [
+    "crypto",
+    "long-lived-key"
+   ],
+   "must_load": [
+    "04",
+    "24"
    ]
   },
   {
@@ -462,7 +492,8 @@
     "20",
     "21",
     "22",
-    "23"
+    "23",
+    "24"
    ]
   }
  ]

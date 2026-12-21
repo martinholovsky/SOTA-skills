@@ -297,8 +297,8 @@ check your change against it and its Audit checklist before you finish. These ru
     control written in shell: add [`sota-code-security` rules/10](../sota-code-security/rules/10-silent-control-failure.md), [rules/12](../sota-code-security/rules/12-verifying-the-verifier.md), [rules/15](../sota-code-security/rules/15-instruments-and-guards.md) and, for
     a ledger or audit trail, [rules/18](../sota-code-security/rules/18-tamper-evident-logs.md).
 18. **Cryptography fans out — there is no single crypto skill (by design).** Algorithm choice,
-    AEAD/nonce discipline, CSPRNG, in-code key handling, TLS client config, crypto agility, and
-    post-quantum migration → [`sota-code-security` rules/04](../sota-code-security/rules/04-cryptography.md); constant-time comparison → [rules/22](../sota-code-security/rules/22-constant-time-comparison.md);
+    AEAD/nonce discipline, CSPRNG, in-code key handling, TLS client config, and crypto agility →
+    [`sota-code-security` rules/04](../sota-code-security/rules/04-cryptography.md); post-quantum migration and crypto inventory → [rules/24](../sota-code-security/rules/24-post-quantum-migration.md); constant-time comparison → [rules/22](../sota-code-security/rules/22-constant-time-comparison.md);
     tamper-evident logs/audit ledgers (keyed hash chains, external anchoring,
     integrity-vs-completeness) → [rules/18](../sota-code-security/rules/18-tamper-evident-logs.md). The key *material* — storage backends (KMS/HSM, Vault, SOPS+age), lifecycle,
     rotation, per-credential-type handling → [`sota-secrets-management`](../sota-secrets-management/SKILL.md). Transport/PKI — TLS server

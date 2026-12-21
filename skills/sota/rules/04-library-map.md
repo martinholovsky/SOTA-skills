@@ -42,7 +42,8 @@ index (invariant 10) in the same commit.
   anti-automation & abuse of value-granting features, 20 browser response hardening (headers on
   every status, HSTS rollout, Fetch Metadata, stripping diagnostic headers), 21 file uploads (split
   out of 05), 22 constant-time comparison (split out of 04), 23 LLM platform & supply chain
-  (models, prompts, MCP servers, logging — split out of 08)
+  (models, prompts, MCP servers, logging — split out of 08), 24 post-quantum migration & crypto
+  inventory (split out of 04)
 - **sota-skill-security/rules**: 01 provenance & installation, 02 trust boundary & capability,
   03 authoring & auditing skills
 - **sota-threat-modeling/rules**: 01 methodologies, 02 decomposition, 03 threat catalogs, 04 risk
