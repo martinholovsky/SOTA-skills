@@ -11,8 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   withdrawn: whoever breaks a key can sign new messages until it is retired. Keys trusted for years
   (CA, root, release, firmware, SAML, SSH CA) use ML-DSA where every verifier supports it, otherwise
   P-384 or RSA >= 3072; Ed25519 and P-256 stay for keys that rotate. Prompted by NSA's December 2026
-  advisory and the statements around it. No break of P-256, X25519 or Ed25519 is published, and the
-  rule says so.
+  advisory and the statements around it. No practical break of P-256, X25519 or Ed25519 is published,
+  and the rule says so.
 - **New `sota-code-security` rules/24 (post-quantum migration)**, split out of rules/04: migration
   order, the cryptographic inventory, ML-DSA's size cost, and two-signature formats that must require
   both. **Corrected:** NIST IR 8547's draft disallows P-256 after 2035; only 112-bit strengths are
