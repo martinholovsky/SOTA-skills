@@ -46,6 +46,29 @@ was read from the library's source or docs on 2026-10-07; re-check before relyin
   (the default for `.random(in:)`). Never `arc4random`, `srand`/`rand`, `drand48` for secrets.
 - Compare MACs with `HMAC.isValidAuthenticationCode` (constant time); never `==` on a MAC, token
   or digest. Primitive choice and protocol → [`sota-code-security` rules/04](../../sota-code-security/rules/04-cryptography.md).
+- **Post-quantum names** (CryptoKit on iOS 26/macOS 26 and later; swift-crypto elsewhere). Policy — what
+  to migrate, and when — is [`sota-code-security` rules/24](../../sota-code-security/rules/24-post-quantum-migration.md); these are the Swift spellings,
+  compiled and run with Swift 6.3 on the macOS 26.5 SDK, 2026-12-21.
+  - **Encrypt to a public key: HPKE with X-Wing** (X25519 + ML-KEM-768), not a bare `MLKEM768` call.
+    Decryption fails if `info` or the authenticated data differ, so bind the context in both.
+
+```swift
+let suite = HPKE.Ciphersuite.XWingMLKEM768X25519_SHA256_AES_GCM_256
+let recipientKey = try XWingMLKEM768X25519.PrivateKey()
+var sender = try HPKE.Sender(recipientKey: recipientKey.publicKey, ciphersuite: suite, info: info)
+let sealed = try sender.seal(message, authenticating: header)   // send with sender.encapsulatedKey
+var recipient = try HPKE.Recipient(privateKey: recipientKey, ciphersuite: suite, info: info,
+                                   encapsulatedKey: sender.encapsulatedKey)
+let opened = try recipient.open(sealed, authenticating: header)
+```
+
+  - **Long-lived signatures:** `MLDSA65` / `MLDSA87`; verify with `publicKey.isValidSignature(sig, for: data)`.
+    The first argument has no label: a widely read example writes `signature:` and does not compile.
+  - **Raw ML-KEM** (`MLKEM768`, `MLKEM1024`) only inside a protocol that needs it: derive keys from the
+    shared secret with HKDF. For one exchange, swift-crypto 5 (Swift 6.2+) declares
+    `OneTimePrivateKey` with a `consuming` `decapsulate`, so reuse is a compile error by design. On
+    Apple platforms swift-crypto re-exports the system CryptoKit, and the macOS 26.5 SDK has no such
+    type: there, discard the `PrivateKey` after one use.
 
 ## 4. Secrets handling and logging
 
@@ -121,7 +144,7 @@ was read from the library's source or docs on 2026-10-07; re-check before relyin
 - [ ] Input validation (§1): untrusted input becomes typed values at the boundary; request bodies are size-capped before decoding (no unlimited `maxSize`).
 - [ ] Regex escaping, anchoring & engine (§1): input is validated with the anchored `wholeMatch` (not `firstMatch`); no user-supplied pattern is compiled (grep `try +Regex\(`); interpolated text goes through `escapedPattern(for:)`; input length is capped because the engine backtracks and is not linear-time; patterns run on input bound backtracking with `Local { }` or possessive quantifiers.
 - [ ] Deserialization (§2): no `unarchiveObject(with:`, `NSUnarchiver` or `requiresSecureCoding = false` on untrusted data; `shouldResolveExternalEntities` never `true`; `XMLDocument` always given `.nodeLoadExternalEntitiesNever`; XML input size-capped; `PropertyListDecoder`/`PropertyListSerialization` on untrusted data decode into concrete `Codable` types, never `NSObject` graphs.
-- [ ] Cryptography & randomness (§3): CryptoKit/swift-crypto only; no `Insecure.MD5`/`Insecure.SHA1`/`CC_MD5` for security; secrets from `SymmetricKey`/`SystemRandomNumberGenerator`, never `arc4random`/`srand`/`drand48`; MACs and tokens compared with `isValidAuthenticationCode`, never `==`.
+- [ ] Cryptography & randomness (§3): CryptoKit/swift-crypto only; no `Insecure.MD5`/`Insecure.SHA1`/`CC_MD5` for security; secrets from `SymmetricKey`/`SystemRandomNumberGenerator`, never `arc4random`/`srand`/`drand48`; MACs and tokens compared with `isValidAuthenticationCode`, never `==`; data encrypted to a public key uses HPKE with X-Wing where the platform has it, and no bare `MLKEM*` shared secret is used as a key.
 - [ ] Secrets handling (§4): no credentials in source, `Package.swift` or committed `.env` files; `.env*` git-ignored.
 - [ ] Logging hygiene (§4): no logging secrets, tokens, passwords, `Authorization` headers or PII in messages or metadata (swift-log does not redact) (grep `logger\.\w+\(.*(token|password|secret|apiKey|authorization)`); no `privacy: .public` on secrets; credentials never in query strings.
 - [ ] SQL injection (§5): no `\(unsafeRaw:`, `\(raw:`, `\(unescaped:` or `unsafeSQL:` (grep) reachable by input — no raw query built by string interpolation; queries are parameterized with `\(bind:)`/plain `PostgresQuery` interpolation.

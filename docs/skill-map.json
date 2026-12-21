@@ -370,32 +370,23 @@
       ]
     },
     {
-      "from": "sota-devsecops",
-      "to": "sota-kubernetes",
-      "weight": 15,
-      "targets": [
-        "rules/03 \u00a71",
-        "rules/03 \u00a73",
-        "rules/05 \u00a73"
-      ]
-    },
-    {
       "from": "sota-identity-access",
       "to": "sota-code-security",
-      "weight": 15,
+      "weight": 16,
       "targets": [
         "rules/01 \u00a75",
         "rules/02",
         "rules/02 \u00a75",
         "rules/03",
         "rules/07",
-        "rules/17"
+        "rules/17",
+        "rules/24 \u00a71"
       ]
     },
     {
       "from": "sota-network-security",
       "to": "sota-code-security",
-      "weight": 15,
+      "weight": 16,
       "targets": [
         "rules/01",
         "rules/01 \u00a711",
@@ -406,6 +397,16 @@
         "rules/18",
         "rules/20 \u00a73",
         "rules/24 \u00a71"
+      ]
+    },
+    {
+      "from": "sota-devsecops",
+      "to": "sota-kubernetes",
+      "weight": 15,
+      "targets": [
+        "rules/03 \u00a71",
+        "rules/03 \u00a73",
+        "rules/05 \u00a73"
       ]
     },
     {
@@ -868,6 +869,19 @@
       ]
     },
     {
+      "from": "sota-secrets-management",
+      "to": "sota-code-security",
+      "weight": 8,
+      "targets": [
+        "rules/02 \u00a75",
+        "rules/04",
+        "rules/04 \u00a73",
+        "rules/15 \u00a72.2",
+        "rules/17 \u00a73",
+        "rules/24 \u00a71"
+      ]
+    },
+    {
       "from": "sota-security-compliance",
       "to": "sota-code-security",
       "weight": 8,
@@ -1066,6 +1080,19 @@
       "to": "sota-detection-engineering",
       "weight": 7,
       "targets": []
+    },
+    {
+      "from": "sota-swift",
+      "to": "sota-code-security",
+      "weight": 7,
+      "targets": [
+        "rules/01",
+        "rules/01 \u00a73",
+        "rules/03",
+        "rules/04",
+        "rules/17",
+        "rules/24"
+      ]
     },
     {
       "from": "sota-threat-modeling",
@@ -1274,18 +1301,6 @@
       "targets": []
     },
     {
-      "from": "sota-secrets-management",
-      "to": "sota-code-security",
-      "weight": 6,
-      "targets": [
-        "rules/02 \u00a75",
-        "rules/04",
-        "rules/04 \u00a73",
-        "rules/15 \u00a72.2",
-        "rules/17 \u00a73"
-      ]
-    },
-    {
       "from": "sota-security-compliance",
       "to": "sota-identity-access",
       "weight": 6,
@@ -1297,18 +1312,6 @@
       "weight": 6,
       "targets": [
         "rules/04"
-      ]
-    },
-    {
-      "from": "sota-swift",
-      "to": "sota-code-security",
-      "weight": 6,
-      "targets": [
-        "rules/01",
-        "rules/01 \u00a73",
-        "rules/03",
-        "rules/04",
-        "rules/17"
       ]
     },
     {
@@ -4734,14 +4737,14 @@
   "link_forms": {
     "@path import": 3,
     "generic ('the language skill')": 22,
-    "md link, other skill": 1989,
+    "md link, other skill": 1994,
     "md link, outside skills/": 3,
-    "md link, same skill": 2905,
+    "md link, same skill": 2906,
     "name (backticked)": 456,
     "name (bare)": 240,
-    "name+file (backticked)": 972,
+    "name+file (backticked)": 977,
     "name+file (bare)": 180,
-    "own rules/NN": 3135
+    "own rules/NN": 3136
   },
   "link_forms_linked": {
     "@path import": 0,
@@ -4751,9 +4754,9 @@
     "md link, same skill": 0,
     "name (backticked)": 441,
     "name (bare)": 196,
-    "name+file (backticked)": 967,
+    "name+file (backticked)": 972,
     "name+file (bare)": 168,
-    "own rules/NN": 3027
+    "own rules/NN": 3028
   },
   "rules_index_style": {
     "link": 42
@@ -6014,15 +6017,20 @@
         "sota-code-security/SKILL.md"
       ],
       "same": [
-        "sota-code-security/rules/04-cryptography.md"
+        "sota-code-security/rules/04-cryptography.md",
+        "sota-code-security/rules/17-sessions-and-tokens.md"
       ],
       "router": [
         "sota/SKILL.md"
       ],
       "other": [
+        "sota-identity-access/rules/01-federation-protocols.md",
         "sota-jvm/rules/04-security.md",
         "sota-network-security/rules/06-dns-tls-pki.md",
-        "sota-python/rules/05-security.md"
+        "sota-python/rules/05-security.md",
+        "sota-secrets-management/rules/01-lifecycle-and-workload-identity.md",
+        "sota-secrets-management/rules/05-credential-types.md",
+        "sota-swift/rules/05-security.md"
       ]
     },
     "sota-confidential-computing/rules/01-threat-model-and-selection.md": {
