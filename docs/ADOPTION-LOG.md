@@ -10991,3 +10991,11 @@ The verdict stands; the first search's scope was narrower than written.
 | F6: the session-load audit's file table credits `sota-python/SKILL.md` as read (`Bash:sed`) while its hook section says "searched or mentioned only"; the reporter left the cause unverified | **corrected**: both sections already shared the access kind (`_downstream` makes `sed … \| grep` a search, which `touched_only` reflects); the table printed only the tool. It now prints the kind beside it (`Bash:sed (search)`). Two new self-test checks fail on the old column; 115 checks pass | `scripts/session-load-audit.py` |
 | Considered by the reporter and not proposed: rules/09 §5d followed before it was read, commits piped through `grep`, a wrong hand-computed table caught by the test, `/sota-auto`'s merge-grant boundary | **noted**; the piped commit is covered by the 1.69.2 step 6 check | — |
 | Hook false triggers during this intake: shell edits of the two scripts made `action-rules-hook` relay notes for database queries (`select(` in the hook's own code), and for sessions and authentication (`session` in a comment and in a command line) | **verified** as false, recorded as data for the deferral on tightening the false triggers | — |
+
+## 2026-12-21 — NSA's December 2026 post-quantum advisory, the statements around it, and a Swift forum post on ML-KEM/ML-DSA
+
+**Source:** NSA advisory PP-26-4956 "Immediate Actions to Push Toward Post-Quantum" (December 2026, v1.0) and the CNSA 2.0 FAQ v2.2 (October 2026), both read as Internet Archive copies because nsa.gov and media.defense.gov answer 403 to a script; the statements of Anthropic/OpenAI (2026-12-05), NIST, Chrome, Let's Encrypt and BSI, read directly; NIST IR 8547 ipd; and forums.swift.org/t/90820 (2026-11-17; content licence not checked, so ideas only). The operator chose the policy: algorithm by **key lifetime**, not 256-bit curves out everywhere.
+
+| Claim / proposal | Verdict | Landed in |
+|---|---|---|
+| The post-quantum and inventory text needs room, and `rules/04` is at its 500-line cap | **adopted as a split**: both paragraphs and the inventory checklist item moved verbatim, the probe's fixtures re-keyed | `sota-code-security` rules/24 §1 (What to migrate, and when), §2 (The cryptographic inventory) |

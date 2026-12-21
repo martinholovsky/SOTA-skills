@@ -105,7 +105,7 @@ RSA-2048+ acceptable.
 configurable in current OpenSSL/BoringSSL and major CDNs). It defends *confidentiality* against
 harvest-now-decrypt-later — relevant for EU/long-lived-sensitive traffic — at negligible cost,
 and being hybrid it's no weaker than X25519 if the PQ part is ever broken. (Signatures/PKI stay
-classical for now.) See [sota-code-security rules/04](../../sota-code-security/rules/04-cryptography.md) §1.
+classical for now.) See [sota-code-security rules/24](../../sota-code-security/rules/24-post-quantum-migration.md) §1.
 
 **R3.2 — Set the server's TLS details explicitly; isolate legacy clients rather than weaken.**
 - **Name the key-exchange group list** instead of inheriting a library default that differs by
