@@ -156,7 +156,7 @@
    "build": [
     "crypto"
    ],
-   "index_row": "| [rules/04-cryptography.md](rules/04-cryptography.md) | Algorithm table (AEAD, X25519, Ed25519), nonce discipline, CSPRNG use, key management/rotation/KMS, TLS config & cert verification, secrets in code/CI (constant-time comparison moved to [rules/22](rules/22-constant-time-comparison.md)); **key agreement — validate and authenticate the peer key (§1.1)**; post-quantum migration and the crypto inventory moved to [rules/24](rules/24-post-quantum-migration.md) | ...encrypting, signing, hashing, generating tokens, configuring TLS, storing secrets, or you see any crypto primitive or `verify=False` in code; **constant time as a property of the emitted code (§6.1)** — secret-dependent division, strength reduction as an optimiser courtesy, the arch × `-O` matrix — now **[rules/22](rules/22-constant-time-comparison.md) §1.1** |"
+   "index_row": "| [rules/04-cryptography.md](rules/04-cryptography.md) | Algorithm table (AEAD, hybrid key exchange, signatures by key lifetime), nonce discipline, CSPRNG use, key management/rotation/KMS, TLS config & cert verification, secrets in code/CI (constant-time comparison moved to [rules/22](rules/22-constant-time-comparison.md)); **key agreement — validate and authenticate the peer key (§1.1)**; post-quantum migration and the crypto inventory moved to [rules/24](rules/24-post-quantum-migration.md) | ...encrypting, signing, hashing, generating tokens, configuring TLS, storing secrets, or you see any crypto primitive or `verify=False` in code; **constant time as a property of the emitted code (§6.1)** — secret-dependent division, strength reduction as an optimiser courtesy, the arch × `-O` matrix — now **[rules/22](rules/22-constant-time-comparison.md) §1.1** |"
   },
   "05": {
    "build": [
@@ -277,7 +277,7 @@
    "build": [
     "pq-migration"
    ],
-   "index_row": "| [rules/24-post-quantum-migration.md](rules/24-post-quantum-migration.md) | Moving off quantum-vulnerable algorithms: what to migrate first and when (§1), and the cryptographic inventory that makes it possible (§2) (split out of [rules/04](rules/04-cryptography.md) section 1.1) | ...planning a post-quantum migration, choosing keys that must stay trusted for years, or building a cryptographic inventory (CBOM) |"
+   "index_row": "| [rules/24-post-quantum-migration.md](rules/24-post-quantum-migration.md) | Moving off quantum-vulnerable algorithms: what to migrate first, and why a signing key is judged by how long it stays trusted (§1), the cryptographic inventory (§2), the size cost of ML-DSA (§3), two signatures on one message (§4) (split out of [rules/04](rules/04-cryptography.md) section 1.1) | ...planning a post-quantum migration, choosing keys that must stay trusted for years, or building a cryptographic inventory (CBOM) |"
   }
  },
  "via": [
