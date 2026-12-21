@@ -361,7 +361,7 @@ reaching DMARC enforcement; a Verified Mark Certificate is optional evidence, no
       `openssl s_client -connect <host>:443 -servername <host> -showcerts </dev/null` — read the
       `a:PKEY` line of every certificate after the first. CA definitions in the repository:
       `grep -rl --null -E 'isCA:[[:space:]]*true|CA:TRUE|is_ca_certificate[[:space:]]*=[[:space:]]*true|aws_acmpca_certificate_authority' . | xargs -0 grep -HnE 'size:[[:space:]]*256([^0-9]|$)|P-?256([^0-9]|$)|prime256v1|secp256r1|RSA_2048|rsa_bits[[:space:]]*=[[:space:]]*2048|size:[[:space:]]*2048'`
-      — read each hit: the key may belong to a leaf defined in the same file.
+      — read each hit: the key may belong to a leaf defined in the same file. An RSA-2048 CA is MEDIUM.
 - [ ] CAA records on public zones restrict issuance to your CA(s) (§3)? **Low — unbound CAA (R4):**
       `dig +short CAA <domain>` — an `issue` value with no `accounturi=` lets any account at that
       CA issue; credit `accounturi`/`validationmethods` as a control only where the CA documents

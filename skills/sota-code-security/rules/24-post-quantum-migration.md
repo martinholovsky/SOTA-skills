@@ -27,9 +27,10 @@ for new code stays in its §1. Maps to OWASP A04:2025 (Cryptographic Failures), 
   public threat, and said NIST's post-quantum standards are unaffected. NSA's December 2026
   advisory lists EdDSA, and ECDSA/ECDH on any curve but P-384 and P-521, as algorithms to find
   and replace. BSI advises replacing 256-bit curves with at least 384-bit ones as a precaution
-  where a prompt move to post-quantum is not possible, while noting that the published claims are
-  not yet validated and could lower 384-bit curves too. **No break of P-256, X25519 or Ed25519
-  has been published**: report their use on a long-lived key as migration debt, never as broken
+  where a prompt move to post-quantum is not possible, and says that recent papers claim
+  faster attacks which, if confirmed, would weaken 384-bit curves too, but that they are not
+  validated and unlikely to be practical in their current form. **No practical break of P-256,
+  X25519 or Ed25519 has been published**: report their use on a long-lived key as migration debt, never as broken
   cryptography, and re-check these sources before quoting them.
 - **The clock.** NIST IR 8547 (initial public draft) deprecates 112-bit strengths (RSA-2048,
   P-224) after 2030 and disallows every quantum-vulnerable RSA, ECDSA, EdDSA, DH and ECDH strength,
