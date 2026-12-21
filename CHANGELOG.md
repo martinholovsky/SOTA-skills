@@ -5,6 +5,26 @@ All notable changes to SOTA-skills are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- **Signature algorithms are now chosen by how long the key stays trusted.** "Signatures can wait" is
+  withdrawn: whoever breaks a key can sign new messages until it is retired. Keys trusted for years
+  (CA, root, release, firmware, SAML, SSH CA) use ML-DSA where every verifier supports it, otherwise
+  P-384 or RSA >= 3072; Ed25519 and P-256 stay for keys that rotate. Prompted by NSA's December 2026
+  advisory and the statements around it. No break of P-256, X25519 or Ed25519 is published, and the
+  rule says so.
+- **New `sota-code-security` rules/24 (post-quantum migration)**, split out of rules/04: migration
+  order, the cryptographic inventory, ML-DSA's size cost, and two-signature formats that must require
+  both. **Corrected:** NIST IR 8547's draft disallows P-256 after 2035; only 112-bit strengths are
+  deprecated after 2030.
+- **Transport and PKI:** request P-384 or RSA-3072 certificates and allow no P-256 CA key (Chrome
+  rejects such public chains from 2027-03-15). Measured on OpenSSL 4.1: listing P-384 before X25519 in
+  a `:` list does not make a server prefer it; the `/` tier separator does, at one extra round trip.
+- **Secrets, identity, JWT and Swift rules follow the same policy**, including OpenSSH's hybrid
+  `mldsa44-ed25519` for SSH CA keys and a compiled CryptoKit HPKE + X-Wing example.
+- **CNSA 2.0** has a section in `sota-security-compliance` rules/02, scoped to US national security
+  systems. Ledger: `docs/ADOPTION-LOG.md`, 2026-12-21.
+
 ## [1.69.3] - 2026-12-20
 
 **Front door checked:** sota-testing · sota-close · sota-resume · session-load-audit · threat model
