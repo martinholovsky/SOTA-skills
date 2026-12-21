@@ -713,6 +713,15 @@
       "targets": []
     },
     {
+      "from": "sota-security-compliance",
+      "to": "sota-code-security",
+      "weight": 9,
+      "targets": [
+        "rules/08",
+        "rules/24"
+      ]
+    },
+    {
       "from": "sota-swift",
       "to": "sota-mobile",
       "weight": 9,
@@ -879,14 +888,6 @@
         "rules/15 \u00a72.2",
         "rules/17 \u00a73",
         "rules/24 \u00a71"
-      ]
-    },
-    {
-      "from": "sota-security-compliance",
-      "to": "sota-code-security",
-      "weight": 8,
-      "targets": [
-        "rules/08"
       ]
     },
     {
@@ -3250,7 +3251,7 @@
       "to": "sota-security-compliance",
       "weight": 1,
       "targets": [
-        "rules/02"
+        "rules/02 \u00a76"
       ]
     },
     {
@@ -4737,12 +4738,12 @@
   "link_forms": {
     "@path import": 3,
     "generic ('the language skill')": 22,
-    "md link, other skill": 1994,
+    "md link, other skill": 1995,
     "md link, outside skills/": 3,
     "md link, same skill": 2906,
     "name (backticked)": 456,
     "name (bare)": 240,
-    "name+file (backticked)": 977,
+    "name+file (backticked)": 978,
     "name+file (bare)": 180,
     "own rules/NN": 3136
   },
@@ -4754,7 +4755,7 @@
     "md link, same skill": 0,
     "name (backticked)": 441,
     "name (bare)": 196,
-    "name+file (backticked)": 972,
+    "name+file (backticked)": 973,
     "name+file (bare)": 168,
     "own rules/NN": 3028
   },
@@ -6030,6 +6031,7 @@
         "sota-python/rules/05-security.md",
         "sota-secrets-management/rules/01-lifecycle-and-workload-identity.md",
         "sota-secrets-management/rules/05-credential-types.md",
+        "sota-security-compliance/rules/02-nist-800-53-171-cmmc-fedramp.md",
         "sota-swift/rules/05-security.md"
       ]
     },

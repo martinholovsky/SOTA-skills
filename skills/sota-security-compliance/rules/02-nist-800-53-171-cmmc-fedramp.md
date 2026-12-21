@@ -153,6 +153,43 @@ read 2026-09-26). *Future-phase dates are FedRAMP plans — re-verify there.*
 - **Customer Responsibility Matrix:** document which controls the consuming agency
   inherits from you vs. must implement themselves ([rules/01](01-control-frameworks-as-code.md) §3).
 
+## 6. CNSA 2.0 — algorithms for US national security systems
+
+**Scope first.** CNSA 2.0 binds US **National Security Systems** (NSS) and the commercial products
+used in them, through CNSS Policy 15. It is not a FedRAMP, CUI or CMMC requirement; there, §4
+applies. Outside NSS use [`sota-code-security` rules/24](../../sota-code-security/rules/24-post-quantum-migration.md), and adopt CNSA 2.0 only because a contract names it.
+(Source for this section: NSA's CNSA 2.0 FAQ v2.2, October 2026, read 2026-12-21; re-verify before quoting.)
+
+| Purpose | CNSA 2.0 | Interim (CNSA 1.0) |
+|---|---|---|
+| Encryption | AES-256 | AES-256 |
+| Key establishment | ML-KEM-1024 | ECDH P-384, or DH/RSA ≥ 3072 |
+| Signatures | ML-DSA-87 | ECDSA P-384, or RSA ≥ 3072 |
+| Hash | SHA-384 or SHA-512 | SHA-384 |
+| Firmware and software signing | ML-DSA-87, or LMS/XMSS (SP 800-208; LMS with SHA-256/192 recommended) | as signatures |
+
+**Not allowed, though each is a NIST standard or a common default:** ML-KEM-768 and ML-DSA-65, so
+also `X25519MLKEM768` and X-Wing; SLH-DSA for any use; HashML-DSA; the multi-tree HSS and XMSS^MT;
+Ed25519, X25519 and P-256.
+
+**Dates:** required in new NSS acquisitions by **1 Jan 2027**; equipment that cannot support it
+phased out by **31 Dec 2030** unless excepted; mandatory by **31 Dec 2031** unless otherwise noted.
+From 2027 no new NSS product should carry a burned-in root of trust that is not quantum-resistant.
+Civilian agencies have a separate clock: per the same FAQ, Executive Order 14412 has directed
+systems use post-quantum key establishment by the end of 2030 and signatures by the end of 2031.
+
+**Engineering implications:**
+- **"Hybrid" is not a synonym for compliant.** NSA does not require hybrids for security, and only a
+  hybrid NSA itself identified counts. IKEv2 is the named case: a CNSA 1.0 exchange, then ML-KEM-1024.
+- **TLS:** NSA's profile is an individual Internet-Draft (draft-becker-cnsa2-tls-profile-07, December
+  2026), not an IETF standard. It allows TLS 1.3 with `TLS_AES_256_GCM_SHA384`, ML-KEM-1024 and
+  ML-DSA-87 only, so `SecP384r1MLKEM1024` does not meet it.
+- **PKI:** run a parallel ML-DSA-87 hierarchy; no composite signature is needed for the old root.
+- **Validation is separate from the algorithm.** Commercial products used in NSS generally need NIAP
+  validation, and certificates issued before 2027 need revalidation before the decade ends.
+- Serving both worlds: keep a dedicated CNSA endpoint or profile. One list that satisfies browsers
+  (`X25519MLKEM768`) and NSS at once lets a peer negotiate a non-compliant group.
+
 ## Audit checklist
 
 - [ ] System categorized (impact level / FIPS 199) and the correct 800-53 baseline (low/moderate/high) inherited then tailored, with justification as code; the privacy baseline applied regardless of impact; SSP/SAP/SAR emitted as OSCAL from the crosswalk rather than hand-maintained documents (§1)
@@ -164,4 +201,5 @@ read 2026-09-26). *Future-phase dates are FedRAMP plans — re-verify there.*
 - [ ] AC/IA controls: least privilege, separation of duties, MFA for privileged/network access (§2) — enforced by the IdP, not policy prose ([`sota-identity-access`](../../sota-identity-access/SKILL.md))
 - [ ] FedRAMP (if applicable): authorization boundary drawn and enforced; asset inventory reconciled continuously; ConMon (scans/POA&M/change control) operating monthly; CRM published (§5)
 - [ ] Where FedRAMP 20x applies, control evidence emitted as machine-readable KSIs from the enforcing system; OSCAL used for SSP/SAP/SAR interchange (§5)
+- [ ] **CNSA 2.0 applied where it binds, and only there (§6)?** For an NSS system or product: HIGH if a non-CNSA group or signature can be negotiated, or the product has no dated path to ML-KEM-1024 and ML-DSA-87. Test both directions (OpenSSL 3.5+): `openssl s_client -connect <host>:443 -tls1_3 -groups MLKEM1024 -sigalgs mldsa87 -brief </dev/null` must connect, and the same command with `-groups X25519MLKEM768` must fail. For any other system, a claim of "CNSA 2.0 required" without a contract clause is itself the finding.
 - [ ] (§0) All statuses/dates in this file re-verified against primary sources (CSRC, fedramp.gov, Federal Register) within the last 6 months

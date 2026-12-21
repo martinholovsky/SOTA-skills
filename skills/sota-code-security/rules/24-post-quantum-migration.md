@@ -35,7 +35,7 @@ for new code stays in its §1. Maps to OWASP A04:2025 (Cryptographic Failures), 
   P-224) after 2030 and disallows every quantum-vulnerable RSA, ECDSA, EdDSA, DH and ECDH strength,
   P-256 included, after 2035. NIST said in December 2026 that a "more aggressive" timeline will
   follow, so read the current one before writing a date into a plan. US national security
-  systems have earlier dates: [`sota-security-compliance` rules/02](../../sota-security-compliance/rules/02-nist-800-53-171-cmmc-fedramp.md).
+  systems have earlier dates: [`sota-security-compliance` rules/02](../../sota-security-compliance/rules/02-nist-800-53-171-cmmc-fedramp.md) §6.
 - **Move a PKI by running a second one beside it.** Stand up a post-quantum root and chain, issue
   from it as clients gain support, and retire the old chain; NSA's CNSA 2.0 FAQ describes this
   and advises against several algorithms inside one certificate.

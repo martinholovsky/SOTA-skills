@@ -62,6 +62,9 @@
   "embedded": [
    "embedded device",
    "secure boot"
+  ],
+  "cnsa": [
+   "CNSA 2.0"
   ]
  },
  "files": {
@@ -78,9 +81,10 @@
     "cui",
     "fips",
     "fedramp",
-    "boundary"
+    "boundary",
+    "cnsa"
    ],
-   "index_row": "| [rules/02-nist-800-53-171-cmmc-fedramp.md](rules/02-nist-800-53-171-cmmc-fedramp.md) | Handling CUI / selling to US government or defense; scoping an authorization boundary or CUI enclave; picking a 800-53 baseline; FIPS-validated crypto; CMMC level and phase-in; FedRAMP / FedRAMP 20x |"
+   "index_row": "| [rules/02-nist-800-53-171-cmmc-fedramp.md](rules/02-nist-800-53-171-cmmc-fedramp.md) | Handling CUI / selling to US government or defense; scoping an authorization boundary or CUI enclave; picking a 800-53 baseline; FIPS-validated crypto; CMMC level and phase-in; FedRAMP / FedRAMP 20x; CNSA 2.0 algorithms and dates for US national security systems |"
   },
   "03": {
    "build": [
@@ -197,6 +201,16 @@
     "03",
     "04",
     "05"
+   ]
+  },
+  {
+   "task": "ship a VPN product to a US national security system under CNSA 2.0",
+   "mode": "build",
+   "tags": [
+    "cnsa"
+   ],
+   "must_load": [
+    "02"
    ]
   }
  ]
