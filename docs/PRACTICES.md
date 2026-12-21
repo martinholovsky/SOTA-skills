@@ -56,6 +56,12 @@ why a skill can stop triggering with nothing about it changed (a length cap is
 enforced either by skipping or by silent truncation, and a shared **listing budget**
 means a neighbour's bloat eats the trigger words you wrote).
 
+It also covers **post-quantum migration**: what to move first (key exchange, then every signing key
+that stays trusted for years), the **cryptographic inventory** behind the plan, and **CNSA 2.0** where
+it binds, which is US national security systems. This is guidance checked against primary sources;
+its effect on a model's output has not been measured.
+([rules/24](../skills/sota-code-security/rules/24-post-quantum-migration.md))
+
 And the habits of the work itself, which no standard covers and long agent sessions break:
 - **where project data lives** — five classes (tracked, kept-not-committed, rebuildable,
   ephemeral, external by design), declared per project in its agent file, with checks that no doc

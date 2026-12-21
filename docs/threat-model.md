@@ -1,6 +1,6 @@
 # Threat Model: SOTA-skills, v01
 
-Covers: a059f8d2878c180314ec796a9642c924e1dedffd
+Covers: b97a41d145d8cbefe4147203141dc962cca978f2
 Owner: the maintainer · Last full review: 2026-12-15 · Depth: light model (`/sota-audit` step 3),
 reconstructed from code per `sota-threat-modeling` rules/06 · Methodology: STRIDE per boundary
 crossing. No LINDDUN pass: the library collects no personal data. Transcripts and field reports
@@ -142,3 +142,4 @@ such a surface; `/sota-close` runs it.
 | 2026-12-15 | v01 | First model: light reconstruction from code at the pinned commit, during a `/sota-close` |
 | 2026-12-19 | v01 | Pin moved to the external-review intake (PR #857), which rewrote AS4, added T9 (hook state in a shared temp folder), the MCP server row and the local-CI trust boundary; the checker's only other hit since the pin was probe-fixture paths, which are not entry points |
 | 2026-12-20 | v01 | Pin moved to v1.69.2 plus the field-report intake (PR #865). Added T16 (installer ownership, from the second external review, PR #862). The code-rules hook now notes test files too, from the same transcript read as before; the session-load audit change is a printed label. Neither changes a boundary. The checker flagged only `session-load-audit.py`; the hook and installer changes were found by reading §7's list |
+| 2026-12-21 | v01 | Pin moved to the post-quantum change (PR #867). The checker listed three commits, all by path: rule text about signing keys and probe fixtures. No hook, installer, script or trust boundary changed, so no row changes. |
