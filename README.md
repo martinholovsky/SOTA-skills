@@ -23,7 +23,7 @@ it says it is done.
   limits, input validation, logging, TLS settings. From a plain "build X" prompt, best-practice
   coverage rose from **~59% to ~98%** with the library loaded
   ([every measured number](evals/results/RESULTS.md)).
-- **What is in it.** **43 skills (352 files, ~95k lines)** across security, architecture, APIs,
+- **What is in it.** **43 skills (352 files, ~96k lines)** across security, architecture, APIs,
   databases, testing and operations, plus ten language skills (Rust, Go, C/C++, Java/Kotlin,
   Python, JS/TS, C#/.NET, PHP, Ruby, Swift). Each can **build** new code or **audit** existing code. Fast-moving facts are checked against primary sources at each full
   sweep (the `LAST-VERIFIED` stamp).

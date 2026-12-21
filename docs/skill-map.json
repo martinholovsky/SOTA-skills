@@ -934,6 +934,16 @@
     },
     {
       "from": "sota-code-security",
+      "to": "sota-network-security",
+      "weight": 7,
+      "targets": [
+        "rules/04",
+        "rules/05",
+        "rules/06"
+      ]
+    },
+    {
+      "from": "sota-code-security",
       "to": "sota-llm-engineering",
       "weight": 7,
       "targets": [
@@ -1121,16 +1131,6 @@
         "rules/04 \u00a77",
         "rules/05 \u00a75",
         "rules/05 \u00a77"
-      ]
-    },
-    {
-      "from": "sota-code-security",
-      "to": "sota-network-security",
-      "weight": 6,
-      "targets": [
-        "rules/04",
-        "rules/05",
-        "rules/06"
       ]
     },
     {
@@ -3243,6 +3243,14 @@
       ]
     },
     {
+      "from": "sota-code-security",
+      "to": "sota-security-compliance",
+      "weight": 1,
+      "targets": [
+        "rules/02"
+      ]
+    },
+    {
       "from": "sota-confidential-computing",
       "to": "sota-architecture",
       "weight": 1,
@@ -4726,14 +4734,14 @@
   "link_forms": {
     "@path import": 3,
     "generic ('the language skill')": 22,
-    "md link, other skill": 1988,
+    "md link, other skill": 1989,
     "md link, outside skills/": 3,
-    "md link, same skill": 2903,
+    "md link, same skill": 2905,
     "name (backticked)": 456,
     "name (bare)": 240,
-    "name+file (backticked)": 971,
+    "name+file (backticked)": 972,
     "name+file (bare)": 180,
-    "own rules/NN": 3133
+    "own rules/NN": 3135
   },
   "link_forms_linked": {
     "@path import": 0,
@@ -4743,9 +4751,9 @@
     "md link, same skill": 0,
     "name (backticked)": 441,
     "name (bare)": 196,
-    "name+file (backticked)": 966,
+    "name+file (backticked)": 967,
     "name+file (bare)": 168,
-    "own rules/NN": 3025
+    "own rules/NN": 3027
   },
   "rules_index_style": {
     "link": 42
@@ -8048,6 +8056,7 @@
       ],
       "other": [
         "sota-cloud-infrastructure/rules/03-networking.md",
+        "sota-code-security/rules/04-cryptography.md",
         "sota-code-security/rules/14-control-not-in-force.md",
         "sota-copywriting/rules/04-claims-legal-trust.md",
         "sota-kubernetes/rules/05-operators-crds-webhooks.md",
@@ -8965,6 +8974,7 @@
         "sota/SKILL.md"
       ],
       "other": [
+        "sota-code-security/rules/24-post-quantum-migration.md",
         "sota-secrets-management/rules/05-credential-types.md"
       ]
     },

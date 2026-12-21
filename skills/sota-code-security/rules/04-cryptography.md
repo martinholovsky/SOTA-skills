@@ -15,10 +15,10 @@ by default (CWE-1240).
 | Purpose | Use | Never |
 |---|---|---|
 | Symmetric encryption | AES-256-GCM, ChaCha20-Poly1305, XChaCha20-Poly1305 (random-nonce safe) | ECB, CBC w/o MAC, RC4, RC2, DES/3DES, AES-CTR alone |
-| Key exchange | X25519 (hybrid w/ ML-KEM-768 for PQ readiness), peer key validated and authenticated (§1.1) | static DH < 2048, custom DH params, unauthenticated ECDH |
+| Key exchange | Hybrid X25519 + ML-KEM-768 (`X25519MLKEM768` in TLS); where no hybrid exists, ECDH P-384 for data that must stay secret for years, X25519 otherwise. Peer key validated and authenticated (§1.1) | static DH < 2048, custom DH params, unauthenticated ECDH |
 | RSA encryption / key transport | RSA-OAEP (SHA-256) — or avoid RSA encryption and use a KEM/hybrid scheme | RSAES-PKCS1-v1_5 (`RSA1_5` in JOSE, `xmlenc#rsa-1_5` in XML Encryption), textbook/`NoPadding` RSA |
-| Encrypting to a public key (no shared symmetric key) | HPKE (RFC 9180: KEM + KDF + AEAD, `info` bound to the context), libsodium sealed box or Tink hybrid; all hide the sender, so authenticate it separately | RSA over the payload itself, a hand-built "ECDH then AES" |
-| Signatures | Ed25519; ECDSA P-256 (deterministic nonce, RFC 6979) where required | RSA-PKCS1v1.5 for new code, DSA |
+| Encrypting to a public key (no shared symmetric key) | HPKE (RFC 9180: KEM + KDF + AEAD, `info` bound to the context), with the hybrid X-Wing KEM (X25519 + ML-KEM-768) where your library ships it ([rules/24](24-post-quantum-migration.md) §1); libsodium sealed box or Tink hybrid otherwise. All hide the sender, so authenticate it separately | RSA over the payload itself, a hand-built "ECDH then AES" |
+| Signatures | **By how long the key stays trusted** ([rules/24](24-post-quantum-migration.md) §1). Rotated within months: Ed25519, or ECDSA P-256 (deterministic nonce, RFC 6979) where required. Trusted for years (CA, root, release, firmware): ML-DSA where every verifier supports it, else ECDSA P-384 or RSA-PSS ≥ 3072 | RSA-PKCS1v1.5 for new code, DSA |
 | Hashing (integrity) | SHA-256/SHA-512, BLAKE2/3 | MD5, SHA-1 (CWE-328) |
 | Password hashing | argon2id (see [rules/02](02-authentication.md)) | any fast hash |
 | Key from a password/passphrase | argon2id, scrypt, or PBKDF2-HMAC-SHA256 at ≥ 600,000 iterations (parameters: [rules/02](02-authentication.md) §1) | HKDF, a bare or iterated fast hash, OpenSSL `EVP_BytesToKey` |
@@ -340,6 +340,7 @@ mac_key  = HKDF(master, info=b"app/v1/url-signing",      length=32)
 # GOOD: server baseline (nginx) — TLS 1.2/1.3, AEAD+ECDHE only
 ssl_protocols TLSv1.2 TLSv1.3;
 ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384;
+# ssl_ecdh_curve: name a hybrid group first (sota-network-security rules/06 R3.2)
 ssl_prefer_server_ciphers off;        # TLS1.3 best practice: client picks
 ssl_session_tickets off;              # or rotate ticket keys — static keys break FS
 # no ssl_stapling: OCSP is being retired — Let's Encrypt dropped OCSP URLs from
@@ -363,8 +364,8 @@ Constant-time comparison (formerly section 6) moved to [rules/22](22-constant-ti
   or serialized-struct encoding. Always include and verify expiry.
 - Verify-then-parse: check the signature before interpreting any field
   (signature covers everything you act on, including the key version).
-- Ed25519 for third-party-verifiable signatures (webhooks you emit, release
-  artifacts, inter-service assertions); HMAC when signer and verifier are the
+- An asymmetric signature for anything a third party verifies: Ed25519 for keys you rotate
+  (webhooks you emit, inter-service assertions), the long-lived row of §1 for release-artifact keys; HMAC when signer and verifier are the
   same trust domain. Publish/rotate verification keys via versioned key sets
   (JWKS pattern), never "the current key" with no ID.
 - For software supply chain: sign releases/containers (Sigstore/cosign-class
@@ -468,7 +469,7 @@ KeyAgreement/KeyGenerator | createCipheriv/Hash/Hmac/Sign | crypto.subtle | hash
 - [ ] Is MD5/SHA-1 absent from any security-relevant use (§1)?
 - [ ] Do decryption/verification failures return uniform errors and stop processing before plaintext use (§2)?
 - [ ] **Is every AEAD tag 128 bits and every ciphertext length-checked before slicing (§2)? MEDIUM**: `grep -rnE 'GCMParameterSpec\((32|64|96|104|112|120)[,)]|NewGCMWithTagSize\([^,]*,[[:space:]]*(1[0-5]|[0-9])\)|min_tag_length[[:space:]]*=[[:space:]]*([0-9]|1[0-5])([^0-9]|$)|authTagLength:[[:space:]]*([0-9]|1[0-5])([^0-9]|$)' .` ; then read each `[:nonceSize]`-style slice for a preceding length check.
-- [ ] Are signed URLs/blobs HMAC'd over canonical (length-prefixed or serialized-struct) encodings with expiry, verified before any field is used, with the signature covering the key version, Ed25519 used wherever a third party verifies, and verification keys published as a versioned key set with key IDs (§7)?
+- [ ] Are signed URLs/blobs HMAC'd over canonical (length-prefixed or serialized-struct) encodings with expiry, verified before any field is used, with the signature covering the key version, an asymmetric signature used wherever a third party verifies, and verification keys published as a versioned key set with key IDs (§7)?
 - [ ] Is sensitive-field encryption application-layer (envelope, AAD-bound), with deterministic encryption confined to blind indexes (§4)?
 - [ ] Are dependencies lockfile- and checksum-verified, and are release artifacts and containers signed (Sigstore/cosign-class) and verified in the deploy pipeline (§7)?
 - [ ] Is there a single crypto wrapper module rather than scattered primitive calls, holding algorithms and parameters with a version tag on every ciphertext so an algorithm break is a planned migration (§9)?
