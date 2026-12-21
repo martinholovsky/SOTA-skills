@@ -5,7 +5,9 @@ All notable changes to SOTA-skills are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.69.4] - 2026-12-21
+
+**Front door checked:** post-quantum · CNSA 2.0 · cryptographic inventory · threat model
 
 - **Signature algorithms are now chosen by how long the key stays trusted.** "Signatures can wait" is
   withdrawn: whoever breaks a key can sign new messages until it is retired. Keys trusted for years
@@ -24,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `mldsa44-ed25519` for SSH CA keys and a compiled CryptoKit HPKE + X-Wing example.
 - **CNSA 2.0** has a section in `sota-security-compliance` rules/02, scoped to US national security
   systems. Ledger: `docs/ADOPTION-LOG.md`, 2026-12-21.
+- **Not measured:** whether the new wording changes what a model does (`docs/PROSE-REGRESSION.md`).
+  It needs paid API calls and is recorded in the ledger as open.
+- **Threat model re-pinned** to b97a41d1. The changes since the last pin are rule text, probe fixtures
+  and docs; no boundary, hook or installer changed.
 
 ## [1.69.3] - 2026-12-20
 
@@ -13450,6 +13456,7 @@ Releases **1.10.0 and earlier** are archived: 1.10.0–1.5.0 in
 [docs/CHANGELOG-archive.md](docs/CHANGELOG-archive.md), 1.4.0 and earlier in
 [docs/CHANGELOG-archive-2.md](docs/CHANGELOG-archive-2.md).
 
+[1.69.4]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.69.4
 [1.69.3]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.69.3
 [1.69.2]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.69.2
 [1.69.1]: https://github.com/martinholovsky/SOTA-skills/releases/tag/v1.69.1
