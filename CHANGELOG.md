@@ -18,11 +18,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   missing file nobody declared still aborts the run. Two cases added, an internal CA root and a
   token-signing key that rotates, each with its own judge self-test pair. `--plan` prints the arms,
   controls and call count without a key or any spend. The paid run has not been made.
-- **Three field reports taken in that had no ledger entry**, and two deferral triggers recorded as
-  fired. **Known stale in this version:** `sota-code-security` rules/24 §1 quotes the draft of NIST
-  IR 8547; the final (October 2026) deprecates P-256 and every other quantum-vulnerable strength after
-  2030, not only the 112-bit ones. That fix and nine other edits wait for approval in
-  `docs/skill-edits-pending.md` (ROADMAP 109).
+- **Corrected: the NIST dates for retiring today's public-key algorithms** (`sota-code-security`
+  rules/24 §1). 1.69.4 quoted the draft of NIST IR 8547. The final (October 2026) deprecates every
+  quantum-vulnerable strength after 2030, P-256 and P-384 included, not only the 112-bit ones, and
+  disallows them after 2035.
+- **Corrected: an escaped delimiter does not make a substitution match nothing; it edits the wrong
+  line** (`sota-code-security` rules/12 §1, `sota-shell-scripting` rules/05 §3b). `\|` under `s|…|…|`
+  is alternation in perl and `sed -E`, at exit 0.
+- **The zsh hook refuses a macOS `sed` regex holding `\b`, `\<` or `\>`.** BSD `sed` reads each as a
+  plain character, so the edit does not happen, or happens elsewhere, and exits 0. Over 39,519 recorded
+  commands it refused 4, none of them wrongly.
+- **New guidance from three field reports and two fired deferral triggers**, reproduced unless the
+  text says otherwise: Ansible's `--check` skips the comparison you rely on (rules/14 §4); a systemd
+  unit under `ProtectSystem=strict` can switch a PAM lockout off, or refuse the right password
+  (rules/14 §6, `sota-sandboxing` rules/02 R7.4); `#[expect]` cannot lower a lint set with `-F`
+  (`sota-rust`); Landlock ABI v10 to v12; "different" against "did not run" in test assertions; a
+  function that redirects its own stdin drops the pipe; `cargo new` edits the workspace manifest; and
+  speculation rules for prefetch and prerender (`sota-performance` rules/06 §9). `sota-docs-workflow`
+  rules/01 §7 now says project status lives on one page that the agent file points at.
 
 ## [1.69.4] - 2026-12-21
 
