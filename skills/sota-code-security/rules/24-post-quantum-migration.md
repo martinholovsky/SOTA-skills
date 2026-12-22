@@ -32,11 +32,13 @@ for new code stays in its §1. Maps to OWASP A04:2025 (Cryptographic Failures), 
   validated and unlikely to be practical in their current form. **No practical break of P-256,
   X25519 or Ed25519 has been published**: report their use on a long-lived key as migration debt, never as broken
   cryptography, and re-check these sources before quoting them.
-- **The clock.** NIST IR 8547 (initial public draft) deprecates 112-bit strengths (RSA-2048,
-  P-224) after 2030 and disallows every quantum-vulnerable RSA, ECDSA, EdDSA, DH and ECDH strength,
-  P-256 included, after 2035. NIST said in December 2026 that a "more aggressive" timeline will
-  follow, so read the current one before writing a date into a plan. US national security
-  systems have earlier dates: [`sota-security-compliance` rules/02](../../sota-security-compliance/rules/02-nist-800-53-171-cmmc-fedramp.md) §6.
+- **The clock.** NIST IR 8547 (final, October 2026) deprecates every quantum-vulnerable RSA, ECDSA,
+  EdDSA, DH and ECDH strength after 2030, P-256 and P-384 included, and disallows them under NIST
+  standards after 2035. Deprecated means still allowed, with a risk the data owner must accept.
+  US federal high value assets and high impact systems move sooner (EO 14412, OMB M-26-15):
+  post-quantum key establishment by 2030-12-31, signatures by 2031-12-31. NIST said in December
+  2026 that a "more aggressive" timeline will follow, so read the current one before writing a
+  date into a plan. US national security systems have earlier dates: [`sota-security-compliance` rules/02](../../sota-security-compliance/rules/02-nist-800-53-171-cmmc-fedramp.md) §6.
 - **Move a PKI by running a second one beside it.** Stand up a post-quantum root and chain, issue
   from it as clients gain support, and retire the old chain; NSA's CNSA 2.0 FAQ describes this
   and advises against several algorithms inside one certificate.
