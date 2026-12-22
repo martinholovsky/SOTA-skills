@@ -271,7 +271,9 @@ excluded the workspace member holding most of the code. CI rejected what local h
   thing that breaks.
 - **Prefer the project's own check script to an ad-hoc invocation** — it encodes the intended
   scope. Where you must go ad-hoc, establish coverage: count the files, or change one
-  deliberately and confirm the check goes red.
+  deliberately and confirm the check goes red. When the repository wraps the compiler in its
+  own checker, **that checker is the gate**: run it on the smallest case its CI uses, not on a
+  reconstruction of its flags (field-reported 2026-11, local clippy green, the checker red).
 - **A check's exit code tells you it ran, never what it ran over.** Treat "passed locally,
   failed in CI" as a scope or binary question first, and a code question second.
 

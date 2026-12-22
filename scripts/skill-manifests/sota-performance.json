@@ -94,7 +94,7 @@
    "build": [
     "web-vitals"
    ],
-   "index_row": "| [`rules/06-frontend-web.md`](rules/06-frontend-web.md) | Web performance: Core Web Vitals thresholds, bundle budgets, code splitting, image formats (AVIF/WebP), font loading, hydration cost, edge rendering. |"
+   "index_row": "| [`rules/06-frontend-web.md`](rules/06-frontend-web.md) | Web performance: Core Web Vitals thresholds, bundle budgets, code splitting, image formats (AVIF/WebP), font loading, hydration cost, edge rendering, speculation rules (prefetch and prerender of the next page). |"
   }
  },
  "cases": [

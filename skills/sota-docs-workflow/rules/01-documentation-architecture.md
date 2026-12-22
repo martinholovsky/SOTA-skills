@@ -243,6 +243,7 @@ Docs are now read by agents as well as humans. Same content, two consumers.
   A stack table an agent could rebuild by opening `package.json` is padding. The
   row that earns its place is the one **contradicting** the default: the test
   runner that isn't the framework's, the port that isn't the documented one.
+- **Status lives on one page, and the agent file points at it**: one line, `Current status: <path>`, never the status itself, which would load into every session after it stopped being true. That page carries `Status checked: <date> at <default-branch commit>` under the heading it vouches for; the library's `scripts/project-status-check.py` lists later commits that touch what the page names.
 - **Agent docs decay like all docs** — review them when commands change; a wrong
   test command in AGENTS.md silently corrupts every agent run. **Shrinking one demotes explanation, never a trap**: when content moves to on-demand topic files, every trap ("X looks fine and breaks Y") keeps a one-line imperative in the always-loaded file, because the task that needs a trap rarely gives the cue to open the file that holds it. Check it mechanically: list the moved blocks that hold an imperative (`never`, `must`, `don't`, `kill`) and confirm each still has a line in the index (field-reported 2026-11-01: a verbatim split kept 3 of 4 traps in a topic's pointer line, and the dropped one, killing a server by PID orphans its GPU workers, is the one a script hit hours later: an out-of-memory failure, causation plausible rather than proven).
 - **Check the file's *claims*, not just that its commands exist.** The two rot
@@ -273,8 +274,7 @@ Docs are now read by agents as well as humans. Same content, two consumers.
   effects.
 - **Structure helps both audiences**: stable heading hierarchies, one topic per
   page, self-contained pages (agents retrieve pages out of context), exact
-  command blocks, tables over prose for facts. These were good practices for
-  humans already; agents just raised the price of ignoring them.
+  command blocks, tables over prose for facts.
 
 ## §8 The documentation baseline — what every repo carries
 
@@ -496,5 +496,5 @@ therefore lives longer — and the notes that most need updating are the ones no
 - [ ] Agent-file verification covers claims as well as commands: every named target resolves **and** every factual assertion (pins, tags, what a target does) still matches its source — with drift-prone assertions replaced by a link to the file that owns the fact (§7).
 - [ ] No automation rewrites files in response to an agent's edits (format-on-write hooks report instead); rewriting is confined to commit-time or CI, where nothing holds a live view of the file (§7).
 - [ ] One search surface covers internal docs (§6); error messages/alerts/code link into docs.
-- [ ] AGENTS.md/CLAUDE.md exists, is short and human-curated, has exact build/test commands, and matches current reality; no forked divergent copies; each tool's own check (Claude Code: `/context`) shows it loaded — a `CLAUDE.md` or `CLAUDE.local.md` beside an `AGENTS.md` suppresses the latter by default (§7).
+- [ ] AGENTS.md/CLAUDE.md exists, is short and human-curated, has exact build/test commands, and matches current reality; no forked divergent copies; each tool's own check (Claude Code: `/context`) shows it loaded — a `CLAUDE.md` or `CLAUDE.local.md` beside an `AGENTS.md` suppresses the latter by default; project status is one `Current status: <path>` line, never the status itself (§7).
 - [ ] Public docs site: llms.txt generated (not hand-written) if published (§7); pages are self-contained with stable headings.

@@ -47,7 +47,7 @@ When writing or modifying Rust code:
 3. **Write to the non-negotiables** (bottom of this file) without being asked.
    They are defaults, not suggestions; deviations carry a written
    justification at the site (e.g. `expect` with invariant message,
-   `#[expect(lint, reason = "...")]`, which fails once the exception is stale; [rules/07](rules/07-tooling-ci.md) §1).
+   `#[expect(lint, reason = "...")]`, which fails once the exception is stale, and cannot lower a lint the gating build forbids; [rules/07](rules/07-tooling-ci.md) §1).
 4. **Wire the scaffolding with the code**, not after: lints in `[lints]`,
    `deny.toml` + `cargo deny` in CI for anything deployed, Miri job if unsafe
    exists, nextest, MSRV declared and tested, benches for claimed-hot paths.

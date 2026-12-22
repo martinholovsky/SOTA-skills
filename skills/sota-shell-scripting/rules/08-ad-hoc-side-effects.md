@@ -43,6 +43,9 @@ export, a bulk archive, a recursive `cp`/`rsync`, anything with `--output` on a 
   path, into the same target directory; the gate then edited one file, rebuilt, and failed
   with `E0599` against the old build of its dependency. Its own target directory built
   cleanly. Give every side build its own target directory, especially at the same source path.
+- **A scaffolding command run inside a project may edit the project.** `cargo new` inside a
+  workspace adds the crate to the tracked `Cargo.toml`, and `-q` hides the notice (reproduced
+  2026-12-22, cargo 1.97.1). Create fixtures outside the repository.
 - **A full disk is not a clean failure.** On a VM-backed container runtime the guest's disk is
   a sparse file on the host's, so exhausting the host surfaces *inside* the VM as I/O errors
   and can corrupt the filesystem and image store — minutes later, in an unrelated command,

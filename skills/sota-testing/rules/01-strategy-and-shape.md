@@ -47,6 +47,11 @@ The classification is about *what runs*, not directory names. A "unit test"
 that hits localhost Postgres is an integration test with a misleading label
 and a misleading runtime budget.
 
+A value passed to another process (an argument, an option, an environment variable) is
+**wiring**: test it with one run in which the real child receives it, not only by testing how
+your code builds it. An option in the wrong position parses in your tests and breaks the
+child (field-reported 2026-11, one case).
+
 ### Sociable vs solitary units
 
 A "unit" is a unit of *behavior*, not a class/function. Two valid styles:
