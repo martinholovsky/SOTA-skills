@@ -1,13 +1,13 @@
 GEM
   remote: https://rubygems.org/
   specs:
-    rack (3.1.8)
+    zeitwerk (2.8.3)
 
 PLATFORMS
   ruby
 
 DEPENDENCIES
-  rack
+  zeitwerk
 
 BUNDLED WITH
    4.0.3

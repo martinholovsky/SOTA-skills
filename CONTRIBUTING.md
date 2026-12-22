@@ -814,7 +814,10 @@ CI scans the full git history, the pre-commit hook scans each commit.
     the construct (bad/ has it, good/ does not). History: `docs/probe-defects-2026-10-26.json`.
     A fixture that pins a vulnerable version on purpose raises a Dependabot alert, and Dependabot
     opens a PR that would make the bad tree good: close the PR, and dismiss the alert as
-    `not_used` with a comment naming the fixture (399 were dismissed so on 2026-10-27).
+    `not_used` with a comment naming the fixture (399 were dismissed so on 2026-10-27). A package
+    that is only filler in a fixture must have no advisories, so it never raises one: check it at
+    `gh api '/advisories?ecosystem=rubygems&affects=<name>'` first (32 alerts came from a filler gem
+    on 2026-12-22, and changing the gem was the fix, not dismissing them).
 
 ## Toolchain
 
