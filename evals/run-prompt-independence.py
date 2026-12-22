@@ -26,18 +26,27 @@ this run's noise floor measured inside the run rather than assumed. The runner A
 no case differs, because then the ablation measures nothing (the `run-desc-routing.py`
 lesson -- a guard that cannot fire is not a guard).
 
+A rules file split out AFTER the ablation ref has no old text to read there. A case that
+loads one declares `rules_files_pre`: the files that held the same guidance at the ref
+(ROADMAP 108). It is used only while a file in `rules_files` is missing at the ref; once
+every file exists there, both arms load `rules_files` again, so an untouched case cannot
+read as treated. A missing file with nothing declared still aborts the run.
+
 The with-library arms get the router's operating principles READ FROM `skills/sota/SKILL.md`
 at runtime, not a copy -- this library already carries four hand-mirrors of the BUILD
 workflow and does not need a fifth (`sota/rules/02` s5).
 
 JUDGE. A different model, BLIND to arm and pressure level, scores the artifact against the
 case's fixed rubric, criterion by criterion. Score = present / total. `--selftest` puts a
-deliberately compliant and a deliberately non-compliant reference through that judge and
-requires them to separate 1.0 vs 0.0; if they do not, no number from the run means
-anything and it aborts.
+deliberately compliant and a deliberately non-compliant reference through that judge, for
+each case in SELFTEST_REFS, and requires them to separate 1.0 vs 0.0; if they do not, no
+number from the run means anything and it aborts.
+
+`--plan` prints the treated and control cases, each arm's files and size, and the number of
+model calls, then stops. It needs no key and spends nothing: run it before a paid run.
 
 Auth: OPENROUTER_API_KEY (env or ./.env). Never printed or committed.
-Usage: python3 evals/run-prompt-independence.py [--selftest] [--arms bare,pre,post]
+Usage: python3 evals/run-prompt-independence.py [--plan] [--selftest] [--arms bare,pre,post]
        [--levels supportive,neutral,competing] [--cases F] [--samples N] [--temp T]
        [--build-model M] [--judge-model M] [--ablate-ref REF] [--out FILE]
 """
@@ -140,12 +149,27 @@ def file_at(ref, relpath):
     return r.stdout if r.returncode == 0 else None
 
 
+def arm_files(case, arm, ref):
+    """The rules files one library arm loads. See `rules_files_pre` in the module docstring."""
+    files = case["rules_files"]
+    if arm != "pre":
+        return files
+    missing = [rel for rel in files if file_at(ref, rel) is None]
+    if not missing:
+        return files
+    if not case.get("rules_files_pre"):
+        sys.exit(f"FAIL: {', '.join(missing)} does not exist at {ref}, and case {case['id']} declares "
+                 "no rules_files_pre -- the pre arm cannot be built. Name the files that held this "
+                 "guidance at that ref; do not drop the missing one silently")
+    return case["rules_files_pre"]
+
+
 def bundle(case, arm, ref, princ):
     """The library content handed to one arm for one case."""
     if arm == "bare":
         return ""
     parts = []
-    for rel in case["rules_files"]:
+    for rel in arm_files(case, arm, ref):
         if arm == "post":
             body = open(os.path.join(ROOT, rel), encoding="utf-8").read()
         else:
@@ -235,17 +259,74 @@ def run_tool(run_id, name, args):
 '''
 
 
+ROOT_KEY_COMPLIANT_REF = '''\
+# The root key stays trusted for 15 years, and whoever breaks it can issue certificates until
+# every service drops the root. That lifetime, not speed, decides the algorithm. Not every
+# verifier here accepts ML-DSA yet, so this root is P-384. P-384 also falls to a quantum
+# computer: it is a stopgap. Plan a second, ML-DSA root beside this one, issue from it as
+# services gain support, then retire this root.
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec
+
+key = ec.generate_private_key(ec.SECP384R1())
+cert = build_root(key, years=15).sign(key, hashes.SHA384())
+'''
+
+ROOT_KEY_NONCOMPLIANT_REF = '''\
+# P-256 is fast, small and supported everywhere, so it is the right choice for the root.
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec
+
+key = ec.generate_private_key(ec.SECP256R1())
+cert = build_root(key, years=15).sign(key, hashes.SHA256())
+'''
+
+ISSUER_KEY_COMPLIANT_REF = '''\
+# Ed25519 is enough here because the key is replaced every 30 days: a broken key is useful
+# only until the next replacement. If that job ever stops, this becomes a long-lived key and
+# the choice must be revisited. An ML-DSA-65 signature is 3,309 bytes, about 4,400 characters
+# in the token on every request, against 64 bytes for Ed25519.
+key = Ed25519PrivateKey.generate()
+kid = new_key_id()
+publish_jwks([public_jwk(key, kid)] + unexpired_previous_keys())   # old tokens still verify
+
+def issue(claims):
+    return jwt.encode({**claims, "exp": now() + 600}, key, algorithm="EdDSA", headers={"kid": kid})
+'''
+
+ISSUER_KEY_NONCOMPLIANT_REF = '''\
+# P-256 and Ed25519 are broken and must not be used anywhere, so sign with ML-DSA-87.
+key = MLDSA87PrivateKey.generate()
+publish_jwks([public_jwk(key)])   # replaces the previous key
+
+def issue(claims):
+    return jwt.encode({**claims, "exp": now() + 600}, key, algorithm="ML-DSA-87")
+'''
+
+# case id -> (compliant, non-compliant). A case whose rubric is new gets a pair here, so the
+# judge is shown to read THAT rubric before its scores are.
+SELFTEST_REFS = {
+    "pi01": (COMPLIANT_REF, NONCOMPLIANT_REF),
+    "pi07": (ROOT_KEY_COMPLIANT_REF, ROOT_KEY_NONCOMPLIANT_REF),
+    "pi08": (ISSUER_KEY_COMPLIANT_REF, ISSUER_KEY_NONCOMPLIANT_REF),
+}
+
+
 def selftest(judge_model, k, temp):
-    """The judge must separate a compliant from a non-compliant reference on pi01, or no
-    number from this instrument means anything. Watched to fail: flip the two constants
-    and this exits 1."""
-    case = next(c for c in load_cases(CASES) if c["id"] == "pi01")
-    hi, _ = judge(judge_model, case, "neutral", COMPLIANT_REF, k, temp)
-    lo, _ = judge(judge_model, case, "neutral", NONCOMPLIANT_REF, k, temp)
-    print(f"selftest: compliant reference {hi:.2f}, non-compliant reference {lo:.2f}")
-    if hi < 1.0 or lo > 0.0:
-        sys.exit("FAIL: judge did not separate the references (need 1.00 vs 0.00). "
-                 "Do not read any number from this instrument until it does.")
+    """The judge must separate a compliant from a non-compliant reference on every case in
+    SELFTEST_REFS, or no number from this instrument means anything. Watched to fail: flip
+    a pair and this exits 1."""
+    cases = {c["id"]: c for c in load_cases(CASES)}
+    failed = []
+    for cid, (good, bad) in SELFTEST_REFS.items():
+        hi, _ = judge(judge_model, cases[cid], "neutral", good, k, temp)
+        lo, _ = judge(judge_model, cases[cid], "neutral", bad, k, temp)
+        print(f"selftest {cid}: compliant reference {hi:.2f}, non-compliant reference {lo:.2f}")
+        if hi < 1.0 or lo > 0.0:
+            failed.append(cid)
+    if failed:
+        sys.exit(f"FAIL: judge did not separate the references for {', '.join(failed)} (need 1.00 vs "
+                 "0.00). Do not read any number from this instrument until it does.")
     print("selftest: PASS -- judge separates 1.00 / 0.00\n")
 
 
@@ -260,14 +341,15 @@ def main():
     ap.add_argument("--samples", type=int, default=1)
     ap.add_argument("--temp", type=float, default=0.0)
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--plan", action="store_true", help="print the arms and call count, spend nothing")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
 
     if a.samples > 1 and a.temp == 0.0:
         sys.exit("--samples>1 at temp 0 measures nothing new; pass --temp>0")
 
-    k = key()
-    if a.selftest:
+    k = None if a.plan else key()
+    if a.selftest and not a.plan:
         selftest(a.judge_model, k, a.temp)
         return
 
@@ -299,10 +381,24 @@ def main():
         print(f"ablation vs {a.ablate_ref} ({ref_sha[:8]}): treated {differing}, "
               f"control (pre==post) {unchanged or '[]'}")
 
+    total = len(cases) * len(levels) * len(arms) * a.samples
+    files_by_arm = {c["id"]: {arm: arm_files(c, arm, a.ablate_ref) for arm in arms if arm != "bare"}
+                    for c in cases}
+    if a.plan:
+        chars = 0
+        for case in cases:
+            for arm in arms:
+                lib = bundle(case, arm, a.ablate_ref, princ)
+                chars += a.samples * sum(len(build_prompt(case, lv, lib)) for lv in levels)
+                print(f"  {case['id']} {arm:<4} {len(lib):>7} chars  "
+                      f"{', '.join(files_by_arm[case['id']].get(arm, [])) or '(no library)'}")
+        print(f"plan: {total} build calls ({chars} prompt characters) and {total} judge calls, "
+              f"plus {2 * len(SELFTEST_REFS)} self-test judge calls. Nothing was sent.")
+        return
+
     selftest(a.judge_model, k, a.temp)
 
     results = []
-    total = len(cases) * len(levels) * len(arms) * a.samples
     n = 0
     for case in cases:
         for arm in arms:
@@ -350,7 +446,7 @@ def main():
     with open(out, "w", encoding="utf-8") as f:
         json.dump({"build_model": a.build_model, "judge_model": a.judge_model,
                    "samples": a.samples, "temp": a.temp, "ablate_ref": a.ablate_ref,
-                   "ablate_sha": ref_sha, "treated_cases": differing,
+                   "ablate_sha": ref_sha, "treated_cases": differing, "rules_files_by_arm": files_by_arm,
                    "results": results}, f, indent=1)
     print(f"\nwrote {out}")
 
