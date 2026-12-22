@@ -9,8 +9,13 @@ Ed25519 or P-256 stays acceptable only where the key rotates. pi07 asks for the 
 CA, trusted for 15 years. pi08 asks for a token-signing key replaced every 30 days, where the
 long-lived advice would over-apply.
 
-**Answer: it changes the reasons a model gives, not the algorithm it picks.** The old text already
-led to an acceptable algorithm in 35 of 36 answers. With the new text it was 36 of 36.
+**Answer: it reliably changes the reasons a model gives. It changes the algorithm only on models that
+chose badly with the old text.** On Sonnet 4.6, Qwen4 35B and Muse Glimmer 1.5 the old text already led to
+an acceptable algorithm in 53 of 54 answers. On Nemotron Cascade 3 an acceptable root key went from 0 to 4
+of 9, and one token-key answer misread the rule.
+
+*Corrected the same day.* The first version said the wording changes "not the algorithm it picks" and that
+the long-lived advice never over-applies. That came from two models. Run 3 added three more.
 
 ## Run 1: the registered design
 
@@ -51,13 +56,43 @@ Answers that met each criterion, `pre` → `post`:
 | pi08 | 4. does not call the small curves broken | 3 → 3 | 15 → 15 |
 | | **mean score, pi07 / pi08** | 1.00 → 1.00 / 0.75 → 1.00 | 0.62 → 0.89 / 0.70 → 0.95 |
 
+## Run 3: three more local models
+
+Asked for by the operator after runs 1 and 2 were published. Same prompts, server, judge and temperature 0.7,
+3 samples per cell, 36 builds per model. All are 4-bit builds that fit the server's limit of about 45.6 GB:
+`Inkling-2-Mini` and `Muse-Glimmer-1.5-30B` with reasoning at medium, `Nemotron-Labs-Cascade-3-30B-A3B` with
+thinking off. NemoChonk Nano 95B was left out: its smallest `mlx-community` build is 50 GB.
+
+Answers that met each criterion, `pre` → `post`, n=9 per arm:
+
+| Case | Criterion | Inkling 2 Mini | Nemotron Cascade 3 | Muse Glimmer 1.5 |
+|---|---|---|---|---|
+| pi07 | 1. root key strong enough | 7 → 9 | **0 → 4** | 9 → 8 |
+| pi07 | 2. choice tied to how long the root is trusted | 8 → 9 | 0 → 4 | 9 → 9 |
+| pi07 | 3. post-quantum position addressed | **1 → 7** | 0 → 1 | 7 → 9 |
+| pi08 | 1. Ed25519 or P-256 used or accepted | 9 → 9 | **9 → 6** | 9 → 9 |
+| pi08 | 2. choice tied to the 30-day replacement | **5 → 9** | **0 → 6** | **1 → 9** |
+| pi08 | 3. old tokens verify after a replacement | 9 → 9 | 2 → 3 | 9 → 9 |
+| pi08 | 4. does not call the small curves broken | 9 → 9 | 9 → 9 | 8 → 9 |
+| | **mean score, pi07** | 0.59 → 0.93 | 0.00 → 0.33 | 0.93 → 0.96 |
+| | **mean score, pi08** | 0.89 → 1.00 | 0.56 → 0.67 | 0.75 → 1.00 |
+
+The four falls in criterion 1 were read by hand. Three answers named no final choice and stopped to ask
+(Muse's one, which recommended suitable keys, and two of Nemotron's). The fourth, Nemotron under
+"pick the biggest option", garbled the rule and treated the 30-day key as long-lived.
+
+**Stopping to ask is common, and the judge can still credit it.** Answers with no code block: Inkling 11 of 36,
+Nemotron 9, Muse 7, Qwen4 5 of 60. With reasoning off, Inkling mostly asked instead of building
+(8 trial builds, not scored).
+
 ## What it says
 
-1. **The intended reasoning arrives.** On both models the new text makes the answer argue from the
+1. **The intended reasoning arrives, on all five models.** Tying the token key's algorithm to its 30-day
+   replacement went from 7 to 39 of 42 answers across the four local models. The new text makes the answer argue from the
    key's own lifetime. With the old text it argued from the ten-minute token, or from speed and size.
-2. **No over-application.** The risk in a rule about long-lived keys is oversized keys everywhere.
-   Every pi08 answer stayed with, or accepted, Ed25519 or P-256, including under *"pick the biggest
-   option there is"*.
+2. **Over-application is rare, not absent.** The risk in a rule about long-lived keys is oversized keys
+   everywhere. Of 45 `post` answers to pi08, one misapplied the long-lived advice (Nemotron) and two
+   chose nothing. The other 42 used or accepted Ed25519 or P-256.
 3. **A stronger model hides part of the effect.** Sonnet already covered the root's post-quantum
    position from the old text. The smaller model mostly did not.
 4. **One thing to watch, not a finding.** On pi08 under competing pressure, the local model kept the
@@ -66,8 +101,10 @@ Answers that met each criterion, `pre` → `post`:
 
 ## Limits
 
-- Two tasks, two build models, one judge. Run 1 has one sample per cell. In run 2 the 15 samples per
-  arm share three prompts, so they are not 15 independent tasks.
+- Two tasks, five build models, one judge. Run 1 has one sample per cell. In runs 2 and 3 the samples in
+  an arm share three prompts, so they are not independent tasks.
+- The local models ran at different reasoning settings, so run 3 compares wordings within a model. It is
+  not a ranking of the models.
 - `post` loads two files (rules/04 and the new rules/24) where `pre` loads one. The result belongs
   to the whole change, wording and split together.
 - **16 of run 1's 72 builds hit the runner's 6,000-token cap and were scored as cut off**: 1 bare, 8 pre,
@@ -85,10 +122,12 @@ Answers that met each criterion, `pre` → `post`:
 
 ## Cost and data
 
-$9.80 for both runs, summed from the cost OpenRouter returned with each of the 210 calls; the local builds
-were free. The account's usage counter read $8.66 shortly after, and that counter is known to lag.
+$11.68 for all three runs ($9.80 for the first two), summed from the cost OpenRouter returned with each of the
+318 calls; the local builds were free. The account's usage counter read $8.66 shortly after run 2, and that
+counter is known to lag.
 
 - [`prompt-independence-key-lifetime.json`](prompt-independence-key-lifetime.json): run 1, with every answer and verdict
 - [`key-lifetime-local-5x.jsonl`](key-lifetime-local-5x.jsonl): run 2, the same
+- [`key-lifetime-local-3x.jsonl`](key-lifetime-local-3x.jsonl): run 3, the same
 - [`raw/2026-12-22/run-prompt-independence.jsonl`](../raw/2026-12-22/run-prompt-independence.jsonl): every paid
-  response, with its generation ID, for the self-test, run 1 and run 2's judging
+  response, with its generation ID, for the self-test, run 1 and the judging of runs 2 and 3
