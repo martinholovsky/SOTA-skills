@@ -27,7 +27,7 @@ checks on a deliberate action, not bans. Details and measurements:
 
 | You are protected from… | What happens | Hook (off switch) |
 |---|---|---|
-| A zsh command that silently stops halfway (`echo ===`, `set -- $p`, a variable named `path`, an unquoted `--include=*.md`, a `git grep` escape macOS reads as a letter) | Refused before it runs, with the fix | [`zsh-equals-hook.py`](../scripts/zsh-equals-hook.py) (`SOTA_ZSH_EQUALS_HOOK=off`) |
+| A zsh command that silently stops halfway (`echo ===`, `set -- $p`, a variable named `path`, an unquoted `--include=*.md`, a `git grep` or `sed` escape macOS reads as a letter) | Refused before it runs, with the fix | [`zsh-equals-hook.py`](../scripts/zsh-equals-hook.py) (`SOTA_ZSH_EQUALS_HOOK=off`) |
 | Signing a commit or tag with your key before checking the project wants it, the PIN retry counter and the prompts | Refused once per session with what to settle first | [`action-rules-hook.py`](../scripts/action-rules-hook.py) (`SOTA_ACTION_RULES_HOOK=off`) |
 | A merge or push chained with `;` or a pipe to a branch switch, so the second half runs after the first failed | Refused once per session | same |
 | `pkill -f` that matches the shell running it | Refused once per session | same |

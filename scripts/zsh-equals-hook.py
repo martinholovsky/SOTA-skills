@@ -61,6 +61,15 @@ its joined result; the ADOPTION-LOG 2026-10-27 rows carry the method and the exa
     count at today's HEAD, 23 could not be re-run, and 3 were deliberate reproductions of this trap.
   The git grep failure is not zsh's: bash on macOS has it too, but the hook acts only under zsh.
 
+ALSO FLAGS (2026-12-22, macOS only): `\b`, `\<` or `\>` in the regex of a local `sed` (an address or
+an `s` pattern; never a replacement, where `\<` is a literal `<`). Measured on macOS 26 and Debian 13:
+BSD sed reads each as the plain character, with and without -E, so `s/\bfoo/X/` leaves `foo` alone,
+edits `bfoo` and exits 0; GNU sed 4.9 honours them. A `sed` on PATH that is not /usr/bin/sed is
+exempt. MEASURED over 39,519 unique local agent Bash calls in 466 transcripts, 13,342 naming sed: 4
+hits, each read: 3 real (one was a rename that did not happen) and 1 a deliberate reproduction. `\s`,
+`\w`, `\d` and `\B` fail the same way; a further 18 calls hold one,
+were not read, and are not flagged.
+
 ALSO FLAGS (2026-11-15): `for x in $v` or `${v}` where the same command assigned `v` from a command
 substitution (`v=$(…)`, `v="$(…)"`, ``v=`…` ``, also after `local`/`export`/…). zsh loops ONCE over
 the whole output; `${(f)v}`, `${=v}` and `for x in $(cmd)` are exempt, as are a name reassigned or
@@ -153,6 +162,7 @@ EXPANSION = re.compile(r"\\.|\$\{[^}]*\}|\$\((?:[^()]|\([^()]*\))*\)|`[^`]*`|\$[
 # matches under the default BRE; on Debian (git 2.47.3, glibc) only `\d`/`\D` fail, under -E and BRE.
 GREP_ESCAPES_DARWIN_ERE = set("bB<>sSwWdD")
 GREP_ESCAPES_ANY = set("dD")
+SED_ESCAPES_DARWIN = set("b<>")
 
 
 def _skip_quoted(s, i, quote, subs=None):
@@ -500,6 +510,91 @@ def _git_grep(dw, darwin):
     return out
 
 
+def _sed_regexes(script):
+    """The regex parts of a sed script (addresses and `s` patterns) as (regex, delimiter). A
+    replacement is not one: `\\<` there is a literal `<`."""
+    out, i, n = [], 0, len(script)
+
+    def read(i, delim, classes):
+        start = i
+        while i < n and script[i] != delim:
+            if script[i] == "\\":
+                i += 2
+            elif classes and script[i] == "[":
+                j = i + 1 + (script[i + 1:i + 2] == "^")
+                j = script.find("]", j + 1)
+                i = j + 1 if j > 0 else i + 1
+            else:
+                i += 1
+        return script[start:i], i + 1
+
+    while i < n:
+        c = script[i]
+        if c == "/" or (c == "\\" and i + 1 < n):
+            delim = c if c == "/" else script[i + 1]
+            rx, i = read(i + (1 if c == "/" else 2), delim, True)
+            out.append((rx, delim))
+        elif c in "sy" and i + 1 < n:
+            delim = script[i + 1]
+            rx, i = read(i + 2, delim, c == "s")
+            _, i = read(i, delim, False)
+            if c == "s":
+                out.append((rx, delim))
+            while i < n and script[i] not in ";}\n":       # flags, or `w file`
+                i += 1
+        elif c in "aicrRwW:btT#":                          # text, a file name or a label
+            end = script.find("\n", i)
+            semi = script.find(";", i) if c in "btT" else -1
+            i = min(x for x in (end, semi, n) if x >= 0) + 1
+        else:
+            i += 1
+    return out
+
+
+def _sed(dw, darwin):
+    """[(regex, [escapes])] for a local BSD `sed` whose regex holds `\\b`, `\\<` or `\\>`."""
+    dw = _unwrap(dw)
+    if not darwin or not dw or dw[0] not in ("sed", "/usr/bin/sed"):
+        return []
+    scripts, explicit, j = [], False, 1
+    while j < len(dw):
+        a = dw[j]
+        if a.startswith("-") and len(a) > 1 and a != "--":
+            k = 1
+            while k < len(a):
+                if a[k] in "ef":
+                    val = a[k + 1:] or (dw[j + 1] if j + 1 < len(dw) else "")
+                    j += 0 if a[k + 1:] else 1
+                    explicit = True
+                    if a[k] == "e":
+                        scripts.append(val)
+                    break
+                if a[k] in "iI":                           # BSD: the suffix is required, attached or next
+                    j += 0 if a[k + 1:] else 1
+                    break
+                k += 1
+        elif a != "--" and not explicit and not scripts:
+            scripts.append(a)
+        j += 1
+    out = []                                               # judged on PATH last: it stats directories
+    for s in scripts:
+        for rx, delim in _sed_regexes(s):
+            bad = ["\\" + e for e in re.findall(r"\\(.)", rx, re.DOTALL) if e in SED_ESCAPES_DARWIN and e != delim]
+            if bad:
+                out.append((rx, bad))
+    return out if out and not _other_sed(dw[0]) else []
+
+
+def _other_sed(head):
+    """True when this Mac's `sed` is not the BSD one (a GNU sed first on PATH honours the escapes)."""
+    if sys.platform != "darwin" or head != "sed":
+        return False
+    for d in os.environ.get("PATH", "").split(os.pathsep):
+        if d and os.access(os.path.join(d, "sed"), os.X_OK):
+            return os.path.realpath(os.path.join(d, "sed")) != "/usr/bin/sed"
+    return False
+
+
 def _special_names(w):
     """The `path`/`status` a simple command assigns: `for path in`, `read … path`, `local path=`,
     `status=$?`. A zsh array edit of `path` itself (`path=(… $path)`) is the zsh idiom and exempt."""
@@ -580,11 +675,14 @@ def _analyze(words, st, hits):
                 hits["cmdsub"].append(x)
         for pat, bad in _git_grep(dw[k:], st["darwin"]):
             hits["gitgrep"].append((pat, bad))
+        hits["sed"].extend(_sed(dw[k:], st["darwin"]))
         inner = _unwrap(dw[k:])
         if inner and inner[0].rsplit("/", 1)[-1] in ("bash", "sh", "zsh", "dash"):
             for n, a in enumerate(inner[1:-1], 1):
                 if a.startswith("-") and not a.startswith("--") and "c" in a[1:]:
-                    hits["gitgrep"].extend(_lex(inner[n + 1], st["darwin"])["gitgrep"])
+                    h = _lex(inner[n + 1], st["darwin"])
+                    hits["gitgrep"].extend(h["gitgrep"])
+                    hits["sed"].extend(h["sed"])
                     break
         if head in DECLARE:                     # `local v=$(…)`: the assignment follows the head
             for x in words[k + 1:]:             # (cmdsub only: argv was calibrated without these)
@@ -623,7 +721,7 @@ def _set_split(words, arrays):
     return out
 
 
-CHECKS = ("equals", "split", "special", "argv", "bashvar", "gitgrep", "cmdsub", "nomatch", "modifier")
+CHECKS = ("equals", "split", "special", "argv", "bashvar", "gitgrep", "cmdsub", "nomatch", "modifier", "sed")
 
 
 def _lex(cmd, darwin=None):
@@ -838,9 +936,19 @@ def modifier_reason(hits):
     )
 
 
+def sed_reason(hits):
+    shown = ", ".join(f"`{p}` ({' '.join(sorted(set(b)))})" for p, b in hits[:5])
+    return (
+        f"sed word boundary: {shown}. macOS sed has no `\\b`, `\\<` or `\\>`: it reads each as the plain "
+        "character, with and without -E, so `s/\\bfoo/X/` leaves `foo` alone, edits `bfoo`, and exits 0. "
+        "Write `[[:<:]]` and `[[:>:]]` (BSD only), or use `perl -pe`, which honours `\\b`. Not run. "
+        "(sota-shell-scripting rules/06 §2f; this hook: scripts/zsh-equals-hook.py)"
+    )
+
+
 REASONS = {"equals": reason, "split": split_reason, "special": special_reason, "argv": argv_reason,
            "bashvar": bashvar_reason, "gitgrep": gitgrep_reason, "cmdsub": cmdsub_reason,
-           "nomatch": nomatch_reason, "modifier": modifier_reason}
+           "nomatch": nomatch_reason, "modifier": modifier_reason, "sed": sed_reason}
 
 
 def active():
@@ -1076,6 +1184,33 @@ GITLOG_CASES = [
 ]
 
 
+# Lexer cases for sed; self_test then runs two scripts through the real BSD sed (the premise).
+SED_CASES = [
+    ("sed 's/\\bfoo/X/'", ["\\b"]),
+    ("sed -E 's/\\<foo/X/'", ["\\<"]),
+    ("sed -i '' 's/foo\\>/X/' f", ["\\>"]),
+    ("sed -i.bak -e 's/a/b/' -e 's|\\bfoo|X|' f", ["\\b"]),
+    ("sed -n '/\\bfoo/p' f", ["\\b"]),
+    ("sed '1,3s/x/y/; s/\\bfoo/X/g' f", ["\\b"]),
+    ('sed "s/\\\\bfoo/X/"', ["\\b"]),
+    ("env LC_ALL=C sed 's/\\bfoo/X/'", ["\\b"]),
+    ("git ls-files | xargs sed -i '' 's/\\bfoo/X/'", ["\\b"]),
+    ("bash -c \"sed 's/\\bfoo/X/' f\"", ["\\b"]),
+    ("sed 's/[[:<:]]foo/X/'", []),
+    ("sed 's/foo/\\<b\\>/'", []),              # a replacement: a literal < and >
+    ("sed 's/a\\\\bfoo/X/'", []),               # an escaped backslash, then b
+    ("sed 's<a\\<foo<X<'", []),                 # \\< is the escaped delimiter
+    ("sed -e 'y/ab/cd/' -e 's/foo/X/'", []),
+    ("sed 's/[/]foo/\\<X/'", []),                # the / inside [] does not end the pattern
+    ("sed 's/[/]\\bfoo/X/'", ["\\b"]),           # and the boundary after that class is still read
+    ("sed 's|foo|;/\\<b/|'", []),               # a `;` and a `/…/` inside a replacement
+    ("gsed 's/\\bfoo/X/'", []),
+    ("perl -pe 's/\\bfoo/X/'", []),
+    ("ssh host \"sed 's/\\bfoo/X/' f\"", []),
+    ("echo sed 's/\\bfoo/X/'", []),
+]
+
+
 def self_test(require_zsh):
     import shutil
     import subprocess
@@ -1111,6 +1246,25 @@ def self_test(require_zsh):
             if got["gitgrep"] != want or stray:
                 tfails += 1
                 print(f"FAIL gitgrep lexer (darwin={darwin}) {cmd!r}: want {want} got {got['gitgrep']} stray {stray}")
+    path = os.environ.get("PATH", "")
+    for cmd, want in SED_CASES:
+        for darwin in (True, False):
+            os.environ["PATH"] = "/usr/bin:/bin"           # so a GNU sed on this Mac's PATH cannot decide
+            got = _lex(cmd, darwin)
+            os.environ["PATH"] = path
+            stray = [k for k in CHECKS if k != "sed" and got[k]]
+            flat = [e for _, bad in got["sed"] for e in bad]
+            if flat != (want if darwin else []) or stray:
+                tfails += 1
+                print(f"FAIL sed lexer (darwin={darwin}) {cmd!r}: want {want} got {got['sed']} stray {stray}")
+    if sys.platform == "darwin":
+        for script, want in (("s/\\bfoo/X/", "a foo Xo"), ("s/[[:<:]]foo/X/", "a X bfoo")):
+            for flag in ([], ["-E"]):
+                r = subprocess.run(["/usr/bin/sed", *flag, script], input="a foo bfoo\n" if want[2] == "X" else "a foo bfooo\n",
+                                   check=False, capture_output=True, text=True, timeout=10)
+                if r.stdout.strip() != want:
+                    tfails += 1
+                    print(f"FAIL real sed {flag} {script!r}: want {want!r} got {r.stdout.strip()!r}")
     for cmd, _, own in others:
         got = _lex(cmd)
         stray = [k for k in CHECKS if k != own and got[k]]
@@ -1124,8 +1278,8 @@ def self_test(require_zsh):
             tfails += 1
             print(f"FAIL git log lexer {cmd!r}: want {want} got {got['gitgrep']} stray {stray}")
     fails += tfails
-    ntrap = len(TRAP_CASES) + 2 * len(GITGREP_CASES) + len(GITLOG_CASES) + len(others)
-    print(f"trap lexer: {ntrap - tfails}/{ntrap} cases (path/status, argv, bash vars, git grep, cross-talk)")
+    ntrap = len(TRAP_CASES) + 2 * len(GITGREP_CASES) + len(GITLOG_CASES) + 2 * len(SED_CASES) + len(others)
+    print(f"trap lexer: {ntrap - tfails}/{ntrap} cases (path/status, argv, bash vars, git grep, sed, cross-talk)")
 
     zsh = shutil.which("zsh")
     if zsh is None:
@@ -1219,6 +1373,8 @@ def self_test(require_zsh):
         ("deny joined argv under zsh", run('C="--a x"; cmd $C', {"SHELL": "/bin/zsh"}), 2, "ONE argument"),
         ("deny PIPESTATUS under zsh", run('a | b; echo "${PIPESTATUS[0]}"', {"SHELL": "/bin/zsh"}), 2, "bash-only"),
         ("deny git grep -E \\d under zsh", run("git grep -E 'x\\d'", {"SHELL": "/bin/zsh"}), 2, "rules/06 §2f"),
+        ("sed \\b under zsh, by platform", run("sed 's/\\bfoo/X/' f", {"SHELL": "/bin/zsh", "PATH": "/usr/bin:/bin"}),
+         2 if sys.platform == "darwin" else 0, "word boundary" if sys.platform == "darwin" else ""),
         ("allow PIPESTATUS under bash", run('a | b; echo "${PIPESTATUS[0]}"', {"SHELL": "/bin/bash"}), 0, ""),
     ]
     for name, (rc, err), want_rc, want_err in e2e:
@@ -1294,6 +1450,8 @@ def check(paths):
             print(f"{path}: {w} (unquoted glob in a flag value; zsh aborts: no matches found)")
         for w in h["modifier"]:
             print(f"{path}: {w} (zsh reads `:<letter>` as a modifier; brace the name)")
+        for pat, bad in h["sed"]:
+            print(f"{path}: sed '{pat}' ({' '.join(sorted(set(bad)))} read as a plain character by macOS sed)")
         if any(h.values()):
             rc = 1
     print(f"checked {len(paths)} file(s), {total} bytes: {'HITS' if rc else 'clean'}")
