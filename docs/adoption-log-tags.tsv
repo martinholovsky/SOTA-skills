@@ -449,3 +449,20 @@ cc1a525f6ccb	routing-miss,hook-blind-spot	F1: a session that writes only test fi
 339ef184df48	coverage-gap,unverified-claim	F4: a SHA pinned in an evidence README and a report named a branch commit that t
 fbd9f7c054de	worked	F5: `/sota-close` step 1's candidate shapes caught three wrong claims before the
 a64d90a4877b	instrument-defect	F6: the session-load audit's file table credits `sota-python/SKILL.md` as read (
+1c6dd9a64ce1	silent-zero,in-context-broken	(A F1) a post-reboot Ansible `--check` run was quoted as evidence of live state,
+c1b1d3e5adb5	silent-zero,in-context-broken	(A F2) `cmp … \|\| fail` reads a missing `cmp` as "changed"
+2c6dc1910736	coverage-gap	(A F3) `pam_faillock` inside a unit with `ProtectSystem=strict` could not reach 
+fc076e54d1be	silent-zero,coverage-gap	(A F4) a function that redirects its own stdin discards piped data at exit 0
+0cb3ce654a7b	worked	(A F5) the zsh hook and the PAM row reading Ansible YAML each paid for themselve
+8fa84165e3b0	coverage-gap	(B F1) `#[expect]` and `#[allow]` cannot lower a lint a wrapper sets with `-F`
+4d59e3894bdc	in-context-broken	(B F2) the project's own checker was the gate, and local clippy was not
+724f37873267	routing-miss	(B F3) a sandbox test's allow arm used a stand-in for the real code
+153245b0089c	silent-zero,hook-blind-spot	(B F4) `sed -i` with `\b` on macOS changed nothing at exit 0; the hook let it th
+0cad1e735014	worked	(B F5) mutation probes and the "can it fire" question paid for themselves
+1869b5b07569	instrument-defect	(B F6) 15 of 15 sampled diff-probe hits were false positives
+028e86ad808f	library-wrong,silent-zero	(C F1) a `\|` under `s\|…\|…\|` edits the wrong place instead of matching nothin
+7ec562ec452d	unverified-claim,routing-miss	(C F2) an option forwarded to a child process was tested by parsing alone, and i
+a1547c99d0bb	coverage-gap,shared-state	(C F3) `cargo new` inside a workspace edits the tracked manifest
+f98c6b83bce0	worked	(C F4) deferral re-tests, a hook note and two refusals paid for themselves
+01c93d46dbbd	library-wrong	(C F5) Landlock ABI v10 has shipped
+11cd237ea886	in-context-broken	(C F6) two loaded shell rules broken, both loudly

@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   missing file nobody declared still aborts the run. Two cases added, an internal CA root and a
   token-signing key that rotates, each with its own judge self-test pair. `--plan` prints the arms,
   controls and call count without a key or any spend. The paid run has not been made.
+- **Three field reports taken in that had no ledger entry**, and two deferral triggers recorded as
+  fired. **Known stale in this version:** `sota-code-security` rules/24 §1 quotes the draft of NIST
+  IR 8547; the final (October 2026) deprecates P-256 and every other quantum-vulnerable strength after
+  2030, not only the 112-bit ones. That fix and nine other edits wait for approval in
+  `docs/skill-edits-pending.md` (ROADMAP 109).
 
 ## [1.69.4] - 2026-12-21
 
