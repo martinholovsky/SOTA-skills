@@ -904,6 +904,20 @@
       ]
     },
     {
+      "from": "sota-swift",
+      "to": "sota-code-security",
+      "weight": 8,
+      "targets": [
+        "rules/01",
+        "rules/01 \u00a73",
+        "rules/03",
+        "rules/04",
+        "rules/05",
+        "rules/17",
+        "rules/24"
+      ]
+    },
+    {
       "from": "sota-testing",
       "to": "sota-devsecops",
       "weight": 8,
@@ -1082,19 +1096,6 @@
       "to": "sota-detection-engineering",
       "weight": 7,
       "targets": []
-    },
-    {
-      "from": "sota-swift",
-      "to": "sota-code-security",
-      "weight": 7,
-      "targets": [
-        "rules/01",
-        "rules/01 \u00a73",
-        "rules/03",
-        "rules/04",
-        "rules/17",
-        "rules/24"
-      ]
     },
     {
       "from": "sota-threat-modeling",
@@ -4739,12 +4740,12 @@
   "link_forms": {
     "@path import": 3,
     "generic ('the language skill')": 22,
-    "md link, other skill": 1996,
+    "md link, other skill": 1997,
     "md link, outside skills/": 3,
     "md link, same skill": 2906,
     "name (backticked)": 456,
     "name (bare)": 240,
-    "name+file (backticked)": 979,
+    "name+file (backticked)": 980,
     "name+file (bare)": 180,
     "own rules/NN": 3136
   },
@@ -4756,7 +4757,7 @@
     "md link, same skill": 0,
     "name (backticked)": 441,
     "name (bare)": 196,
-    "name+file (backticked)": 974,
+    "name+file (backticked)": 975,
     "name+file (bare)": 168,
     "own rules/NN": 3028
   },
@@ -5555,6 +5556,7 @@
         "sota-network-security/rules/05-edge-ingress-egress.md",
         "sota-performance/rules/05-caching.md",
         "sota-privacy-compliance/rules/05-audit-ready-engineering.md",
+        "sota-swift/rules/05-security.md",
         "sota-testing/rules/09-security-testing.md",
         "sota-web-frameworks/rules/02-react.md",
         "sota-web-frameworks/rules/04-vue.md",

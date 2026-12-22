@@ -289,7 +289,7 @@ async def pipeline(items: AsyncIterator[Item]) -> None:
 - [ ] **anyio and asyncio structured APIs mixed in one codebase (§8) [LOW]** —
       `a=$(grep -rlE '^[[:space:]]*(import anyio|from anyio)' --include='*.py' --exclude-dir=.venv . | wc -l); b=$(grep -rlE 'asyncio\.(TaskGroup|timeout)\(' --include='*.py' --exclude-dir=.venv . | wc -l); [ "$a" -gt 0 ] && [ "$b" -gt 0 ] && echo "both idioms: $a anyio files, $b asyncio files"`
       (pick one idiom)
-- [ ] **Unbounded queue or fan-out (§9) — MEDIUM, HIGH when the producer is user traffic** —
+- [ ] **Unbounded queue or fan-out (§9; CWE-770) — MEDIUM, HIGH when the producer is user traffic** —
       `grep -rnE 'asyncio\.Queue(\[[^]]*\])?\((maxsize[[:space:]]*=[[:space:]]*0)?\)' --include='*.py' src/`
       (measured on 3.14: `asyncio.Queue().maxsize` is `0`, and 10,000 `put_nowait` calls never
       made it `full()`) ;

@@ -420,14 +420,14 @@ Supply chain and vulnerability management (formerly section 8) moved to
 
 ## Audit checklist
 
-- [ ] **SQL injection — CRITICAL** (§2) —
+- [ ] **SQL injection — CRITICAL** (§2; CWE-89) —
       `grep -rniE '(Sprintf|fmt\.Sprint|\+ ?\w+ ?\+).*(select|insert|update|delete|where)' --include='*.go' .`
       ; `grep -rnE '(Query|Exec|QueryRow)[^(]*\(("[^"]*"\s*\+|fmt\.Sprintf)' --include='*.go' .`
       ; `grep -rnE '\.(Raw|Where)\(fmt\.Sprintf' --include='*.go' .` (GORM-style)
-- [ ] **Command injection (§3) — CRITICAL** —
+- [ ] **Command injection (§3; CWE-78) — CRITICAL** —
       `grep -rnE 'exec\.Command(Context)?\(([^,"]+,[[:space:]]*)?"(sh|bash|cmd|powershell)"' --include='*.go' .` ;
       `grep -rnE 'exec\.Command\(' --include='*.go' .` (ctx-less sites; for every `exec.Command*` site verify argv: `--` before caller values, a minimal `cmd.Env`, `WaitDelay` set; constant-only `sh -c` is MEDIUM)
-- [ ] **Path traversal — HIGH** (§4) —
+- [ ] **Path traversal — HIGH** (§4; CWE-22) —
       `grep -rnE 'filepath\.Join\([^)]*(r\.|req\.|input|name|param|id)' --include='*.go' .` ;
       `grep -rnE 'os\.(Root|OpenRoot|OpenInRoot)|filepath\.IsLocal' --include='*.go' .` (mitigations present? no output means none);
       `go version` (os.Root containment needs >=1.26.5 on the 1.26 line — CVE-2026-39822 symlink escape);
@@ -437,7 +437,7 @@ Supply chain and vulnerability management (formerly section 8) moved to
 - [ ] **Unpinged pool; pool-level prepared statements (§2) — LOW, MEDIUM behind a
       transaction-mode pooler** — `grep --null -rlE 'sql\.Open(DB)?\(' --include='*.go' . | xargs -0 grep -L 'Ping'` ;
       `grep -rnE '(db|DB|pool)\.Prepare(Context)?\(' --include='*.go' .` ; pool limits left at the unlimited default (§2): `grep --null -rlE 'sql\.Open(DB)?\(' --include='*.go' . | xargs -0 -r grep -L 'SetMaxOpenConns'` — read each hit, the setter may live in another file
-- [ ] **SSRF: outbound request to a caller-chosen URL (§4c) — HIGH, CRITICAL on a cloud host
+- [ ] **SSRF: outbound request to a caller-chosen URL (§4c; CWE-918) — HIGH, CRITICAL on a cloud host
       with a metadata endpoint** —
       `grep -rnE '(Get|Post|Head|PostForm|NewRequest|NewRequestWithContext)\(.*(r\.(URL|Form|PostForm|Header)|FormValue\(|Query\(\))' --include='*.go' .`
       (request target taken straight from the inbound request) ;
@@ -471,11 +471,11 @@ Supply chain and vulnerability management (formerly section 8) moved to
       `grep -rn 'math/rand' --include='*.go' .` (any import: verify each call site is
       non-secret);
       `grep -rnE '\brand\.(Int|Intn|Int31|Int63|Uint|Float|Perm|Shuffle|N)\b' --include='*.go' . # PRNG calls — crypto context?`
-- [ ] **Output encoding / XSS — HIGH** (§1) —
+- [ ] **Output encoding / XSS — HIGH** (§1; CWE-79) —
       `grep -rn 'text/template' --include='*.go' . | grep -iv _test` (HTML rendered via
       text/template?);
       `grep -rnE 'template\.(HTML|JS|URL|CSS|HTMLAttr)\(' --include='*.go' . | grep -viE '^[^:]+:[0-9]+:.*(saniti[sz]e)'` (escaping bypass with no sanitizer on the same line)
-- [ ] **Dynamic code evaluation from input (§4d) — CRITICAL when the text is caller-supplied,
+- [ ] **Dynamic code evaluation from input (§4d; CWE-94) — CRITICAL when the text is caller-supplied,
       HIGH otherwise** —
       `grep -rnE '(template\.New\([^)]*\)|[Tt]mpl|[Tt]emplate)\.Parse\([A-Za-z_]|interp\.New\(|goja\.New\(|plugin\.Open\(|MethodByName\(|expr\.Eval\(' --include='*.go' .`
       (template text or a call target from a variable; embedded interpreter) ;
@@ -488,7 +488,7 @@ Supply chain and vulnerability management (formerly section 8) moved to
 - [ ] **mode where either the group or other digit is non-zero (§4a) (0600/0700 pass, 0644/0755/0640
       flag)** —
       `grep -rnE '(WriteFile|MkdirAll|Mkdir|Chmod)\(.*0o?[0-7]([1-7][0-7]|[0-7][1-7])\)' --include='*.go' .`
-- [ ] **--- Host keys and deserialization (§4b) ---** —
+- [ ] **--- Host keys and deserialization (§4b; CWE-502) ---** —
       `grep -rn 'InsecureIgnoreHostKey' --include='*.go' .` (MITM [HIGH]);
       `grep -rn 'encoding/gob' --include='*.go' . | grep -v _test` (decode-side surface
       [MEDIUM])

@@ -392,7 +392,7 @@ foreign function, and validate lengths before they cross. The class is [`sota-co
 - [ ] **`ctypes` / `cffi` — HIGH where a size or pointer comes from input** (§11) —
       `grep --null -rlE '^[[:space:]]*(import|from)[[:space:]]+(ctypes|cffi)' --include='*.py' . | xargs -0 -r grep -L 'argtypes'`
       (a file listed declares no `argtypes`, or is `cffi`: read its `cdef`; each foreign function declares `argtypes`/`restype`; lengths validated before the call)
-- [ ] **Code execution / deserialization [CRITICAL on untrusted data]** (§1) —
+- [ ] **Code execution / deserialization [CRITICAL on untrusted data]** (§1; CWE-94, CWE-502) —
       `grep -rn "pickle.loads\|pickle.load\|read_pickle\|joblib.load\|marshal.loads\|dill" --include="*.py" src/`
       ; `grep -rnE 'jsonpickle\.(decode|loads|Unpickler)|from[[:space:]]+jsonpickle[[:space:]]+import' --include='*.py' src/`
       ; `grep -rn "torch.load" --include="*.py" src/ | grep -vE '^[^:]+:[0-9]+:.*(weights_only=True)'` (and every
@@ -407,7 +407,7 @@ foreign function, and validate lengths before they cross. The class is [`sota-co
       `grep -rnE '(^|[^.[:alnum:]_])(compile|__import__)\(|import_module\(|pydoc\.locate\(|getattr\([^,)]+,[[:space:]]*[^"'"'"'[:space:]]' --include='*.py' src/`
       (a `getattr` whose name is not a literal, or an import by computed name, is reachable
       code the author did not list; replace with a fixed dict of handlers)
-- [ ] **Subprocess [HIGH]** (§2) — `grep -rn "shell=True" --include="*.py" src/` ;
+- [ ] **Subprocess [HIGH]** (§2; CWE-78) — `grep -rn "shell=True" --include="*.py" src/` ;
       `grep -rn "os.system\|os.popen" --include="*.py" src/`
 - [ ] **Memory cap via `RLIMIT_AS` (§2) [HIGH when it gates an inspection]** —
       `grep -rn "RLIMIT_AS" --include="*.py" src/` (use `RLIMIT_DATA` or a cgroup on Linux; on macOS
@@ -416,7 +416,7 @@ foreign function, and validate lengths before they cross. The class is [`sota-co
       `grep -rnE 'subprocess\.(run|call)\(' --include="*.py" src/ | grep -vE '^[^:]+:[0-9]+:.*(check=True)'`
       (`run` returns a non-zero `returncode` without raising unless `check=True`; each hit
       must read `.returncode` itself, or the failed command reads as success)
-- [ ] **SQL (§3) [CRITICAL]** —
+- [ ] **SQL (§3; CWE-89) [CRITICAL]** —
       `grep -rn 'execute(f"\|execute(".*%s" *%\|execute(.*+ ' --include="*.py" src/` ;
       `grep -rn "\.raw(\|\.extra(\|RawSQL" --include="*.py" src/` (Django edges);
       `grep -rn 'text(f"' --include="*.py" src/` (SQLAlchemy text+f-string) ; `grep --null -rlE '(^|[^A-Za-z_])I?LIKE[[:space:]]|\.i?like\(' --include='*.py' --exclude-dir=.venv . | xargs -0 -r grep -LE 'escape[_=]|autoescape|ESCAPE|replace\(.[%_]'` (each file listed builds a `LIKE` and escapes nothing: a bound value escapes `%` and `_` first [MEDIUM]; a file that escapes one query and not another is not listed, so read the rest)
@@ -426,7 +426,7 @@ foreign function, and validate lengths before they cross. The class is [`sota-co
       (the filter reads only the code, never the file name, so `html_escape.py` is still
       searched; each hit is a value or a whole `Template` used with no escape or binding on that line;
       read it — a value escaped a line earlier is a false positive, `str(template)` is a repr)
-- [ ] **Path traversal & archives (§4, §5) [HIGH]** —
+- [ ] **Path traversal & archives (§4, §5; CWE-22, CWE-770) [HIGH]** —
       `grep -rn "extractall\|extract(" --include="*.py" src/ | grep -vE '^[^:]+:[0-9]+:.*(filter=)'` ; `grep --null -rlE 'zipfile' --include='*.py' --exclude-dir=.venv . | xargs -0 -r grep -LE 'file_size'` (no uncompressed-size budget) ;
       `grep -rn "request.*filename\|\.filename" --include="*.py" src/` (lists every upload filename use; each hit is read for containment, not a finding);
       `grep -rqE 'is_relative_to|realpath' --include='*.py' src/ || echo "no path-containment check in src/"` (no mitigation anywhere)
@@ -439,14 +439,14 @@ foreign function, and validate lengths before they cross. The class is [`sota-co
 - [ ] **XML / SSRF** (§7) —
       `grep -rn "lxml.etree\|xml.etree\|xml.dom\|xml.sax" --include="*.py" src/` (defused?
       entities off?); `grep -rn "get(url\|get(request\.\|urlopen(" --include="*.py" src/ | head` (each URL fetch is read for a user-controlled URL, not a finding)
-- [ ] **--- SSRF: outbound request to a caller-influenced host (§7) --- [HIGH; CRITICAL where
+- [ ] **--- SSRF: outbound request to a caller-influenced host (§7; CWE-918) --- [HIGH; CRITICAL where
       the metadata endpoint 169.254.169.254 is reachable]** —
       `grep -rnE '(requests|httpx)\.(get|post|put|patch|delete|head|options|request|stream)\(|urlopen\(|(allow|follow)_redirects[[:space:]]*=[[:space:]]*True' --include='*.py' src/`
       (module-level helpers have no connect-time hook, and redirects-on re-opens every
       check; for each hit, and each `requests.Session`, find where the dialled IP is vetted
       after DNS resolution — a hostname check before the call is not it). A credentialed
       `urlopen` in a file with no refusing `HTTPRedirectHandler` is HIGH too (§7, Redirects)
-- [ ] **ReDoS / DoS surfaces** (§8) —
+- [ ] **ReDoS / DoS surfaces** (§8; CWE-770) —
       `grep -rnE "re\.(match|search|fullmatch|findall|sub)\(" --include="*.py" src/ | head -30`
       (user-controlled subject?);
       `grep -rnE "\((\.\*|\\\\w\+|\[\^?[^]]*\]\+)\)[\*\+]" --include="*.py" src/` (nested
@@ -485,7 +485,7 @@ foreign function, and validate lengths before they cross. The class is [`sota-co
       inert; the variable may instead be set in the orchestrator's env, so read it there) ;
       `grep -rnE 'disable_remote_debug' --include='Dockerfile*' --include='*.y*ml' --include='*.sh' --include='*.service' --include='*.toml' --include='Procfile' .`
       (the underscore spelling, which 3.14.8 and 3.15.0 ignore)
-- [ ] **--- Template autoescape (§1) --- [HIGH where user data renders into HTML]** —
+- [ ] **--- Template autoescape (§1; CWE-79) --- [HIGH where user data renders into HTML]** —
       `grep -rnE 'Environment\(|Template\(' --include='*.py' src/ | grep -vE '^[^:]+:[0-9]+:.*(autoescape)'` (each
       hit sets no `autoescape=` on its line; a call wrapped over lines prints too, so read it:
       measured with Jinja2 3.1.6, `Environment().autoescape` is `False` and `{{ x }}` rendered

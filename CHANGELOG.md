@@ -43,9 +43,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rules/01 §7 now says project status lives on one page that the agent file points at.
 - **The CWE crosswalk now says which weaknesses a probe is proven to detect** (ROADMAP 103, phase 2 started).
   A `probe` cell in [cwe-crosswalk.md](docs/cwe-crosswalk.md) means a checklist probe flags a fixture that
-  has the weakness and stays silent on one that does not. 93 of 250 cells (2025 Top 25 × ten languages)
+  has the weakness and stays silent on one that does not. 126 of 250 cells (2025 Top 25 × ten languages)
   qualify; the rest are listed per language as manual checks, so a clean probe run is not read as covering
-  them. Swift has none yet and Rust one. CI fails if a mapped probe changes, loses a fixture, or the count falls.
+  them. CI fails if a mapped probe changes, loses a fixture, or the count falls.
+- **Swift and Rust security checklists: 28 proven probes, and a rule on HTML output (XSS) that both lacked.**
+  SQL, shell, path traversal, SSRF, code evaluation, request-body limits, records loaded without an owner
+  check, and lengths or offsets from input that reach an unsafe call; in Swift also missing route guards,
+  unsafe unarchiving, unanchored validation and error text sent to clients. In Vapor 4,
+  `req.body.collect(max: nil)` has no limit, while a route's `.collect(maxSize: nil)` means the default.
+- **Checklist items name the CWE they detect** where a probe is proven for it, in all ten languages, so an
+  audit finding can cite the id. CI fails when a mapped item loses it.
 - **32 Dependabot alerts fixed at their source.** All came from one gem, `rack` 3.1.8, used as filler in
   eight Ruby probe-fixture lockfiles. The fixtures now use `zeitwerk`, which has no advisories, and
   still pass. Nothing the library installs or runs was affected.

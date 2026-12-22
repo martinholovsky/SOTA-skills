@@ -347,14 +347,14 @@ cache-free CI job as well ([`rules/05`](05-performance.md) §2). Test JNI under 
       value, or a JDK 24+ launch with no `=deny` for both flags, is MEDIUM) ;
       `grep -rlE 'illegal-native-access=deny' --include='*.gradle*' --include='pom.xml' --include='jvm.config' --include='Dockerfile*' --include='*.sh' --include='*.y*ml' . || echo "no --illegal-native-access=deny anywhere"`
       (repeat with `sun-misc-unsafe-memory-access=deny`)
-- [ ] **Deserialization — CRITICAL** (§1) —
+- [ ] **Deserialization — CRITICAL** (§1; CWE-502) —
       `grep -rnE 'readObject\(|ObjectInputStream|XMLDecoder' --include='*.java' --include='*.kt' .` ;
       `grep -rnE 'enableDefaultTyping|@JsonTypeInfo|activateDefaultTyping|polymorphicTypeValidator\(|LaissezFaireSubTypeValidator' --include='*.java' --include='*.kt' .`
       (Jackson polymorphic, 2.x and 3.x spellings; `activateDefaultTyping` also matches
       `…AsProperty`);
       `grep -rnE 'MappingJackson2MessageConverter|JacksonJsonMessageConverter|new Kryo\(' --include='*.java' --include='*.kt' .`
       (framework deser — verify type allowlist)
-- [ ] **Object mappers in an unsafe mode — CRITICAL on untrusted input** (§1) —
+- [ ] **Object mappers in an unsafe mode — CRITICAL on untrusted input** (§1; CWE-502) —
       `grep -rnE 'setAutoTypeSupport\([[:space:]]*true|setSafeMode\([[:space:]]*false|safeMode[[:space:]]*=[[:space:]]*false|AnyTypePermission\.ANY|new YamlConfig\(|org\.exolab\.castor' --include='*.java' --include='*.kt' --include='*.properties' .`
       (then read the fastjson, XStream and YamlBeans versions in the lockfile against the
       §1 floors; safe mode must be switched on, since its absence does not match)
@@ -362,7 +362,7 @@ cache-free CI job as well ([`rules/05`](05-performance.md) §2). Test JNI under 
       `grep -rnE 'readUnshared\(|readObjectNoData\(|readResolve\(|readExternal\(|\.fromXML\(|(implements|:)[^{;]*(Serializable|Externalizable)' --include='*.java' --include='*.kt' .`
       (each `Serializable` hit: credential fields `transient`, and a class never meant to be
       read back has a `readObject` that throws; each read call: trace its bytes)
-- [ ] **Injection — CRITICAL/HIGH** (§2) —
+- [ ] **Injection — CRITICAL/HIGH** (§2; CWE-89) —
       `grep -rnE '(createQuery|createNativeQuery|prepareStatement|executeQuery|executeUpdate)\([^?)]*\+' --include='*.java' --include='*.kt' .`
       ;
       `grep -rnE '\.(query|queryForObject|queryForList|queryForMap|queryForRowSet|update|batchUpdate|execute|executeLargeUpdate|addBatch)\([[:space:]]*"[^"]*"[[:space:]]*\+' --include='*.java' --include='*.kt' .`
@@ -379,7 +379,7 @@ cache-free CI job as well ([`rules/05`](05-performance.md) §2). Test JNI under 
 - [ ] **Child exit status never read (§2) — MEDIUM, HIGH when the output is trusted** — files
       that start a process and never compare its exit value:
       `grep -rlE 'new ProcessBuilder|Runtime\.getRuntime\(\)\.exec' --include='*.java' --include='*.kt' . | while IFS= read -r f; do grep -qE 'exitValue\(\)|=[[:space:]]*[A-Za-z_.()]*\.waitFor\(\)|\.waitFor\(\)[[:space:]]*[!=<>]' "$f" || echo "$f"; done`
-- [ ] **The String-taking exec overloads TOKENIZE on whitespace (§2) and are @Deprecated(since=18): a
+- [ ] **The String-taking exec overloads TOKENIZE on whitespace (§2; CWE-78) and are @Deprecated(since=18): a
       hit here is a finding on the deprecation alone, before any taint analysis.** —
       `grep -rnE 'Runtime\.getRuntime\(\)\.exec\(\s*"' --include='*.java' --include='*.kt' .`
 - [ ] **waitFor(t,unit) reaps nothing (§2): a destroy() with no descendants() sweep orphans
@@ -389,7 +389,7 @@ cache-free CI job as well ([`rules/05`](05-performance.md) §2). Test JNI under 
       `grep -rnE 'ctx\.lookup|InitialContext|new InitialDirContext' --include='*.java' --include='*.kt' .`
       (JNDI/Log4Shell-class);
       `grep -rnE 'SpelExpressionParser|Ognl|ScriptEngineManager|getEngineByName' --include='*.java' --include='*.kt' .`
-- [ ] **The eval sinks the line above does not name — CRITICAL on input** (§2) —
+- [ ] **The eval sinks the line above does not name — CRITICAL on input** (§2; CWE-94) —
       `grep -rnE 'ELProcessor|createValueExpression|createMethodExpression|GroovyShell|Eval\.me\(|Velocity\.evaluate|\.evaluate\(([^,;]*,){3}|(^|[^A-Za-z0-9_.])new Template\(|StringTemplateLoader|new StringLoader\(' --include='*.java' --include='*.kt' .`
       (a template or expression built from a request string is the finding; a template
       loaded by name from the classpath is not)
@@ -423,7 +423,7 @@ cache-free CI job as well ([`rules/05`](05-performance.md) §2). Test JNI under 
       `grep -rnE '\.(find|lookingAt)\(\)|containsMatchIn\(|\.find\([^)]*\)[[:space:]]*[!=]=[[:space:]]*null|MULTILINE|\(\?[a-z]*m[a-z]*\)' --include='*.java' --include='*.kt' .`
       (a hit that decides accept/reject is the finding: use `matches()`/`matchEntire` or
       `\A`…`\z`; user data in a replacement string needs `Matcher.quoteReplacement`)
-- [ ] **Path traversal / zip slip — HIGH (§5) (the rule is stated at 5 above; this is its probe)
+- [ ] **Path traversal / zip slip — HIGH (§5; CWE-22) (the rule is stated at 5 above; this is its probe)
       Found 2026-09-22: the BUILD half existed ("canonicalize and verify the result stays under
       an allowed root") with no audit probe anywhere in the skill -- the dominant gap shape. a
       path built from request data and never normalize()d. Then confirm the check is
@@ -434,7 +434,7 @@ cache-free CI job as well ([`rules/05`](05-performance.md) §2). Test JNI under 
       ;
       `grep --null -rlE 'ZipEntry|TarArchiveEntry|JarEntry|ArchiveEntry|getNextEntry\(' --include='*.java' --include='*.kt' . | xargs -0 -r grep -LE 'startsWith\('`
       (each file printed handles archive entries and never calls `startsWith(`)
-- [ ] **Client-supplied upload filenames — HIGH if they reach a path** (§5) —
+- [ ] **Client-supplied upload filenames — HIGH if they reach a path** (§5; CWE-434) —
       `grep -rnE 'getSubmittedFileName\(|getOriginalFilename\(' --include='*.java' --include='*.kt' .`
       (each hit must feed a display field or be discarded, never `resolve()`/`new File`)
 - [ ] **`java.net.URL` reads `file:` — HIGH when the URL is request data** (§5, measured) —
@@ -478,7 +478,7 @@ cache-free CI job as well ([`rules/05`](05-performance.md) §2). Test JNI under 
       (on the legacy `com.sun.mail` provider an absent `checkserveridentity=true` is the
       finding) ;
       `grep -rnE 'StrictHostKeyChecking["'"'"']?[=, ]*["'"'"']?(no|off)|AcceptAllServerKeyVerifier' --include='*.java' --include='*.kt' --include='*.properties' .`
-- [ ] **Secrets reaching logs — HIGH** (§5) —
+- [ ] **Secrets reaching logs — HIGH** (§5; CWE-200) —
       `grep -rniE '(log|logger)\.(trace|debug|info|warn|error)\([^;]*(passw|secret|token|api_?key|credential)' --include='*.java' --include='*.kt' .`
       (read the arguments: a credential passed to the call is the finding, while message
       text that only *names* one, such as "password reset for {}", also matches) ;

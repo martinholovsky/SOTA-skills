@@ -329,7 +329,7 @@ Run from repo root; verify each hit manually.
       `grep -rnE 'fmt\.Errorf\([^)]*%v[^)]*err\s*\)' --include='*.go' .`
 - [ ] **Panics outside main/init/Must/tests — HIGH if reachable from input** (§5) —
       `grep --null -rl 'panic(' --include='*.go' --exclude='*_test.go' . | xargs -0 -r awk '/^func /{f=$0} /panic\(/ && f !~ /(Must|^func init\()/ {print FILENAME":"FNR": "$0}'`
-- [ ] **Limits before allocation and recursion (§5) — HIGH when the input is untrusted** —
+- [ ] **Limits before allocation and recursion (§5; CWE-770) — HIGH when the input is untrusted** —
       `grep -rnE 'make\(\[\][^,]+,[[:space:]]*(int(32|64)?\()?[a-z][A-Za-z0-9_]*\.[A-Z][A-Za-z0-9_]*' --include='*.go' .`
       (a slice sized by a decoded field: read back for a cap against a constant) ;
       `grep -rn 'debug.SetMaxStack' --include='*.go' .` (a raised stack cap hides deep recursion)

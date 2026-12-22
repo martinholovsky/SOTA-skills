@@ -379,20 +379,20 @@ a sandbox over running as root at all ([`sota-sandboxing`](../../sota-sandboxing
 
 ## Audit checklist
 
-- [ ] **Is a secret passed by value to a format or log call (§3)? HIGH**: `grep -rniE '(printf|fprintf|snprintf|syslog|std::(cout|cerr|clog|format|print)|fmt::(print|format)|spdlog::[a-z]+|LOG[(][a-z]+[)])[^;]*(passw|pwd|secret|token|api_?key|private_?key|credential)' --include='*.c' --include='*.h' --include='*.cc' --include='*.cpp' --include='*.cxx' --include='*.hpp' .`
+- [ ] **Is a secret passed by value to a format or log call (§3; CWE-200)? HIGH**: `grep -rniE '(printf|fprintf|snprintf|syslog|std::(cout|cerr|clog|format|print)|fmt::(print|format)|spdlog::[a-z]+|LOG[(][a-z]+[)])[^;]*(passw|pwd|secret|token|api_?key|private_?key|credential)' --include='*.c' --include='*.h' --include='*.cc' --include='*.cpp' --include='*.cxx' --include='*.hpp' .`
       — read each hit: a message that only names one ("token expired") is fine, a call split over lines is missed, and a variable named only `key` is not matched (too common to read); C and C++ print nothing implicitly, so this call site is the whole control.
-- [ ] **Banned functions (§1) — HIGH/CRITICAL** —
+- [ ] **Banned functions (§1; CWE-120) — HIGH/CRITICAL** —
       `grep -rnwE '(gets|strcpy|strcat|sprintf|vsprintf|stpcpy|scanf|system|popen|strtok|atoi|atol)' --include='*.c' --include='*.cpp' --include='*.h' .`
       ; `grep -rnE '\balloca[[:space:]]*\(|^[[:space:]]*((const|unsigned|signed|struct)[[:space:]]+)*(char|short|int|long|float|double|bool|[A-Za-z_][A-Za-z0-9_]*_t)[[:space:]]+\**[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\[[^]]*[a-z][^]]*\][[:space:]]*;' --include='*.c' .` (VLA/alloca on dynamic
       size)
-- [ ] **Validation at the boundary (§2) — HIGH where the value is a length, count or offset
+- [ ] **Validation at the boundary (§2; CWE-20, CWE-787) — HIGH where the value is a length, count or offset
       from input** —
       `grep -rnE 'assert[[:space:]]*\([^;]*(len|size|count|offset|idx|index)[a-z_]*[[:space:]]*[<>]' --include='*.c' --include='*.cpp' --include='*.h' .`
       (a bounds check written as `assert`: gone in every non-Debug CMake build type, §2) ;
       `grep -rnE '(memcpy|memmove|malloc|calloc)[[:space:]]*\([^;]*(hdr|header|pkt|packet|msg|frame|rec)(->|\.)[a-z_]*(len|size|count)' --include='*.c' --include='*.cpp' .`
       (an embedded length field used straight from parsed input: find its cap against the
       remaining buffer)
-- [ ] **Unsafe parsing of untrusted input (§2) — HIGH, CRITICAL for XXE on reachable input** —
+- [ ] **Unsafe parsing of untrusted input (§2; CWE-125) — HIGH, CRITICAL for XXE on reachable input** —
       `grep -rnE '\(\s*(const\s+)?struct\s+[a-z_0-9]+\s*\*\s*\)\s*\(?(buf|data|pkt|packet|msg|payload|frame|in)' --include='*.c' --include='*.cc' --include='*.cpp' --include='*.cxx' --include='*.h' --include='*.hpp' .`
       (a wire buffer cast straight to a struct pointer: find the field-by-field decoder that
       should replace it) ; `grep -rnE 'XML_PARSE_(NOENT|DTDLOAD)|xml(ThrDef)?(SubstituteEntitiesDefault(Value)?|LoadExtDtdDefaultValue)[[:space:]]*(\(|[|]?=)[[:space:]]*[^0=[:space:]]' --include='*.c' --include='*.cc' --include='*.cpp' --include='*.cxx' --include='*.h' --include='*.hpp' .`
@@ -401,7 +401,7 @@ a sandbox over running as root at all ([`sota-sandboxing`](../../sota-sandboxing
       `grep -rnE '\bxml(Read(Memory|File|Fd|Doc|IO)|CtxtRead[A-Za-z]*|ParseMemory|ParseFile|SAXUserParse[A-Za-z]*|CreatePushParserCtxt)[[:space:]]*\(' --include='*.c' --include='*.cc' --include='*.cpp' --include='*.cxx' --include='*.h' --include='*.hpp' .`
       (every libxml2 parse entry point: MEDIUM where it reads attacker-controlled XML outside a
       sandbox, since upstream does not recommend libxml2 for untrusted data)
-- [ ] **Resource limits / DoS guards (§2) — HIGH where input is untrusted** —
+- [ ] **Resource limits / DoS guards (§2; CWE-770) — HIGH where input is untrusted** —
       `grep -rnE 'XML_PARSE_HUGE|\b(inflate|uncompress|BZ2_bzDecompress|ZSTD_decompress)[[:space:]]*\(' --include='*.c' --include='*.cpp' --include='*.h' .`
       (every hit needs a visible output-size cap; `XML_PARSE_HUGE` on untrusted input is the
       finding) ; and read each recursive parser for its max depth, and each HTTP server and client setup for its body cap (Beast `body_limit`, cpp-httplib `set_payload_max_length`, libcurl `CURLOPT_MAXFILESIZE_LARGE`)
@@ -415,22 +415,22 @@ a sandbox over running as root at all ([`sota-sandboxing`](../../sota-sandboxing
 - [ ] **Format string — CRITICAL (user-controlled fmt)** (§3) —
       `grep -rnE '(printf|fprintf|snprintf|syslog|err|warn)\s*\([^,"]*\)' --include='*.c' --include='*.cpp' .`
 - [ ] **build with: -Wformat=2 -Werror=format-security (§3)**
-- [ ] **Secrets reaching logs, or unneutralised CR/LF in them (§3) — HIGH for a credential, LOW/MEDIUM for raw input** —
+- [ ] **Secrets reaching logs, or unneutralised CR/LF in them (§3; CWE-200) — HIGH for a credential, LOW/MEDIUM for raw input** —
       `grep -rniE '(syslog|fprintf[[:space:]]*\([[:space:]]*stderr|spdlog::[a-z]+|LOG\([A-Z]+\))[^;]*(passw|secret|token|api_?key|private_?key|credential)' --include='*.c' --include='*.cpp' --include='*.cc' --include='*.h' --include='*.hpp' .`
       (read the arguments: a credential passed to the call is the finding, while message text
       that only names one also matches)
-- [ ] **Command/path injection, TOCTOU — HIGH/CRITICAL** (§3, §1) —
+- [ ] **Command/path injection, TOCTOU — HIGH/CRITICAL** (§3, §1; CWE-78) —
       `grep -rnE 'system\(|popen\(|exec[lv]p?\(' --include='*.c' --include='*.cpp' .` ;
       `grep -rnE 'fopen|open\(|realpath|access\(' --include='*.c' --include='*.cpp' .`
       (check-then-use races)
 - [ ] **Dynamic code evaluation from external input: embedded interpreter or by-name symbol
-      lookup (§3) — CRITICAL where request data reaches it, HIGH for a Lua load with no `"t"`
+      lookup (§3; CWE-94) — CRITICAL where request data reaches it, HIGH for a Lua load with no `"t"`
       mode** —
       `grep -rnE '(luaL_(dostring|dofile|loadstring|loadbuffer|loadbufferx|loadfilex?)|lua_load|PyRun_[A-Za-z]+|Py_CompileString|dlsym)[[:space:]]*\(' --include='*.c' --include='*.cpp' --include='*.cc' --include='*.h' --include='*.hpp' .`
       (trace each argument back to its source. A `dlsym` name or a chunk derived from input is the
       finding. Also check for a Lua mode other than `"t"`, and for `luaL_openlibs` in place of
       the few libraries the script needs)
-- [ ] **SQL built as a string (§3) — HIGH/CRITICAL where input reaches it** —
+- [ ] **SQL built as a string (§3; CWE-89) — HIGH/CRITICAL where input reaches it** —
       `grep -rnE '(sqlite3_exec|PQexec|mysql_(real_)?query)[[:space:]]*\(' --include='*.c' --include='*.cpp' .`
       (a whole-statement API: read how the string was built);
       `grep -rnE 'sqlite3_v?s?n?mprintf[[:space:]]*\([^;]*%s' --include='*.c' --include='*.cpp' .`
@@ -443,7 +443,7 @@ a sandbox over running as root at all ([`sota-sandboxing`](../../sota-sandboxing
       pattern for `^...$` on POSIX, `PCRE2_DOLLAR_ENDONLY`/`PCRE2_ENDANCHORED`, multiline flags,
       bounded repeats and a length cap before `std::regex` sees untrusted input
 - [ ] **SSRF: outbound request to an internal address or the 169.254.169.254 metadata endpoint
-      (§3) — HIGH, CRITICAL where a caller-supplied URL reaches cloud metadata** —
+      (§3; CWE-918) — HIGH, CRITICAL where a caller-supplied URL reaches cloud metadata** —
       `grep -rnE 'CURLOPT_FOLLOWLOCATION[^;]*,[[:space:]]*(1L?|CURLFOLLOW_[A-Z]+)[[:space:]]*\)|inet_(aton|addr)[[:space:]]*\(' --include='*.c' --include='*.cpp' --include='*.cc' --include='*.h' --include='*.hpp' .`
       (redirects followed, or a lenient IP parser used for a check) ; then
       `grep --null -rlE 'CURLOPT_(URL|CURLU)' --include='*.c' --include='*.cpp' --include='*.cc' . | xargs -0 -r grep -L 'CURLOPT_OPENSOCKETFUNCTION'`

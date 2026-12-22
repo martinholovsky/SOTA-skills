@@ -344,8 +344,104 @@
   ]
  },
  "sota-rust": {
+  "22": [
+   "05-security-supply-chain#4fdd4d52e9"
+  ],
+  "78": [
+   "08-external-programs#c732224317"
+  ],
+  "79": [
+   "05-security-supply-chain#b6765a84e2"
+  ],
+  "89": [
+   "05-security-supply-chain#3dacf42012"
+  ],
+  "94": [
+   "08-external-programs#ea2fd6e3ce"
+  ],
+  "120": [
+   "03-unsafe-discipline#3b1f92e0ca"
+  ],
+  "122": [
+   "03-unsafe-discipline#3b1f92e0ca"
+  ],
+  "125": [
+   "03-unsafe-discipline#41f7940dfb"
+  ],
   "200": [
    "05-security-supply-chain#37e3836a11"
+  ],
+  "416": [
+   "03-unsafe-discipline#44155c3071"
+  ],
+  "639": [
+   "05-security-supply-chain#5a11ea0694"
+  ],
+  "770": [
+   "05-security-supply-chain#ca0eb695b2"
+  ],
+  "787": [
+   "03-unsafe-discipline#3b1f92e0ca"
+  ],
+  "918": [
+   "05-security-supply-chain#59428a5c72",
+   "05-security-supply-chain#3023163aae"
+  ]
+ },
+ "sota-swift": {
+  "20": [
+   "05-security#5aeb4a4945"
+  ],
+  "22": [
+   "05-security#cdc6d3363c"
+  ],
+  "78": [
+   "05-security#3e720c5271"
+  ],
+  "79": [
+   "05-security#f4428aa6e7"
+  ],
+  "89": [
+   "05-security#a289e00ab9"
+  ],
+  "94": [
+   "05-security#79a22e18b6"
+  ],
+  "120": [
+   "04-memory-and-unsafe#4d2ee7c639"
+  ],
+  "122": [
+   "04-memory-and-unsafe#4d2ee7c639"
+  ],
+  "125": [
+   "04-memory-and-unsafe#c1bb073d73"
+  ],
+  "200": [
+   "06-server-side#30c15b4611"
+  ],
+  "306": [
+   "06-server-side#3c49cb94bb"
+  ],
+  "416": [
+   "04-memory-and-unsafe#ec2a0fba52"
+  ],
+  "502": [
+   "05-security#7e9d14ca32"
+  ],
+  "639": [
+   "06-server-side#64afb51d88"
+  ],
+  "770": [
+   "06-server-side#2f71dc2ff1"
+  ],
+  "787": [
+   "04-memory-and-unsafe#4d2ee7c639"
+  ],
+  "862": [
+   "06-server-side#a6a6911e88"
+  ],
+  "918": [
+   "05-security#2b5e807145"
   ]
  }
 }

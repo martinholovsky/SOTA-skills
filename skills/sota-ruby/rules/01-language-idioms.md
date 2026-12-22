@@ -365,7 +365,7 @@ conversion and from hand-rolled returns:
       `grep -rn "rescue Exception" --include='*.rb' .`
 - [ ] **Silenced errors — MEDIUM+** (§5) — `grep -rn "rescue nil" --include='*.rb' .` ;
       `grep -rnE "rescue(\s+StandardError)?\s*(=>\s*_?e?)?\s*$" --include='*.rb' . | head`
-- [ ] **Parse or recursion with no depth limit (§5) — HIGH where request data
+- [ ] **Parse or recursion with no depth limit (§5; CWE-770) — HIGH where request data
       reaches it** — `grep -rnE 'JSON\.(parse!|unsafe_load)|max_nesting:[[:space:]]*(false|nil|0)([^0-9]|$)' --include='*.rb' .`
       (each hit parses to `SystemStackError`, which `rescue => e` misses) ;
       `grep -nE '^    json \(' Gemfile.lock` (below 2.8.0, every `JSON.load` is unlimited too;

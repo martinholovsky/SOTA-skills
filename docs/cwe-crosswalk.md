@@ -10,33 +10,33 @@ Which of MITRE's weaknesses each language skill resolves, and how. Sources: the 
 
 | CWE | Weakness | rust | go | c/c++ | jvm | python | js/ts | .NET | php | ruby | swift | Resolved through |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| CWE-20 | Improper Input Validation | rule | rule | **probe** | rule | rule | rule | rule | rule | rule | rule | input validation & untrusted data |
-| CWE-22 | Improper Limitation of a Pathname to a Restricted Directory | rule | **probe** | rule | **probe** | **probe** | rule | **probe** | **probe** | **probe** | rule | path traversal / file access |
-| CWE-77 | Improper Neutralization of Special Elements used in a Command | rule | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | rule | command / subprocess injection |
-| CWE-78 | Improper Neutralization of Special Elements used in an OS Command | rule | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | rule | command / subprocess injection |
-| CWE-79 | Improper Neutralization of Input During Web Page Generation | rule | **probe** | rule | rule | **probe** | **probe** | **probe** | **probe** | **probe** | rule | output encoding / XSS / templating |
-| CWE-89 | Improper Neutralization of Special Elements used in an SQL Command | rule | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | rule | SQL / query injection |
-| CWE-94 | Improper Control of Generation of Code | rule | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | rule | dynamic code evaluation |
-| CWE-120 | Buffer Copy without Checking Size of Input | rule | rule | **probe** | rule | rule | rule | rule | rule | rule | rule | memory safety (bounds, UAF, overflow) |
+| CWE-20 | Improper Input Validation | rule | rule | **probe** | rule | rule | rule | rule | rule | rule | **probe** | input validation & untrusted data |
+| CWE-22 | Improper Limitation of a Pathname to a Restricted Directory | **probe** | **probe** | rule | **probe** | **probe** | rule | **probe** | **probe** | **probe** | **probe** | path traversal / file access |
+| CWE-77 | Improper Neutralization of Special Elements used in a Command | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | command / subprocess injection |
+| CWE-78 | Improper Neutralization of Special Elements used in an OS Command | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | command / subprocess injection |
+| CWE-79 | Improper Neutralization of Input During Web Page Generation | **probe** | **probe** | rule | rule | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | output encoding / XSS / templating |
+| CWE-89 | Improper Neutralization of Special Elements used in an SQL Command | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | SQL / query injection |
+| CWE-94 | Improper Control of Generation of Code | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | dynamic code evaluation |
+| CWE-120 | Buffer Copy without Checking Size of Input | **probe** | rule | **probe** | rule | rule | rule | rule | rule | rule | **probe** | memory safety (bounds, UAF, overflow) |
 | CWE-121 | Stack-based Buffer Overflow | rule | rule | rule | rule | rule | rule | rule | rule | rule | rule | memory safety (bounds, UAF, overflow) |
-| CWE-122 | Heap-based Buffer Overflow | rule | rule | rule | rule | rule | rule | rule | rule | rule | rule | memory safety (bounds, UAF, overflow) |
-| CWE-125 | Out-of-bounds Read | rule | rule | **probe** | rule | rule | rule | rule | rule | rule | rule | memory safety (bounds, UAF, overflow) |
-| CWE-200 | Exposure of Sensitive Information to an Unauthorized Actor | **probe** | **probe** | **probe** | **probe** | rule | **probe** | **probe** | **probe** | **probe** | rule | logging hygiene / PII in logs; secret printed by value (repr / toString / Debug / format) |
+| CWE-122 | Heap-based Buffer Overflow | **probe** | rule | rule | rule | rule | rule | rule | rule | rule | **probe** | memory safety (bounds, UAF, overflow) |
+| CWE-125 | Out-of-bounds Read | **probe** | rule | **probe** | rule | rule | rule | rule | rule | rule | **probe** | memory safety (bounds, UAF, overflow) |
+| CWE-200 | Exposure of Sensitive Information to an Unauthorized Actor | **probe** | **probe** | **probe** | **probe** | rule | **probe** | **probe** | **probe** | **probe** | **probe** | logging hygiene / PII in logs; secret printed by value (repr / toString / Debug / format) |
 | CWE-284 | Improper Access Control | rule | rule | rule | rule | rule | rule | rule | rule | rule | rule | authn / authz checks |
-| CWE-306 | Missing Authentication for Critical Functionality | rule | rule | rule | rule | rule | rule | **probe** | rule | rule | rule | authn / authz checks |
+| CWE-306 | Missing Authentication for Critical Functionality | rule | rule | rule | rule | rule | rule | **probe** | rule | rule | **probe** | authn / authz checks |
 | CWE-352 | Cross-Site Request Forgery | delegated | **probe** | delegated | **probe** | delegated | delegated | **probe** | **probe** | **probe** | delegated | sota-code-security rules/05 §3 |
-| CWE-416 | Use After Free | rule | rule | **probe** | rule | rule | rule | rule | rule | rule | rule | memory safety (bounds, UAF, overflow) |
+| CWE-416 | Use After Free | **probe** | rule | **probe** | rule | rule | rule | rule | rule | rule | **probe** | memory safety (bounds, UAF, overflow) |
 | CWE-434 | Unrestricted Upload of File with Dangerous Type | delegated | delegated | delegated | **probe** | delegated | **probe** | delegated | **probe** | delegated | delegated | sota-code-security rules/21 |
 | CWE-476 | NULL Pointer Dereference | rule | rule | **probe** | rule | rule | rule | **probe** | rule | rule | rule | absence / null / in-band sentinel |
-| CWE-502 | Deserialization of Untrusted Data | rule | **probe** | rule | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | rule | deserialization / unsafe parsing |
-| CWE-639 | Authorization Bypass Through User-Controlled Key | rule | rule | rule | rule | rule | rule | rule | rule | rule | rule | authn / authz checks |
-| CWE-770 | Allocation of Resources Without Limits or Throttling | rule | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | rule | **probe** | rule | resource limits / DoS guards |
-| CWE-787 | Out-of-bounds Write | rule | rule | **probe** | rule | rule | rule | rule | rule | rule | rule | memory safety (bounds, UAF, overflow) |
-| CWE-862 | Missing Authorization | rule | rule | rule | **probe** | rule | rule | **probe** | **probe** | rule | rule | authn / authz checks |
+| CWE-502 | Deserialization of Untrusted Data | rule | **probe** | rule | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | deserialization / unsafe parsing |
+| CWE-639 | Authorization Bypass Through User-Controlled Key | **probe** | rule | rule | rule | rule | rule | rule | rule | rule | **probe** | authn / authz checks |
+| CWE-770 | Allocation of Resources Without Limits or Throttling | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | rule | **probe** | **probe** | resource limits / DoS guards |
+| CWE-787 | Out-of-bounds Write | **probe** | rule | **probe** | rule | rule | rule | rule | rule | rule | **probe** | memory safety (bounds, UAF, overflow) |
+| CWE-862 | Missing Authorization | rule | rule | rule | **probe** | rule | rule | **probe** | **probe** | rule | **probe** | authn / authz checks |
 | CWE-863 | Incorrect Authorization | rule | **probe** | rule | rule | rule | rule | rule | rule | rule | rule | authn / authz checks |
-| CWE-918 | Server-Side Request Forgery | rule | **probe** | **probe** | rule | **probe** | **probe** | **probe** | **probe** | **probe** | rule | SSRF / outbound request validation |
+| CWE-918 | Server-Side Request Forgery | **probe** | **probe** | **probe** | rule | **probe** | **probe** | **probe** | **probe** | **probe** | **probe** | SSRF / outbound request validation |
 
-**93 of 250** Top 25 cells are proven by a probe (floor 93: CI fails below it).
+**126 of 250** Top 25 cells are proven by a probe (floor 126: CI fails below it).
 
 ### Manual checks
 
@@ -44,7 +44,7 @@ Weaknesses with a rule but no probe proven to tell them apart. When auditing, re
 
 | Language | Proven | Manual check |
 |---|---|---|
-| rust | 1 | CWE-20, CWE-22, CWE-77, CWE-78, CWE-79, CWE-89, CWE-94, CWE-120, CWE-121, CWE-122, CWE-125, CWE-284, CWE-306, CWE-416, CWE-476, CWE-502, CWE-639, CWE-770, CWE-787, CWE-862, CWE-863, CWE-918 |
+| rust | 15 | CWE-20, CWE-121, CWE-284, CWE-306, CWE-476, CWE-502, CWE-862, CWE-863 |
 | go | 12 | CWE-20, CWE-120, CWE-121, CWE-122, CWE-125, CWE-284, CWE-306, CWE-416, CWE-476, CWE-639, CWE-787, CWE-862 |
 | c/c++ | 13 | CWE-22, CWE-79, CWE-121, CWE-122, CWE-284, CWE-306, CWE-502, CWE-639, CWE-862, CWE-863 |
 | jvm | 11 | CWE-20, CWE-79, CWE-120, CWE-121, CWE-122, CWE-125, CWE-284, CWE-306, CWE-416, CWE-476, CWE-639, CWE-787, CWE-863, CWE-918 |
@@ -53,7 +53,7 @@ Weaknesses with a rule but no probe proven to tell them apart. When auditing, re
 | .NET | 14 | CWE-20, CWE-120, CWE-121, CWE-122, CWE-125, CWE-284, CWE-416, CWE-639, CWE-787, CWE-863 |
 | php | 12 | CWE-20, CWE-120, CWE-121, CWE-122, CWE-125, CWE-284, CWE-306, CWE-416, CWE-476, CWE-639, CWE-770, CWE-787, CWE-863 |
 | ruby | 11 | CWE-20, CWE-120, CWE-121, CWE-122, CWE-125, CWE-284, CWE-306, CWE-416, CWE-476, CWE-639, CWE-787, CWE-862, CWE-863 |
-| swift | 0 | CWE-20, CWE-22, CWE-77, CWE-78, CWE-79, CWE-89, CWE-94, CWE-120, CWE-121, CWE-122, CWE-125, CWE-200, CWE-284, CWE-306, CWE-416, CWE-476, CWE-502, CWE-639, CWE-770, CWE-787, CWE-862, CWE-863, CWE-918 |
+| swift | 19 | CWE-121, CWE-284, CWE-476, CWE-863 |
 
 ### The proving probes
 
@@ -145,7 +145,38 @@ Ids as `scripts/check-probe-fixtures.py` prints them: rules file, then a hash of
 | sota-ruby | CWE-502 | `02-security#192818e08b`, `02-security#005bf06baf`, `02-security#a675f6bf57` |
 | sota-ruby | CWE-770 | `01-language-idioms#ab7b451672` |
 | sota-ruby | CWE-918 | `03-web-hardening#37bf858146`, `03-web-hardening#5aa286c11b` |
+| sota-rust | CWE-22 | `05-security-supply-chain#4fdd4d52e9` |
+| sota-rust | CWE-78 | `08-external-programs#c732224317` |
+| sota-rust | CWE-79 | `05-security-supply-chain#b6765a84e2` |
+| sota-rust | CWE-89 | `05-security-supply-chain#3dacf42012` |
+| sota-rust | CWE-94 | `08-external-programs#ea2fd6e3ce` |
+| sota-rust | CWE-120 | `03-unsafe-discipline#3b1f92e0ca` |
+| sota-rust | CWE-122 | `03-unsafe-discipline#3b1f92e0ca` |
+| sota-rust | CWE-125 | `03-unsafe-discipline#41f7940dfb` |
 | sota-rust | CWE-200 | `05-security-supply-chain#37e3836a11` |
+| sota-rust | CWE-416 | `03-unsafe-discipline#44155c3071` |
+| sota-rust | CWE-639 | `05-security-supply-chain#5a11ea0694` |
+| sota-rust | CWE-770 | `05-security-supply-chain#ca0eb695b2` |
+| sota-rust | CWE-787 | `03-unsafe-discipline#3b1f92e0ca` |
+| sota-rust | CWE-918 | `05-security-supply-chain#59428a5c72`, `05-security-supply-chain#3023163aae` |
+| sota-swift | CWE-20 | `05-security#5aeb4a4945` |
+| sota-swift | CWE-22 | `05-security#cdc6d3363c` |
+| sota-swift | CWE-78 | `05-security#3e720c5271` |
+| sota-swift | CWE-79 | `05-security#f4428aa6e7` |
+| sota-swift | CWE-89 | `05-security#a289e00ab9` |
+| sota-swift | CWE-94 | `05-security#79a22e18b6` |
+| sota-swift | CWE-120 | `04-memory-and-unsafe#4d2ee7c639` |
+| sota-swift | CWE-122 | `04-memory-and-unsafe#4d2ee7c639` |
+| sota-swift | CWE-125 | `04-memory-and-unsafe#c1bb073d73` |
+| sota-swift | CWE-200 | `06-server-side#30c15b4611` |
+| sota-swift | CWE-306 | `06-server-side#3c49cb94bb` |
+| sota-swift | CWE-416 | `04-memory-and-unsafe#ec2a0fba52` |
+| sota-swift | CWE-502 | `05-security#7e9d14ca32` |
+| sota-swift | CWE-639 | `06-server-side#64afb51d88` |
+| sota-swift | CWE-770 | `06-server-side#2f71dc2ff1` |
+| sota-swift | CWE-787 | `04-memory-and-unsafe#4d2ee7c639` |
+| sota-swift | CWE-862 | `06-server-side#a6a6911e88` |
+| sota-swift | CWE-918 | `05-security#2b5e807145` |
 
 ## CWE-1003: the ratchet
 

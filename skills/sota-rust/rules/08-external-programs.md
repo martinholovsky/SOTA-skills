@@ -132,8 +132,9 @@ into an error that carries the code and stderr.
 
 ## Audit checklist
 
-- [ ] Subprocess (§1): `rg 'Command::new\("(sh|bash|cmd|powershell)"' -t rust` and
-      `rg '\.arg\("-c"\)' -t rust` — a shell with any interpolated value = Critical.
+- [ ] Subprocess (§1; CWE-78):
+      `grep -rnE 'Command::new\([[:space:]]*"((/usr)?/bin/)?(sh|bash|dash|zsh|cmd(\.exe)?|powershell(\.exe)?|pwsh)"' --include='*.rs' .`
+      and `rg '\.arg\("-c"\)' -t rust` — a shell with any interpolated value = Critical.
       `rg 'Command::new\(' -t rust` for non-absolute program names on
       attacker-reachable paths = Medium (R9.1, R9.7). Argument injection (R9.2):
       `grep -rlE 'Command::new\(' --include='*.rs' . | while IFS= read -r f; do grep -q '"--"' "$f" || echo "$f"; done`
@@ -151,11 +152,12 @@ into an error that carries the code and stderr.
       `wait()`/`wait_with_output()` = High on any attacker-influenced child, and a
       `tokio::time::timeout` without `.kill_on_drop(true)` (or an explicit kill)
       leaves the child running when it fires (§1 R9.5).
-- [ ] **Dynamic code evaluation from input (§1 R9.8) — Critical if the text is
+- [ ] **Dynamic code evaluation from input (§1 R9.8; CWE-94) — Critical if the text is
       caller-influenced, else Medium** —
       `rg -n -t rust 'Lua::(new|new_with|unsafe_new)\(|rhai::|Engine::new(_raw)?\(|\.eval(_with_scope|_expression)?(::<[^>]*>)?\(|Library::new\(' .`
       — each hit: where the text or path comes from, which stdlib/limits are set, and why
-      a dispatch table would not do. An in-process engine counts as no sandbox.
+      a dispatch table would not do. An in-process engine counts as no sandbox. Text that is not a literal:
+      `grep --null -rlE '(mlua|rhai)::' --include='*.rs' . | xargs -0 -r grep -HnE '\.(load|run|eval)(_with_scope|_expression)?(::<[^>]*>)?\([[:space:]]*(&mut [a-z_]+,[[:space:]]*)?&?[a-z_]'`
 - [ ] Child output bounded (§1 R9.6): `rg 'output\(\)|wait_with_output' -t rust` where the
       child's output size is not bounded by the caller = Medium. `pre_exec` (§1 R9.7):
       `rg 'pre_exec' -t rust` — the closure must be async-signal-safe.

@@ -181,7 +181,7 @@ coroutines. References:
       `ThreadLocal` declared here: find its `.set(` calls and confirm the value travels as
       `asContextElement(...)`)
 - [ ] **Unbounded executors and queues (no backpressure) — MEDIUM, HIGH on a request
-      path** (§2) —
+      path** (§2; CWE-770) —
       `grep -rnE 'Executors\.new(Fixed|Cached)ThreadPool\(|Executors\.newSingleThreadExecutor\(|new LinkedBlockingQueue(<[^>]*>)?\(\)|newVirtualThreadPerTaskExecutor\(' --include='*.java' --include='*.kt' .`
       (each needs a stated bound: a capacity plus a rejection policy, or a `Semaphore`
       around what the tasks consume; a sized `new LinkedBlockingQueue<>(1000)` does not

@@ -356,10 +356,13 @@ network:
   (`TimeoutLayer`, `tower` middleware). Missing timeouts = slowloris.
 - Error responses: generic client text, full chain only into logs ([rules/02](02-errors-and-panics.md)
   §9); no `Debug`-formatted internals in HTTP bodies.
-- Path handling on user input: reject `..` traversal — canonicalize then
-  verify prefix (`path.canonicalize()?.starts_with(root)`), never just join.
+- Path handling on user input: canonicalize, then verify the prefix
+  (`path.canonicalize()?.starts_with(root)`); never just join.
+- **HTML (XSS):** axum's `Html(..)` only sets the content type, and maud's `PreEscaped` and the
+  `|safe` template filter switch escaping off. Let the template engine escape every value.
 - SQL via parameterized queries (`sqlx` compile-checked, `diesel`); any
-  `format!` into a query string is a finding regardless of current inputs.
+  `format!` into a query string is a finding regardless of current inputs. A query by ID
+  from the caller also carries the owner: `WHERE id = $1 AND owner_id = $2`.
   The runtime raw-SQL sinks: sqlx `QueryBuilder::push` appends text unsanitised
   (values go through `push_bind`; `push` takes fixed fragments, and an identifier
   from input only via an allowlist); `sqlx::query`/`query_as` over a built string
@@ -395,14 +398,13 @@ Running external programs (formerly section 9) moved to
 
 ## Audit checklist
 
-- [ ] CI has `cargo deny check` (or `cargo audit`) on PRs **and** a scheduled (§1)
-      run; every `deny.toml` ignore entry has a reason naming a review date,
-      and a scheduled job fails once that date passes (no `expire` key — cargo-deny
+- [ ] CI has `cargo deny check` (or `cargo audit`) on PRs **and** a scheduled (§1) run; every `deny.toml` ignore entry
+      has a reason naming a review date, and a scheduled job fails once that date passes (no `expire` key — cargo-deny
       rejects it and the config fails to load). Missing = High for deployed services.
 - [ ] `Cargo.lock` committed (§1); `rg 'git = "' Cargo.toml */Cargo.toml` — git
       deps without `rev =` pin = Medium; wildcard versions = Medium.
-- [ ] `cargo vet` (or documented dep-review process) for new dependencies (§2);
-      build.rs / proc-macro deps enumerated and reviewed.
+- [ ] `cargo vet` (or documented dep-review process) for new dependencies (§2); build.rs / proc-macro deps enumerated
+      and reviewed.
 - [ ] **Build-time code (build.rs / proc-macro) is inventoried, owned and isolated (§2) —
       High** — in isolation, since this resolves dependencies and so runs any registry credential provider the checkout configures ([rules/07](07-tooling-ci.md) §4a): `export RUSTUP_TOOLCHAIN="$(rustup default | cut -d' ' -f1)"; RUSTC="$(rustup which rustc)" RUSTC_WRAPPER= cargo metadata --format-version 1 --locked | jq -r '.packages[] | select(any(.targets[]; any(.kind[]; . == "custom-build" or . == "proc-macro"))) | "\(.name) \(.version)"'`
       (every line is code that runs on `cargo check`: each needs a review record, e.g. a
@@ -417,70 +419,70 @@ Running external programs (formerly section 9) moved to
       with no timeout); also read every `reqwest::Client::builder()` for `.timeout(`.
 - [ ] **TLS / transport verification (§7) — CRITICAL outside tests** —
       `rg -n 'danger_accept_invalid_(certs|hostnames)\(\s*true|\.dangerous\(\)|impl\s+ServerCertVerifier\s+for' -t rust`
-      (each hit outside `#[cfg(test)]` is a finding unless the verifier delegates to
-      `WebPkiServerVerifier` before its own check)
-- [ ] **SSRF / outbound request to a caller-influenced URL (§7) — High (Critical if
+      (each hit outside `#[cfg(test)]` is a finding unless the verifier delegates to `WebPkiServerVerifier` before its
+      own check)
+- [ ] **SSRF / outbound request to a caller-influenced URL (§7; CWE-918) — High (Critical if
       cloud metadata endpoint 169.254.169.254 is reachable)** —
-      `rg -n -t rust 'reqwest::(blocking::)?get\(' .` (the default client cannot carry a
-      resolver or redirect policy; any hit that takes a caller-influenced URL is a finding) and
-      `rg -l0 -t rust 'Client::(new|builder)\(\)' . | xargs -0 -r rg --files-without-match 'dns_resolver\('`
-      (these files build a client with no connect-time address check). In a file that does
-      have one, confirm `.redirect(` is `none()` or re-checks the host, that `.no_proxy()` is
-      set, and that IP-literal hosts are checked via `url.host()`.
-- [ ] **Regex escaping, anchoring and engine choice (§7) — High on an auth/allowlist
-      path, else Medium** —
+      `grep -rnE 'reqwest::(blocking::)?get\(' --include='*.rs' .` (the default client
+      carries no resolver or redirect policy: any hit taking a caller-influenced URL is a finding) and
+      `grep --null -rlE 'Client::(new|builder)\(\)' --include='*.rs' . | xargs -0 -r grep -L 'dns_resolver('`
+      (files whose client has no connect-time address check). In a file that has one, confirm
+      `.redirect(` is `none()` or re-checks the host, `.no_proxy()` is set, and IP-literal hosts
+      are checked via `url.host()`.
+- [ ] **Regex escaping, anchoring and engine choice (§7) — High on an auth/allowlist path, else Medium** —
       `rg -n -t rust 'Regex(Builder)?::new\(\s*&?format!\(|fancy_regex::|\(\?m\)|multi_line\(true\)' . | rg -v 'escape\('`
-      (a `format!` pattern without `regex::escape`, a backtracking engine, or line-mode
-      anchors). For each `fancy_regex` hit confirm `backtrack_limit` and that an `Err` rejects;
-      then read every validation regex for whole-input `^(?:…)$`/`\A…\z` and a length bound.
-- [ ] **App-set cookie attribute defaults (§7): a missing Secure flag, HttpOnly or SameSite.
-      High on an auth or identifier cookie, else Medium.** Run
-      `rg -n -t rust 'Cookie::(new|build)\(|(jar|cookies)\.add(_private)?\(' . | rg -v 'secure\(true\)'`.
-      Each hit builds a cookie without `secure(true)` on that line. Read multi-line builders
-      for `.secure(true)`, `.http_only(true)`, `.same_site(..)`, `.path("/")` and no `.domain(`.
-      Rocket's defaults do not add Secure behind a TLS-terminating proxy.
-- [ ] **Debug build or dev tooling in production (§7), meaning the service is not in release
-      mode. High if it is reachable off-host, else Medium.** Run
+      (a `format!` pattern without `regex::escape`, a backtracking engine, or line-mode anchors). For each
+      `fancy_regex` hit confirm `backtrack_limit` and that an `Err` rejects; then read every validation regex for
+      whole-input `^(?:…)$`/`\A…\z` and a length bound.
+- [ ] **App-set cookie attribute defaults (§7): a missing Secure flag, HttpOnly or SameSite. High on an auth or
+      identifier cookie, else Medium.** Run
+      `rg -n -t rust 'Cookie::(new|build)\(|(jar|cookies)\.add(_private)?\(' . | rg -v 'secure\(true\)'`. Each hit
+      builds a cookie without `secure(true)` on that line. Read multi-line builders for `.secure(true)`,
+      `.http_only(true)`, `.same_site(..)`, `.path("/")` and no `.domain(`. Rocket's defaults do not add Secure behind
+      a TLS-terminating proxy.
+- [ ] **Debug build or dev tooling in production (§7), meaning the service is not in release mode. High if it is
+      reachable off-host, else Medium.** Run
       `rg -n --hidden -g '!target' '#\[cfg\((all\(|any\()?debug_assertions|console_subscriber::|ROCKET_PROFILE|TOKIO_CONSOLE_BIND|tokio_unstable|cargo("?,\s*"|\s+)run' .`.
-      It covers `.cargo/` config, Dockerfiles and manifests. Each hit needs a reason it
-      cannot reach production: a dev-only route, a console behind a feature that is off, no
-      `ROCKET_PROFILE=debug`, and images built with `--release`. Also confirm the startup
-      check that refuses a debug build.
-- [ ] Arithmetic on input (§3): `rg '(len|size|count|offset|idx)\s*[+*-]' -t rust`
-      near parsing code — wrapped math on untrusted values = High;
-      `rg 'as u(8|16|32)|as usize' -t rust` in protocol code for truncating
-      casts; release profile `overflow-checks` decision documented.
-- [ ] Panic surface in handlers (§4): run [rules/02](02-errors-and-panics.md) checklist scoped to
-      request-reachable code; `rg 'with_capacity\(' -t rust` where the arg
-      derives from input = High.
+      It covers `.cargo/` config, Dockerfiles and manifests. Each hit needs a reason it cannot reach production: a
+      dev-only route, a console behind a feature that is off, no `ROCKET_PROFILE=debug`, and images built with
+      `--release`. Also confirm the startup check that refuses a debug build.
+- [ ] Arithmetic on input (§3): `rg '(len|size|count|offset|idx)\s*[+*-]' -t rust` near parsing code — wrapped math on
+      untrusted values = High; `rg 'as u(8|16|32)|as usize' -t rust` in protocol code for truncating casts; release
+      profile `overflow-checks` decision documented.
+- [ ] Panic surface in handlers (§4): run [rules/02](02-errors-and-panics.md) checklist scoped to request-reachable
+      code; `rg 'with_capacity\(' -t rust` where the arg derives from input = High.
 - [ ] `grep -rlE --null '#\[derive\(([^]]*(Debug|Serialize)|[[:space:]]*$)' --include='*.rs' . | xargs -0 -r grep -HnE '[a-z0-9_]*(passw|pwd|secret|token|api_?key|private_?key|credential|passphrase|signing_?key)[a-z0-9_]*[[:space:]]*:[[:space:]]*(Option<)?(String|&[^,]*str|Vec<u8>|\[u8;)|[A-Za-z0-9_]*(Passw|Pwd|Secret|Token|ApiKey|PrivateKey|Credential|Passphrase|SigningKey)[A-Za-z0-9_]*[(](pub[[:space:]]+)?(String|Vec<u8>)' | grep -vE '(:[0-9]+:(.*[^A-Za-z0-9_])?fn[[:space:]])|(:[0-9]+:.*([Tt]okeni[sz]|token_to_id|special_tokens))|(:[0-9]+:.*([a-z0-9_]*(passw|pwd|secret|token|api_?key|private_?key|credential|passphrase|signing_?key)[a-z0-9_]*_(path|paths|file|files|dir|class|url|uri|id|ids|name|names|type|kind|len|count|hash|env|var)[[:space:]]*:))|(:[0-9]+:.*((Passw|Pwd|Secret|Token|ApiKey|PrivateKey)[A-Za-z0-9_]*Hash[(]))'`
       (a raw secret, named or tuple field, in a file deriving `Debug` or `Serialize`; `fn` signatures,
       tokenizer words and names ending `_path`, `_file`, `_name`, `_id` or `_hash` are filtered out, and a
       struct-literal initialiser `token: value,` is not a declaration and is missed); `rg '==' -t rust` comparing MACs/tokens (want `ct_eq`);
-      secrets not in `SecretString`/`Zeroizing` = Medium-High (§5).
+      secrets not in `SecretString`/`Zeroizing` = Medium-High (§5; CWE-200).
 - [ ] `rg 'thread_rng|rand::rng\(|SmallRng|StdRng::seed|seed_from_u64' -t rust` in
       key/nonce/token generation paths → require the OS RNG (`SysRng` in rand
       ≥ 0.10, `OsRng` earlier) or `getrandom`; `strings target/release/app | rg -i secret` clean (§5).
 - [ ] `rg 'bincode' -g 'Cargo.toml' -g 'Cargo.lock' .` — unmaintained (RUSTSEC-2025-0141):
       new use = Low (pick a maintained format); decoding untrusted bytes without
       `.with_limit` = High (§2, §6).
-- [ ] `rg 'untagged' -t rust` (§6) on network-facing types = review for DoS;
+- [ ] `rg 'untagged' -t rust` (§6; CWE-770) on network-facing types = review for DoS;
       `rg 'deny_unknown_fields'` absent on auth/config types = Low-Medium;
-      body-size limits present at every ingest (axum `DefaultBodyLimit`,
-      manual caps) — absent = High.
-- [ ] **Raw-SQL sinks fed a runtime string (§7) — High (Critical when the text is
+      body-size limits present at every ingest (axum `DefaultBodyLimit`, manual caps) — absent = High.
+      Limits switched off, unless another layer caps the body:
+      `grep -rnE 'DefaultBodyLimit::disable\(\)|with_no_limit\(|config::(standard|legacy)\(\)|to_bytes\([^,]*,[[:space:]]*(usize::MAX|std::usize::MAX)' --include='*.rs' . | grep -vE '^[^:]+:[0-9]+:.*with_limit'`
+- [ ] **Raw-SQL sinks fed a runtime string (§7; CWE-89) — High (Critical when the text is
       caller-influenced)** —
-      `rg -n -t rust '(^|[^.A-Za-z0-9_])query(_as|_scalar)?(::<[^>]*>)?\([[:space:]]*&?(format!|[a-z_][A-Za-z0-9_.]*[[:space:]]*[,)(])|AssertSqlSafe\(|sql_query\([[:space:]]*&?(format!|[a-z_])|sql::<[^>]*>\([[:space:]]*&?format!' .`
-      (sqlx `query`/`query_as` over a built string, a variable or a call on one such as
-      `q.as_str()`, every `AssertSqlSafe`,
-      diesel `sql_query`/`sql::<T>` over a non-literal) ; then
+      `grep -rnE '(^|[^.A-Za-z0-9_])query(_as|_scalar)?(::<[^>]*>)?\([[:space:]]*&?(format!|[a-z_][A-Za-z0-9_.]*[[:space:]]*[,)(])|AssertSqlSafe\(|sql_query\([[:space:]]*&?(format!|[a-z_])|sql::<[^>]*>\([[:space:]]*&?format!' --include='*.rs' .`
+      (sqlx over a built string, a variable or a call on one such as `q.as_str()`, every
+      `AssertSqlSafe`, diesel `sql_query`/`sql::<T>` over a non-literal); then
       `rg -l0 -t rust 'QueryBuilder' . | xargs -0 -r rg -n --with-filename '\.push\([[:space:]]*&?(format!|[a-z_][A-Za-z0-9_.:]*[[:space:]]*[()])'`
       (`QueryBuilder::push` of a non-literal — must be `push_bind`, or an allowlisted
       identifier; `Vec::push` in the same file is noise to read past). Macros
       (`query!`) and `.query(` (e.g. reqwest's URL query) are excluded by design.
-- [ ] `rg 'format!\(.*(SELECT|INSERT|UPDATE|DELETE|WHERE)' -t rust -i` (§7) = High;
-      `rg '\.join\(' -t rust` on user-supplied path segments without
-      canonicalize+prefix check = High.
+- [ ] `rg 'format!\(.*(SELECT|INSERT|UPDATE|DELETE|WHERE)' -t rust -i` (§7) = High.
+- [ ] **Object-level authorization / IDOR (§7; CWE-639) — High unless the table has no owner** —
+      `grep -rniE '(select[^"]*from|update|delete from)[^"]*where[[:space:]]+([a-z_]+\.)?id[[:space:]]*=[[:space:]]*(\$1|\?)[[:space:]]*"' --include='*.rs' .`
+- [ ] **Path traversal (§7; CWE-22) — High on a caller's segment** — files that never canonicalize (in others, check the prefix):
+      `grep --null -rlE '\.join\([[:space:]]*(&?[a-z_][A-Za-z0-9_.]*|&?format!\([^)]*\))[[:space:]]*\)' --include='*.rs' . | xargs -0 -r grep --null -lE '(^|[^A-Za-z0-9_])(fs|File|NamedFile|OpenOptions)::' | xargs -0 -r grep -L 'canonicalize('`
+- [ ] **HTML output / XSS (§7; CWE-79) — High when the value is a user's** —
+      `grep -rnE '(^|[^A-Za-z0-9_])Html\([[:space:]]*&?format!\(|PreEscaped\([[:space:]]*&?(format!|[a-z_])|\|[[:space:]]*safe[[:space:]]*[}|]' --include='*.rs' --include='*.html' --include='*.j2' --include='*.jinja' .`
 - [ ] Fuzz targets exist for each untrusted-input parser; absent on a
       network-facing parser = Medium. Count both kinds of evidence in one run:
       `printf 'fuzz_targets=%s kani_harness_files=%s\n' "$(rg -l 'fuzz_target!' -g '*.rs' . | wc -l | tr -d ' ')" "$(rg -l '#\[kani::proof' -g '*.rs' . | wc -l | tr -d ' ')"`
@@ -493,7 +495,6 @@ Running external programs (formerly section 9) moved to
 - [ ] Logs: `rg 'info!|warn!|error!|debug!' -t rust` near auth/headers — no
       `Authorization`/`Cookie`/body logging; user strings as structured
       fields, not message interpolation; no `error!` on client 4xx (§8).
-- [ ] Severity calibration (§1, §4, §6, §7): RCE/memory corruption = Critical; authn/authz
-      bypass, SQLi, traversal = Critical/High; attacker-reachable panic or
-      unbounded allocation = High; missing CI audit gates = Medium-High;
+- [ ] Severity calibration (§1, §4, §6, §7): RCE/memory corruption = Critical; authn/authz bypass, SQLi, traversal =
+      Critical/High; attacker-reachable panic or unbounded allocation = High; missing CI audit gates = Medium-High;
       hygiene (locks, lints) = Low-Medium.

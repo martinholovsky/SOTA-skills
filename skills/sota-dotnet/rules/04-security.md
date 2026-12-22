@@ -374,17 +374,17 @@ names its page and reason. *(OWASP: Code Review Guide v2; .NET Security cheat sh
 - [ ] **`unsafe` / P/Invoke — HIGH on input-derived lengths** (§6) —
       `grep -rnE 'AllowUnsafeBlocks' --include='*.csproj' --include='*.props' .` ;
       `grep -rnE '(^|[^[:alnum:]_])unsafe([^[:alnum:]_]|$)|(^|[^[:alnum:]_])fixed[[:space:]]*\(|\[(DllImport|LibraryImport)|Marshal\.(Copy|PtrToStructure|AllocHGlobal|ReadIntPtr)' --include='*.cs' .`
-- [ ] **SQL injection (§1) — CRITICAL** —
+- [ ] **SQL injection (§1; CWE-89) — CRITICAL** —
       `grep -rnE 'FromSqlRaw|ExecuteSqlRaw|SqlQueryRaw' --include='*.cs' .` (each SQL argument must be a constant) ;
       `grep -rnE '(FromSqlRaw|ExecuteSqlRaw|SqlQueryRaw)(Async)?(<[^>]*>)?\([^)]*(\+|\$)|CommandText[[:space:]]*=[^;]*(\+|\$")|new SqlCommand\([^)]*(\+|\$")' --include='*.cs' .`
       ; `grep -rnE '\.(Query|Execute)[A-Za-z]*(<[^>]*>)?\([[:space:]]*(\$@?|@\$)?"[^"]*\{' --include='*.cs' .`
       (Dapper `Query*`/`Execute*` with interpolated SQL; a raw `"""` literal or SQL built earlier escapes all three)
       ; `grep -rnE '(ORDER|GROUP)[[:space:]]+BY[^"]*(\{|"[[:space:]]*\+)' --include='*.cs' .` (an identifier or `ORDER BY` from input: allowlist it)
-- [ ] **Deserialization — CRITICAL** (§2) —
+- [ ] **Deserialization — CRITICAL** (§2; CWE-502) —
       `grep -rnE 'BinaryFormatter|NetDataContractSerializer|LosFormatter|SoapFormatter|ObjectStateFormatter' --include='*.cs' .` ; `grep -rnE 'TypeNameHandling\.(Auto|All|Objects|Arrays)' --include='*.cs' .`
-- [ ] **XXE / command / path — HIGH/CRITICAL** (§2, §3) —
+- [ ] **XXE / command / path — HIGH/CRITICAL** (§2, §3; CWE-78) —
       `grep -rnE 'DtdProcessing|XmlResolver|new XmlDocument|XmlReader|XmlTextReader|new XPathDocument\(|XslCompiledTransform' --include='*.cs' . | head` ; `grep -rnE 'Process\.Start|ProcessStartInfo|UseShellExecute' --include='*.cs' . | head`
-- [ ] **Auth / CORS / antiforgery — HIGH** (§4) —
+- [ ] **Auth / CORS / antiforgery — HIGH** (§4; CWE-306, CWE-862) —
       `grep -rnE 'AllowAnyOrigin|AllowAnyHeader|AllowAnyMethod' --include='*.cs' .` ;
       `grep -rn 'FallbackPolicy' --include='*.cs' . || echo "no FallbackPolicy: an endpoint without [Authorize] is public"` ;
       `grep -rLE '\[Authorize|\[AllowAnonymous' --include='*Controller.cs' .` (no attribute at all) ;
@@ -400,14 +400,14 @@ names its page and reason. *(OWASP: Code Review Guide v2; .NET Security cheat sh
       `grep -rn 'Microsoft\.AspNetCore\.DataProtection' --include='*.csproj' --include='packages.lock.json' --include='Directory.Packages.props' .`
       (10.0.0–10.0.6 = CVE-2026-40372, need 10.0.7+; if exposed while vulnerable: key ring revoked
       and tokens rotated?). Runtime and Kestrel patch levels are in the [`rules/06`](06-build-tooling-ci.md) checklist
-- [ ] **BinaryFormatter re-armed on .NET 9+ — CRITICAL until justified** (§2) — either half of
+- [ ] **BinaryFormatter re-armed on .NET 9+ — CRITICAL until justified** (§2; CWE-502) — either half of
       the opt-back-in:
       `grep -rnE 'EnableUnsafeBinaryFormatterSerialization|System\.Runtime\.Serialization\.Formatters"' --include='*.csproj' --include='*.props' --include='*.json' --include='*.cs' .`
       (package reference, lock-file entry, MSBuild property or AppContext switch)
-- [ ] **DataSet/DataTable as a deserializer — HIGH/CRITICAL on an input path** (§2) —
+- [ ] **DataSet/DataTable as a deserializer — HIGH/CRITICAL on an input path** (§2; CWE-502) —
       `grep -rnE '\.ReadXml(Schema)?\(|AllowArbitraryDataSetTypeInstantiation|DataSetDefaultAllowedTypes|JavaScriptSerializer|SimpleTypeResolver|Deserialize(Object)?<Data(Set|Table)>' --include='*.cs' --include='*.json' --include='*.config' .`
       (trace each to its source: untrusted input = finding)
-- [ ] **Path traversal and Zip Slip — HIGH** (§3) —
+- [ ] **Path traversal and Zip Slip — HIGH** (§3; CWE-22) —
       `grep -rnE 'ExtractToFile\(|Combine\([^)]*\.FullName' --include='*.cs' .` (per-entry
       extraction: no boundary check) ; `grep -rnE 'Path\.Combine\(' --include='*.cs' .` (a rooted
       later argument discards the root: for each call fed by a request, is the result passed
@@ -430,16 +430,16 @@ names its page and reason. *(OWASP: Code Review Guide v2; .NET Security cheat sh
       escapes the first pattern, so read every `Cookies.Append` on an auth path)
 - [ ] **Open redirect — MEDIUM, HIGH in a login/OAuth flow or on an SSRF-trusted host** (§7; [`sota-code-security` rules/01](../../sota-code-security/rules/01-input-injection.md) §11) —
       `grep -rnE '(^|[^[:alnum:]_])(Redirect|RedirectPermanent|RedirectPreserveMethod|RedirectPermanentPreserveMethod)\([[:space:]]*[^")[:space:]]' --include='*.cs' .` (non-literal target: want `LocalRedirect` or a preceding `Url.IsLocalUrl`)
-- [ ] **Raw HTML output — HIGH on user data (stored XSS)** (§7) —
+- [ ] **Raw HTML output — HIGH on user data (stored XSS)** (§7; CWE-79) —
       `grep -rnE 'Html\.Raw\(|(new |\()(HtmlString|MarkupString)[()]' --include='*.cs' --include='*.cshtml' --include='*.razor' .`
-- [ ] **Mutations reachable by GET, so antiforgery never runs — HIGH** (§7) —
+- [ ] **Mutations reachable by GET, so antiforgery never runs — HIGH** (§7; CWE-352) —
       `grep -rnE '\.Map\("|IgnoreAntiforgeryToken' --include='*.cs' .` (any-verb minimal
       endpoints; opted-out antiforgery) ;
       `grep -rnE -A2 '^[[:space:]]*\[Route\(' --include='*.cs' . | grep -E '(IActionResult|ActionResult|Task<)'`
       (action-level `[Route]` with no verb attribute — confirm there is no `[HttpPost]` etc.;
       conventional-routed actions are invisible to grep: CA5395 finds them, but only where a
       controller carries `[ValidateAntiForgeryToken]` — a global filter keeps it silent)
-- [ ] **Secrets reaching logs — HIGH** (§4) —
+- [ ] **Secrets reaching logs — HIGH** (§4; CWE-200) —
       `grep -rnE 'EnableSensitiveDataLogging\([[:space:]]*(true)?[[:space:]]*\)' --include='*.cs' .`
       (confirm each is behind an `IsDevelopment()` check) ;
       `grep -rniE '(log|logger)\.(log|logtrace|logdebug|loginformation|logwarning|logerror|logcritical)\([^;]*(passw|secret|token|api_?key|credential)' --include='*.cs' .`
@@ -451,7 +451,7 @@ names its page and reason. *(OWASP: Code Review Guide v2; .NET Security cheat sh
 - [ ] **JWT validation switched off — HIGH** (§7) —
       `grep -rnE '(RequireExpirationTime|RequireSignedTokens|ValidateAudience|ValidateIssuer|ValidateLifetime)[[:space:]]*=[[:space:]]*false|(AudienceValidator|LifetimeValidator|IssuerValidator|SignatureValidator)[[:space:]]*=' --include='*.cs' .` (a custom validator delegate must be read: `=> true` is CA5405)
 - [ ] **SSRF: outbound request to a caller-chosen URL — HIGH (CRITICAL where the cloud
-      metadata endpoint 169.254.169.254 is reachable)** (§3) —
+      metadata endpoint 169.254.169.254 is reachable)** (§3; CWE-918) —
       `grep -rnE '\.(Get|GetString|GetStream|GetByteArray|GetFromJson|Post|PostAsJson|Put|PutAsJson|Patch|Delete)Async(<[^>]*>)?\([[:space:]]*([^"$)[:space:]]|\$"[^/])|new HttpRequestMessage\([^,]+,[[:space:]]*([^"$)[:space:]]|\$"[^/])|WebRequest\.Create\(' --include='*.cs' .`
       (a non-literal, non-relative destination; trace each one to its source, since a cache's
       `GetAsync(key)` also matches). For every hit fed by a request, check three things.
@@ -459,7 +459,7 @@ names its page and reason. *(OWASP: Code Review Guide v2; .NET Security cheat sh
       a connect-time address check. The handler must not route through a proxy. Redirects must be
       disabled or seen by that check. No hits means there is no DNS-rebinding defence.
 - [ ] **Dynamic code evaluation from input — CRITICAL (runtime code generation, dynamic LINQ,
-      reflection by name)** (§3) —
+      reflection by name)** (§3; CWE-94) —
       `grep -rnE 'CSharpScript\.|CSharpCompilation\.Create|Assembly\.Load(From|File)?\([^"]|System\.Linq\.Dynamic\.Core|DynamicExpressionParser|Type\.GetType\([^")]|GetMethod\([^")]|CompileAssemblyFrom(Source|Dom|File)|Expression\.Lambda|GetObjectData\(' --include='*.cs' --include='*.csproj' .`
       (trace every hit to its source: a request-derived script, type or method name is the
       finding; a `System.Linq.Dynamic.Core` version below 1.6.0 is CVE-2024-51417; a

@@ -138,7 +138,7 @@ Reference: [What's new in C#](https://learn.microsoft.com/en-us/dotnet/csharp/wh
       ; `grep -rnE 'CA1307|CA1309|CA1310|CA1311' --include='.editorconfig' --include='*.globalconfig' --include='*.props' --include='*.csproj' . || echo "CA1307/CA1309/CA1310/CA1311 not configured: culture-sensitive comparisons go unflagged"` (none: the
       analyzers that flag these are off — they are not enabled by default)
 
-- [ ] **Null-forgiving overuse (§2) — MEDIUM (defeats NRT)** —
+- [ ] **Null-forgiving overuse (§2; CWE-476) — MEDIUM (defeats NRT)** —
       `grep -rnE '[]A-Za-z0-9_)]!\.' --include='*.cs' . | grep -vE '^[^:]+:[0-9]+:.*(!=)' | head` (x!.Member)
 - [ ] **Is NRT even enabled? (§2)** —
       `grep -rniE '<Nullable>\s*enable' . --include='*.csproj' --include='Directory.Build.props' || echo "NRT not enabled — HIGH"`

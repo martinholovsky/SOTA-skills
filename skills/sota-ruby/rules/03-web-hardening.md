@@ -319,7 +319,7 @@ minimums:
 Run from repo root; verify each hit manually. Rails apps: run `brakeman -q`
 first — it covers XSS/mass-assignment/redirect sinks mechanically.
 
-- [ ] **Escaping bypasses (§1) — CRITICAL if user-influenced** —
+- [ ] **Escaping bypasses (§1; CWE-79) — CRITICAL if user-influenced** —
       `grep -rnE '\.html_safe\b|raw\s*\(|<%==' --include='*.erb' --include='*.rb' .` (a Rails app keeps its views in `app/views/`; naming a root `views/` made grep exit 2 on one) ;
       `grep -rnE '\.(gsub|sub)!?\([[:space:]]*/<' --include='*.rb' .` (tags stripped by regex: use an
       allowlist sanitizer) ; `grep -rlE 'content_security_policy|Content-Security-Policy' --include='*.rb' --include='config.ru' . || echo "no CSP configured"`
@@ -336,7 +336,7 @@ first — it covers XSS/mass-assignment/redirect sinks mechanically.
       (Sequel mass `set`: use `set_fields` with an explicit list)
 - [ ] **CSRF** — `grep -rn "skip_before_action :verify_authenticity_token" --include='*.rb' .` ;
       `grep -rn "protect_from_forgery" --include='*.rb' . | head` ;
-      Sinatra/Rack protection switched off (§3) — HIGH on a cookie-session app:
+      Sinatra/Rack protection switched off (§3; CWE-352) — HIGH on a cookie-session app:
       `grep -rnE 'disable[[:space:]]+:protection|set[[:space:]]+:protection,[[:space:]]*false|except:[^#]*:(http_origin|remote_token)' --include='*.rb' --include='config.ru' .` ;
       token check wired? (absent in a Sinatra app = LOW/MEDIUM, defence in depth; absent in a
       bare Rack app that also lacks `Rack::Protection` = HIGH) —
@@ -359,23 +359,23 @@ first — it covers XSS/mass-assignment/redirect sinks mechanically.
       identity** — `grep -rnE 'cookies(\.[a-z]+)*\[[^]]+\]\s*=[^=~]|set_cookie\(' --include='*.rb' . | grep -vE '^[^:]+:[0-9]+:.*(httponly)'`
       (a hash split across lines is a false hit; then confirm `secure:`/`same_site:` are
       set, or `force_ssl` is on)
-- [ ] **Redirects / SSRF** (§6) — `grep -rnE 'redirect(_to)?\s*\(?\s*params' --include='*.rb' .` ;
+- [ ] **Redirects / SSRF** (§6; CWE-918) — `grep -rnE 'redirect(_to)?\s*\(?\s*params' --include='*.rb' .` ;
       `grep -rn "allow_other_host: true" --include='*.rb' .` ;
       `grep -rnE '(Net::HTTP|URI\.open|Faraday|HTTParty)[^#]*params' --include='*.rb' .`
-- [ ] **SSRF: outbound request not pinned to a vetted address (§6) — HIGH when the
+- [ ] **SSRF: outbound request not pinned to a vetted address (§6; CWE-918) — HIGH when the
       destination is caller-influenced** —
       `grep -rnE 'URI\.open|Net::HTTP\.(get|get_response|post|post_form|start|new)|HTTParty\.|Faraday\.(new|get|post)|RestClient\.' --include='*.rb' . | grep -vE '^[^:]+:[0-9]+:.*(ipaddr)'`
       (every hit connects to whatever the name resolves to at connect time — a
       check done earlier is a DNS-rebinding window; confirm the destination is
       fixed, or that the call pins with `ipaddr:` and a `nil` proxy argument)
-- [ ] **Uploads / downloads (§7)** —
+- [ ] **Uploads / downloads (§7; CWE-22)** —
       `grep -rnE 'send_file\s*\(?\s*params|send_file[^,]*#\{' --include='*.rb' .` ;
       `grep -rn "original_filename" --include='*.rb' . | grep -v basename` ;
       `grep -rnE 'render\s*\(?\s*file:' --include='*.rb' .` (user-influenced path = file
       disclosure) ; `grep -rnE 'MiniMagick|Magick::|ImageProcessing|Vips' --include='*.rb' .` (lists
       every image processor use; each hit is read, not a finding: untrusted images through a processor: kept current, formats restricted, worker sandboxed) ; manual: a
       server-side size cap, extension allowlist and content sniffing run before storing
-- [ ] **Secrets reaching logs (§8) — HIGH** —
+- [ ] **Secrets reaching logs (§8; CWE-200) — HIGH** —
       `grep -rniE 'logger\.(debug|info|warn|error|fatal|unknown).*#\{[^}]*(passw|secret|token|api_?key|credential)' --include='*.rb' .`
       (a credential interpolated into a log line) ;
       `grep -rliE --null '(Data\.define|Struct\.new)\([^)]*:[a-z_]*(passw|secret|token|api_?key|credential|passphrase)' --include='*.rb' . | xargs -0 -r grep -LE 'def to_s'`

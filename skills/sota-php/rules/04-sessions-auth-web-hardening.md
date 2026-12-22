@@ -423,7 +423,7 @@ Run from repo root; verify each hit manually.
 - [ ] **Laravel decrypt that unserializes (§3) — HIGH where the payload is request-derived** —
       `grep -rnE '(^|[^_A-Za-z])decrypt[[:space:]]*\(|\$serialize[[:space:]]*=[[:space:]]*true' --include='*.php' --exclude-dir=vendor .`
       (a `decrypt(` with no second argument `false` unserializes; `decryptString(` is not matched)
-- [ ] **CSRF — token verified centrally? exclusions? (§4) — HIGH on a state change** —
+- [ ] **CSRF — token verified centrally? exclusions? (§4; CWE-352) — HIGH on a state change** —
       `grep -rqiE 'csrf' --include='*.php' src/ || echo "src/: NO CSRF TOKEN HANDLING FOUND"` ;
       `grep -rnE -A5 'protected[[:space:]]+\$except' app/ | grep -E "['\"][^'\"]+['\"]"` (e.g. Laravel: prints the routes listed in a non-empty `$except`, each one exempt from CSRF) ;
       `grep -rniE "Route::get[[:space:]]*\([[:space:]]*['\"][^'\"]*(delete|remove|destroy|update|logout)" --include='*.php' --exclude-dir=vendor .`
@@ -435,7 +435,7 @@ Run from repo root; verify each hit manually.
       `curl -sI https://target/ | grep -iE 'content-security|strict-transport|x-content-type|referrer-policy|permissions-policy|x-powered-by'`
       ; `grep -rnE 'Access-Control-Allow-Origin[^;]*HTTP_ORIGIN' --include='*.php' --exclude-dir=vendor .`
       (the request's Origin echoed back: HIGH when credentials are allowed)
-- [ ] **Error and attack-surface directives (§5) — MEDIUM (`display_errors` on in production
+- [ ] **Error and attack-surface directives (§5; CWE-200) — MEDIUM (`display_errors` on in production
       per the severity guide)** — each hit turns on HTML errors, `dl()`, repeat suppression or
       error display, or keeps `E` in `variables_order`:
       `grep -rniE '^[^;#]*(html_errors|enable_dl|ignore_repeated_errors|display_errors)[]"]?[[:space:]]*[[:space:]=][[:space:]]*"?(1|on)|^[^;#]*variables_order[]"]?[[:space:]]*[[:space:]=][[:space:]]*"?[GPCS]*E' --include='*.ini' --include='*.conf' --include='.htaccess' --include='.user.ini' .`
@@ -448,7 +448,7 @@ Run from repo root; verify each hit manually.
       ; `php-fpm -tt 2>&1 | grep 'request_terminate_timeout ='` (the effective value per pool;
       the binary may carry a version suffix; measured default `0s`) ;
       `grep -rnE '(u|time_nano)?sleep[[:space:]]*\([^;]*\$' --include='*.php' src/`
-- [ ] **Secrets reaching traces or `phpinfo()` (§5a)** — run on the production image, not a dev
+- [ ] **Secrets reaching traces or `phpinfo()` (§5a; CWE-200)** — run on the production image, not a dev
       box: `php --ini | grep 'Loaded Configuration'` ;
       `php -r 'foreach (["zend.exception_ignore_args","zend.exception_string_param_max_len","display_errors"] as $k) echo "$k=", ini_get($k), PHP_EOL;'`
       ; `grep -rnE 'phpinfo[[:space:]]*\(' --include='*.php' .` ;

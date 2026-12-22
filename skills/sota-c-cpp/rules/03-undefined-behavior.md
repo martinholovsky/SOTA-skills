@@ -226,7 +226,7 @@ mutex. Build threaded code under TSan.
       `grep -rnE 'union[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=[[:space:]]*\{[[:space:]]*0[[:space:]]*\}' --include='*.c' --include='*.h' --include='*.cc' --include='*.cpp' .`
       (a typedef'd union escapes this pattern: also read `= {0}` hits on union types. Fix with
       `= {}` or `memset`, or `-fzero-init-padding-bits=unions` on GCC 15+)
-- [ ] **Contract assertion as the only guard on external input (§7) — HIGH where the value
+- [ ] **Contract assertion as the only guard on external input (§7; CWE-20) — HIGH where the value
       comes from input and the build can select `ignore` or `observe`** —
       `grep -rnE '\)[^;{]*[[:space:]](pre|post)[[:space:]]*\(|contract_assert[[:space:]]*\(' --include='*.cpp' --include='*.cc' --include='*.hpp' --include='*.h' .`
       (read each: is there an explicit check on the input path before it?) ;

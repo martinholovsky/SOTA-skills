@@ -120,15 +120,15 @@ const { stdout } = await promisify(execFile)('convert', [filename, 'out.png'], {
 
 ## Audit checklist
 
-- [ ] `grep -rn "exec(\|execSync(" src/` — template/concat input = CRITICAL; migrate to execFile array form. Array-form args taken from input still need a character allowlist or a `--` separator (MEDIUM); a `timeout:` on a child that may fork needs `detached: true` and a process-group kill (MEDIUM); `grep -rn 'DEP0190' --exclude-dir=node_modules .` hits in Node ≥24 logs or CI output mark a live `shell: true` sink (HIGH) (§1).
-- [ ] `grep -rnE 'shell: *true' src/` — a `child_process` call with `shell: true` (HIGH) (§1); the option is usually on a different line from the import.
+- [ ] `grep -rn "exec(\|execSync(" src/` — template/concat input = CRITICAL; migrate to execFile array form. Array-form args taken from input still need a character allowlist or a `--` separator (MEDIUM); a `timeout:` on a child that may fork needs `detached: true` and a process-group kill (MEDIUM); `grep -rn 'DEP0190' --exclude-dir=node_modules .` hits in Node ≥24 logs or CI output mark a live `shell: true` sink (HIGH) (§1; CWE-78).
+- [ ] `grep -rnE 'shell: *true' src/` — a `child_process` call with `shell: true` (HIGH) (§1; CWE-78); the option is usually on a different line from the import.
 - [ ] **Child exit status never read (§1) — MEDIUM, HIGH when the output is trusted** — `execFileSync`
       and `execSync` throw on a non-zero exit and the `exec`/`execFile` callback receives an
       error, but `spawnSync` returns `{status, signal, error}` without throwing and `spawn`
       reports only through the `'close'`/`'exit'` event's `code` (Node.js `child_process` docs).
       Files that spawn and never read either:
       `grep -rlE 'spawnSync\(|spawn\(' --include='*.js' --include='*.ts' --include='*.mjs' --include='*.cjs' src/ | while IFS= read -r f; do grep -qE "\.status|[\"'](close|exit)[\"']" "$f" || echo "$f"; done`
-- [ ] **SSRF: a request value becoming an outbound request's URL (§2)** —
+- [ ] **SSRF: a request value becoming an outbound request's URL (§2; CWE-918)** —
       ``grep -rnE '(fetch|axios(\.[a-z]+)?|got(\.[a-z]+)?|https?\.(get|request)|goto|new URL)\( *(`\$\{ *)?req\.(body|query|params|headers)' --include='*.js' --include='*.ts' --include='*.mjs' --include='*.cjs' .``
       — each hit must go through a connect-time `lookup` guard plus a literal-IP check, with
       `redirect: 'error'`/`'manual'`, or it is HIGH (internal address / metadata endpoint
@@ -143,7 +143,7 @@ const { stdout } = await promisify(execFile)('convert', [filename, 'out.png'], {
       request carries credentials or its response is rendered** —
       ``grep -rnE "(fetch\(|new EventSource\(|\.open\( *['\"][A-Za-z]+['\"] *,)[^;]*(location\.(search|hash|href)|[sS]earchParams\.get\(|params\.get\(|\.data[.)[]|localStorage\.getItem\()" --include='*.js' --include='*.ts' --include='*.mjs' --include='*.tsx' --include='*.jsx' .``
       — each hit needs an origin allowlist check before the call. Single-line calls only; a URL held in a variable needs a read.
-- [ ] SQL built by interpolation (§1) (the rule is the "Same family" bullet; this is its
+- [ ] SQL built by interpolation (§1; CWE-89) (the rule is the "Same family" bullet; this is its
       probe, absent until 2026-09-22): ``grep -rnE '(query|execute|raw)\( *`' --exclude-dir=node_modules .`` — a
       template literal reaching a driver is CRITICAL. Also `grep -rn 'knex\.raw\|sequelize\.query\|\$queryRawUnsafe\|createQueryBuilder' --exclude-dir=node_modules .`
       — Prisma's `$queryRaw` tagged template is parameterized while `$queryRawUnsafe` is not,
@@ -154,7 +154,7 @@ const { stdout } = await promisify(execFile)('convert', [filename, 'out.png'], {
       — `require`/`import()` of a non-literal reached by request data is CRITICAL. So is
       `spawn('sh', ['-c', …])` or `shell.exec` with interpolated input. The `shell: true`
       probe above misses both.
-- [ ] **YAML loader version** (§1) — `grep -rnE '"js-yaml": *"[~^]?[0-3]\.|safeLoad' --include='package.json' --include='*.js' --include='*.ts' --include='*.mjs' --include='*.cjs' .`
+- [ ] **YAML loader version** (§1; CWE-502) — `grep -rnE '"js-yaml": *"[~^]?[0-3]\.|safeLoad' --include='package.json' --include='*.js' --include='*.ts' --include='*.mjs' --include='*.cjs' .`
       — js-yaml below 4 with `load` on untrusted input is HIGH. A `safeLoad` call on js-yaml
       4 or later throws, so those hits are dead code.
 - [ ] **NoSQL operator injection** (§2) —

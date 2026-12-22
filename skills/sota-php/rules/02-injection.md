@@ -350,7 +350,7 @@ Security; Code Reference). The rules are the same; these are the names to look f
 
 Run from repo root; verify each hit manually (greps are recall-oriented).
 
-- [ ] **SQL built from strings — CRITICAL if user data reaches it** (§1) —
+- [ ] **SQL built from strings — CRITICAL if user data reaches it** (§1; CWE-89) —
       `grep -rnE '(->query|->exec|_query)\s*\(\s*["'"'"'].*(\$|\bsprintf|\. )' --include='*.php' src/`
       ;
       `grep -rniE '(SELECT|INSERT|UPDATE|DELETE)[^;]*(\{\$|["'"'"'][[:space:]]*\.[[:space:]]*\$)' --include='*.php' src/`
@@ -368,13 +368,13 @@ Run from repo root; verify each hit manually (greps are recall-oriented).
       `grep -rnE '(^|[^A-Za-z0-9_>:$])shell_exec[[:space:]]*\(|(^|[^A-Za-z0-9_>:$])exec[[:space:]]*\([^,()]*(,[^,()]*)?\)' --include='*.php' src/`
       (exit status unobservable: `shell_exec`, or `exec` without `$output, $result_code` — §2);
       ``grep -rn '`' --include='*.php' src/ | grep -vE '(//|\*|#)'`` ;
-      `grep -rnE '\b(eval|assert)\s*\(\s*\$' --include='*.php' src/`
-- [ ] **Dynamic code evaluation and templates compiled from strings (§2a) — CRITICAL with input
+      `grep -rnE '\b(eval|assert)\s*\(\s*\$' --include='*.php' src/` (CWE-78, CWE-94)
+- [ ] **Dynamic code evaluation and templates compiled from strings (§2a; CWE-94) — CRITICAL with input
       in the string, HIGH until traced** —
       `grep -rnE '(^|[^A-Za-z0-9_>:$])eval[[:space:]]*\(|createTemplate[[:space:]]*\(|template_from_string|Blade::render[[:space:]]*\(' --include='*.php' --include='*.twig' src/ templates/`
       (a method named `eval`, e.g. a Redis client's, is excluded). Trace each string to a
       literal; `disable_functions` does not cover `eval`
-- [ ] **XSS — echo/print of request data, raw template sinks (§3) — HIGH** —
+- [ ] **XSS — echo/print of request data, raw template sinks (§3; CWE-79) — HIGH** —
       `grep -rnE '(echo|print|<\?=)[^;]*\$_(GET|POST|REQUEST|COOKIE|SERVER)' --include='*.php' . | grep -vE '(htmlspecialchars|htmlentities|esc_(html|attr|url|js))[[:space:]]*\([[:space:]]*\$_'`
       ; `grep -rnE '<\?=[[:space:]]*\$' --include='*.php' templates/ | grep -vE '^[^:]+:[0-9]+:.*(<\?=[[:space:]]*\$this)'`
       (a `(?!this)` lookahead here exited 2 with its stderr discarded, so it reported nothing) ;
@@ -418,9 +418,9 @@ Run from repo root; verify each hit manually (greps are recall-oriented).
       `grep -rnE 'preg_match(_all)?[[:space:]]*\([[:space:]]*["'"'"'][^"'"'"']*\$/[a-zA-Z]*["'"'"']' --include='*.php' src/ | grep -vE '\$/[a-ln-zA-Z]*D[a-ln-zA-Z]*["'"'"']'`
       . Patterns held in variables or constants, and other delimiters, need tracing. For each
       security `preg_*` call, check that `false`/`null` (backtrack limit) is treated as a rejection
-- [ ] **WordPress SQL outside `prepare()` (§8) — CRITICAL with request data** —
+- [ ] **WordPress SQL outside `prepare()` (§8; CWE-89) — CRITICAL with request data** —
       `grep -rnE '\$wpdb->(query|get_results|get_row|get_var|get_col)[[:space:]]*\([[:space:]]*("[^"]*\$|[^;]*\.[[:space:]]*\$)' --include='*.php' --exclude-dir=vendor . | grep -vE '^[^:]+:[0-9]+:.*(prepare)'`
-- [ ] **WordPress handler with no capability or nonce check (§8) — HIGH, CRITICAL when it
+- [ ] **WordPress handler with no capability or nonce check (§8; CWE-862) — HIGH, CRITICAL when it
       mutates** — prints each file that registers an AJAX, admin-post or REST handler and never
       calls the check (a file not printed still needs its handlers read one by one):
       `grep -rlE "add_action[[:space:]]*\([[:space:]]*['\"](wp_ajax_|admin_post_)|register_rest_route[[:space:]]*\(" --include='*.php' --exclude-dir=vendor . | while IFS= read -r f; do grep -q 'current_user_can' "$f"; case $? in 0) ;; 1) echo "NO current_user_can: $f" ;; *) echo "SWEEP FAILED: $f" ;; esac; grep -qE 'wp_ajax_|admin_post_' "$f" && { grep -qE 'check_(admin|ajax)_referer|wp_verify_nonce' "$f"; case $? in 0) ;; 1) echo "NO NONCE CHECK: $f" ;; *) echo "SWEEP FAILED: $f" ;; esac; }; done`

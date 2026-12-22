@@ -255,12 +255,12 @@ record ([`rules/04`](04-security.md) §4).
       `err=$(grep -rlE 'AddRateLimiter' --include='*.cs' . 2>&1 >/dev/null); rc=$?; case $rc in 0) ;; 1) echo "no AddRateLimiter: nothing is rate limited -- HIGH if the sweep above listed an auth route" ;; *) echo "SWEEP FAILED, not a finding about their code: $err" ;; esac`
       ; then read each `PartitionedRateLimiter`/`RateLimitPartition` key: a constant key is one
       global bucket, and a raw header or path value is unbounded
-- [ ] **Request limits removed — MEDIUM, HIGH on an anonymous endpoint** (§7) —
+- [ ] **Request limits removed — MEDIUM, HIGH on an anonymous endpoint** (§7; CWE-770) —
       `grep -rnE 'MaxRequestBodySize"?[[:space:]]*[=:][[:space:]]*null|DisableRequestSizeLimit|(MultipartBodyLengthLimit|MultipartHeadersLengthLimit|ValueCountLimit|ValueLengthLimit|KeyLengthLimit|BufferBodyLengthLimit|MaxRequestBodySize)[[:space:]]*=[[:space:]]*(int|long)\.MaxValue|Min(RequestBody|Response)DataRate[[:space:]]*=[[:space:]]*null' --include='*.cs' --include='*.json' .`
       ; connection caps (default unlimited):
       `grep -rnE 'MaxConcurrent(Upgraded)?Connections' --include='*.cs' --include='*.json' . || echo "no Kestrel connection cap (default unlimited): confirm a proxy caps connections"`
 - [ ] **Parser depth unbounded or raised, or an allocation sized by the wire — HIGH on an
-      anonymous endpoint (a stack overflow kills the process, past every handler)** (§7) —
+      anonymous endpoint (a stack overflow kills the process, past every handler)** (§7; CWE-770) —
       `grep -rnE 'MaxDepth"?[[:space:]]*[=:][[:space:]]*(null|int\.MaxValue|6[5-9]|[7-9][0-9]|[0-9]{3,})' --include='*.cs' --include='*.json' .`
       (read any value above 64) ; Newtonsoft.Json below 13.0.1 (unlimited depth):
       `grep -rnE 'Include="Newtonsoft\.Json"[^>]*Version="(([0-9]|1[0-2])\.|13\.0\.0")' --include='*.csproj' --include='*.props' .`

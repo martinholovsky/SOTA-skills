@@ -21,6 +21,8 @@ let leaky     = app.grouped(UserToken.authenticator())                          
   `IsAuthenticatedMiddleware`"*).
 - Authorization is per object: after authenticating, every handler that loads by ID checks the
   object belongs to the caller ([`sota-code-security` rules/03](../../sota-code-security/rules/03-authorization.md)).
+- An authenticated caller is not an administrator: an admin or internal route group has its own role
+  check after the guard.
 
 ## 2. Cookies and sessions: the defaults are not production defaults
 
@@ -45,7 +47,9 @@ let leaky     = app.grouped(UserToken.authenticator())                          
 ## 4. Requests, errors and resource limits
 
 - Body size: Vapor's `defaultMaxBodySize` is `"16kb"`; routes that raise it (`body: .collect(maxSize:)`)
-  raise it to a stated number, never unlimited; streaming uploads cap total bytes.
+  raise it to a stated number, never unlimited; streaming uploads cap total bytes. In Vapor 4,
+  `req.body.collect(max: nil)` has **no** limit, while a route's `.collect(maxSize: nil)` means the
+  application default (4.120.0 source, read 2026-12-22); Vapor 5 names the first `.unlimited`.
 - Error responses carry no stack, SQL or file paths; log the detail server-side with a request ID
   ([`sota-observability`](../../sota-observability/SKILL.md)).
 - Every outbound call from a handler has a timeout ([rules/03](03-concurrency.md) §4); rate limiting per caller is the
@@ -62,10 +66,11 @@ let leaky     = app.grouped(UserToken.authenticator())                          
 
 ## Audit checklist
 
-- [ ] Authn / authz checks (§1): every protected route group has a guard after its authenticators (grep `\.grouped\(` with an authenticator and no `guardMiddleware`/`IsAuthenticatedMiddleware`); object-level authorization checked per handler.
+- [ ] Authn / authz checks (§1; CWE-306, CWE-862): every protected route group has a guard after its authenticators: `grep -rnE '\.grouped\(.*[aA]uthenticator\(' --include='*.swift' . | grep -vE '^[^:]+:[0-9]+:.*(guardMiddleware|IsAuthenticatedMiddleware)'` (a guard added on a later `grouped` call is printed too: read it). An admin or internal route with no role check on its line: `grep -rnE '\.(grouped|group|get|post|put|patch|delete)\(.*"(admin|internal|manage|staff)"' --include='*.swift' . | grep -viE '^[^:]+:[0-9]+:.*(role|admin[a-z]*middleware|authorizationpolicy|permission|scope)'`.
+- [ ] Object-level authorization / IDOR (§1; CWE-639) (HIGH): `grep --null -rlE '\.find\([[:space:]]*(req|request)\.parameters' --include='*.swift' . | xargs -0 -r grep -LE 'auth\.(require|get)|identity'` lists files that load a record by a request parameter and never read the caller; in the others, check each handler. Prefer the owner in the lookup (`user.$invoices.query(on:)`) to a comparison after it, and answer 404, not 403.
 - [ ] App-set cookie defaults (§2): session cookies set `isSecure`/`secure: true` and `isHTTPOnly: true` with a `sameSite` value — grep `SessionsConfiguration\.default\(\)|isSecure: *false|isHTTPOnly: *false|secure: *false`.
 - [ ] Debug mode never ships (§3): the shipped binary is a release mode build (`swift build -c release`); startup asserts a release build in a production environment; no `#if DEBUG` route or bypass reachable in release.
-- [ ] Resource limits / DoS guards (§4): body sizes capped per route (no unlimited `maxSize`); streaming uploads capped; outbound calls time out; per-caller rate limiting present or delegated to the edge and stated.
-- [ ] Error responses (§4) expose no stack traces, SQL or paths; detail is logged server-side with a request ID.
+- [ ] Resource limits / DoS guards (§4; CWE-770): body sizes capped per route: `grep -rnE 'body\.(collect|data|string)\(max:[[:space:]]*(nil|\.unlimited|\.max|Int\.max)|maxSize:[[:space:]]*(\.max|Int\.max|ByteCount\(value:[[:space:]]*(\.max|Int\.max))|defaultMaxBodySize[[:space:]]*=[[:space:]]*(\.max|Int\.max|ByteCount\(value:[[:space:]]*(\.max|Int\.max))' --include='*.swift' .` prints each unlimited one; streaming uploads capped; outbound calls time out; per-caller rate limiting present or delegated to the edge and stated.
+- [ ] Error responses (§4; CWE-200) expose no stack traces, SQL or paths; detail is logged server-side with a request ID: `grep -rnE '(reason:|body: \.init\(string:|\.init\(string:).*(\\\(|String\((describing|reflecting):[[:space:]]*)(String\((describing|reflecting):[[:space:]]*)?(error|err)([^A-Za-z0-9_]|$)' --include='*.swift' .` prints an error interpolated into a response.
 - [ ] No blocking calls on NIO event-loop threads (§5); `EventLoopFuture` bridged only at edges; clients and event-loop groups shut down on exit.
 - [ ] CI runs on the deployment OS (Linux) (§5) and does not rely on Darwin-only Foundation behaviour.

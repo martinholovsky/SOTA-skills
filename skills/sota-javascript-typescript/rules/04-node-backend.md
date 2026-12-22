@@ -446,7 +446,7 @@ channel.
       `grep -rnE "\.(get|post|put|patch|delete|all|use)\([^)]*async *(\(|function|[[:alnum:]_]+ *=>)" --include='*.js' --include='*.ts' --include='*.mjs' --include='*.cjs' --exclude-dir=node_modules . | grep -vE '^[^:]+:[0-9]+:.*([Hh]andler\(|wrap\(|catch\(next)'`
       — an unwrapped async handler on Express 4 hangs the request on a rejection (HIGH).
 - [ ] `grep --null -rl "uncaughtException" src/ | xargs -0 -r grep -L "process\.exit"` — lists files with an `uncaughtException` handler and no `process.exit`: a handler that doesn't exit (HIGH) (§8); no `unhandledRejection` policy at all (MEDIUM).
-- [ ] **Allocation or recursion sized by the request (§"Process-level error policy", failures no handler sees) (§8) — HIGH on a request path: one request kills the process** —
+- [ ] **Allocation or recursion sized by the request (§"Process-level error policy", failures no handler sees; CWE-770) (§8) — HIGH on a request path: one request kills the process** —
       `grep -rnE '(Array|Buffer\.(alloc|allocUnsafe)|\.repeat)\( *([^)]*[^[:alnum:]_])?(req\.|body|query|params|headers|length|size|count)' --include='*.js' --include='*.ts' --include='*.mjs' --include='*.cjs' --exclude-dir=node_modules .`
       — each hit needs a maximum checked before the call. Then read each recursive function that walks parsed request data (validators, deep merge, sanitizers) for a depth limit.
 - [ ] `grep -rn "console.log\|console.error" src/ | grep -v test` — in services, replace with pino (§9) (LOW; MEDIUM if logging objects with secrets).
