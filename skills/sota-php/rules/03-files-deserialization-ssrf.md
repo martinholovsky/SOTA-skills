@@ -245,7 +245,7 @@ Run from repo root; verify each hit manually.
       `grep -rniE 'ffi\.enable[[:space:]]*=[[:space:]]*"?(true|1|on)' --include='*.ini' --include='*.conf' --include='Dockerfile*' .` ;
       `grep -rnE '\\?FFI::(cdef|load|scope|new)' --include='*.php' .` (lists every FFI call; each hit
       is read, not a finding: the finding is the `ffi.enable` line above)
-- [ ] **Uploads — client-trusted name/type, executable destinations (§1) — HIGH** —
+- [ ] **Uploads — client-trusted name/type, executable destinations (§1; CWE-434) — HIGH** —
       `grep -rnE "\\\$_FILES\[[^]]+\]\['(name|type)'\]" --include='*.php' src/` ;
       `grep -rnE 'move_uploaded_file[[:space:]]*\([^;]*(\[.name.\]|/public/|/web/|/htdocs/|DOCUMENT_ROOT)' --include='*.php' src/` (flags a client-supplied name or a webroot-looking destination; trace the rest: webroot? renamed?);
       `grep --null -rlE 'move_uploaded_file|\$_FILES' --include='*.php' src/ | xargs -0 -r grep -L 'is_uploaded_file'` (lists upload-handling files with no `is_uploaded_file`: MEDIUM) ;
@@ -253,14 +253,14 @@ Run from repo root; verify each hit manually.
       (lists every archive extraction; each hit is read, not a finding. §1: each entry name checked against the target directory, entry count
       and sizes capped; the generic checks are the archive item in
       [`sota-code-security` rules/01](../../sota-code-security/rules/01-input-injection.md))
-- [ ] **LFI/RFI/traversal — user data reaching include/fs functions (§2) — CRITICAL** —
+- [ ] **LFI/RFI/traversal — user data reaching include/fs functions (§2; CWE-22) — CRITICAL** —
       `grep -rnE '(include|require)(_once)?\s*[( ][^;]*\$_(GET|POST|REQUEST|COOKIE)' --include='*.php' src/`
       ;
       `grep -rnE '(file_get_contents|fopen|readfile|file_put_contents|copy|unlink)\s*\([^;]*\$_' --include='*.php' src/`
       ; `grep -rnE '(phar|expect|data|zip)://' --include='*.php' src/` ;
       `grep -rn 'php://filter' --include='*.php' src/` ;
       `php -r 'echo ini_get("allow_url_include"), "|", ini_get("allow_url_fopen"), PHP_EOL;'`
-- [ ] **Deserialization (§3) — CRITICAL on external data** —
+- [ ] **Deserialization (§3; CWE-502) — CRITICAL on external data** —
       `grep -rn 'unserialize(' --include='*.php' src/ | grep -vE '^[^:]+:[0-9]+:.*(allowed_classes)'` ;
       `grep -rnE 'unserialize\s*\(\s*\$_(GET|POST|COOKIE|REQUEST)' --include='*.php' src/` ;
       `grep -rn 'getMetadata(' --include='*.php' src/ | grep -vE '^[^:]+:[0-9]+:.*(allowed_classes)'` ;
@@ -272,7 +272,7 @@ Run from repo root; verify each hit manually.
       paths) ;
       `grep -rnE -e '->loadXML[[:space:]]*\(|simplexml_load_(string|file)[[:space:]]*\(|XMLReader::(open|XML)' --include='*.php' --exclude-dir=vendor . | grep -vE '^[^:]+:[0-9]+:.*(LIBXML_NONET)'`
       (each untrusted parse: `LIBXML_NONET`, and the document rejected when `doctype` is not null)
-- [ ] **SSRF — user URLs fetched server-side** (§5) —
+- [ ] **SSRF — user URLs fetched server-side** (§5; CWE-918) —
       `grep -rnE '(curl_init|file_get_contents|fopen|getimagesize|get_headers|get_meta_tags|->request|->get)[[:space:]]*\([^;]*\$' --include='*.php' src/ | grep -iE 'url|uri|host|endpoint|webhook'`
       ; `grep -rnE 'CURLOPT_SSL_VERIFYPEER[[:space:]]*(,|=>)[[:space:]]*(false|0)' --include='*.php' src/` (false = HIGH);
       `grep --null -rlE 'CURLOPT_FOLLOWLOCATION[^;]*(true|1)' --include='*.php' src/ | xargs -0 -r grep -L 'CURLOPT_REDIR_PROTOCOLS'` (lists files that follow redirects with no `CURLOPT_REDIR_PROTOCOLS`)

@@ -286,7 +286,7 @@ err := g.Wait()
       `grep -rn -A3 'go func()' --include='*.go' . | awk '/go func\(\)/{if(h!=""&&!c)print h; h=$0; c=0; next} /^--$/{next} /ctx/{c=1} END{if(h!=""&&!c)print h}'`
 - [ ] **time.After in a hot select loop — MEDIUM (HIGH when the `go.mod` `go` line < 1.23)** (§2) —
       `grep -rn -B5 'time.After' --include='*.go' . | grep -E 'for |select'`
-- [ ] **Unbounded fan-out: go inside range — HIGH if input is external** (§6) —
+- [ ] **Unbounded fan-out: go inside range — HIGH if input is external** (§6; CWE-770) —
       `grep -rn -B2 'go func' --include='*.go' . | grep 'for .*range'`
 - [ ] **WaitGroup misuse: Add inside goroutine, copied WG (§4)** —
       `grep -rn -A2 'go func' --include='*.go' . | grep 'wg.Add'` ; `go vet ./...` (copylocks,

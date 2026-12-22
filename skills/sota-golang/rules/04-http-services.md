@@ -407,7 +407,7 @@ func (Secret) MarshalText() ([]byte, error) { return []byte("[REDACTED]"), nil }
       `grep -rn 'http.DefaultClient' --include='*.go' .` ;
       `grep -rn -A6 'http.Client{' --include='*.go' . | awk '/http\.Client\{/{if(h!=""&&!t)print h; h=$0; t=($0 ~ /Timeout/); next} /^--$/{if(h!=""&&!t)print h; h=""; next} /Timeout/{t=1} END{if(h!=""&&!t)print h}'` (prints each literal with no `Timeout` in its first 6 lines; Transport tuning stays manual);
       `grep -rn 'MaxIdleConnsPerHost' --include='*.go' .` (absent + high fan-out = bottleneck)
-- [ ] **Body hygiene (§2)** — `grep -rnE -A4 '(\.Do|http\.(Get|Post|Head|PostForm))\(' --include='*.go' . | awk '/(\.Do|http\.(Get|Post|Head|PostForm))\(/{if(h!=""&&!c)print h; h=$0; c=0; next} /^--$/{next} /Body\.Close/{c=1} END{if(h!=""&&!c)print h}'` (prints each call with no
+- [ ] **Body hygiene (§2; CWE-770)** — `grep -rnE -A4 '(\.Do|http\.(Get|Post|Head|PostForm))\(' --include='*.go' . | awk '/(\.Do|http\.(Get|Post|Head|PostForm))\(/{if(h!=""&&!c)print h; h=$0; c=0; next} /^--$/{next} /Body\.Close/{c=1} END{if(h!=""&&!c)print h}'` (prints each call with no
       `Body.Close` in the next 4 lines; drain stays manual); `grep -rn 'resp.Body.Close' --include='*.go' .` ;
       `grep -rn 'io.ReadAll(r.Body\|io.ReadAll(req.Body' --include='*.go' .` (MaxBytesReader
       present? — HIGH); `grep -rn 'MaxBytesReader' --include='*.go' .` ; manual: `resp.StatusCode`
@@ -419,7 +419,7 @@ func (Secret) MarshalText() ([]byte, error) { return []byte("[REDACTED]"), nil }
       `RegisterOnShutdown` signals hijacked conns, dependencies close after the drain
 - [ ] **Per-request client/transport construction (§2) — MEDIUM perf** —
       `grep -rn -B3 'http.Client{' --include='*.go' . | grep -E 'func.*\(w http\.ResponseWriter|ServeHTTP\(|HandlerFunc\(func'`
-- [ ] **Logging (§5)** —
+- [ ] **Logging (§5; CWE-200)** —
       `grep -rnE '\b(fmt\.Print|log\.Print)' --include='*.go' . | grep -v _test.go` (LOW);
       `grep -rn 'slog.' --include='*.go' . | grep -v Context` (request paths should use
       *Context);
@@ -428,11 +428,11 @@ func (Secret) MarshalText() ([]byte, error) { return []byte("[REDACTED]"), nil }
       secret fields use §5's redacting type, never `slog.LogValuer` alone
 - [ ] **Middleware ResponseWriter wrappers missing Flush/Hijack passthrough** (§4) —
       `grep --null -rlE '^[[:space:]]*http\.ResponseWriter$' --include='*.go' . | xargs -0 -r grep -LE 'func \([^)]*\) (Unwrap\(\) http\.ResponseWriter|Flush\(\))'`
-- [ ] **Path-based authorization on the raw request path (§4) — HIGH when the router behind
+- [ ] **Path-based authorization on the raw request path (§4; CWE-863) — HIGH when the router behind
       it is not `http.ServeMux`** —
       `grep -rnE 'strings\.(HasPrefix|HasSuffix|Contains)\([A-Za-z_]+\.URL\.(Path|RawPath)|\.URL\.EscapedPath\(\)' --include='*.go' .`
       (then send `//x`, `/a/../x` and `%2e` variants of each guarded path through the stack)
-- [ ] **Cookie-authenticated mutations without a CSRF layer (§1) — HIGH** —
+- [ ] **Cookie-authenticated mutations without a CSRF layer (§1; CWE-352) — HIGH** —
       `grep -rqE '\.Cookie\(' --include='*.go' . && grep -rqE '"(POST|PUT|PATCH|DELETE) /|\.(POST|PUT|PATCH|DELETE|Post|Put|Patch|Delete)\("/|Methods\((http\.Method(Post|Put|Patch|Delete)|"(POST|PUT|PATCH|DELETE))' --include='*.go' . && ! grep -rqE 'CrossOriginProtection|gorilla/csrf|justinas/nosurf|csrf\.Protect' --include='*.go' . && echo 'cookie-auth mutating routes, no CSRF layer'`
       (repo-level; route registrations only — a `"/…"` path argument or a `"POST /…"` pattern,
       so a client's `http.Post(url, …)` is not a route; when a layer exists, confirm each
@@ -471,7 +471,7 @@ func (Secret) MarshalText() ([]byte, error) { return []byte("[REDACTED]"), nil }
       `grep -rnE 'gin\.SetMode\((gin\.DebugMode|"debug")\)|\.Debug[[:space:]]*=[[:space:]]*true|GIN_MODE[=:"[:space:]]+debug' --include='*.go' --include='*.y*ml' --include='Dockerfile*' --include='*.env' .`
       (single-line forms; a Kubernetes `name: GIN_MODE` / `value:` pair needs reading, and a
       gin service with no `GIN_MODE=release` anywhere is in debug mode by default)
-- [ ] **Response type left to sniffing (§4d) — HIGH when the body is user-stored or echoed,
+- [ ] **Response type left to sniffing (§4d; CWE-22) — HIGH when the body is user-stored or echoed,
       LOW otherwise** —
       `grep --null -rlE 'w\.Write\(|io\.Copy\(w,|fmt\.Fprint[a-z]*\(w,' --include='*.go' . | xargs -0 -r grep -L 'Content-Type'`
       (file-level: writes a body and never names `Content-Type`; a file that sets it on one

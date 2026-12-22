@@ -27,7 +27,8 @@ WHAT IT GATES (CI, `--check --assert-top25`):
   * every 2025 Top 25 CWE resolves in every language (rule, triaged n/a or delegated, or a
     CWE-level delegation) -- an `open` triage verdict or nothing at all is a GAP and fails;
   * every probe in probe-map.json still exists in that language's skill and has a non-empty bad/
-    and good/ fixture (an edited probe changes its id, so its CWE claim must be made again), and
+    and good/ fixture (an edited probe changes its id, so its CWE claim must be made again), its
+    checklist item names that CWE id, so a finding can cite it, and
     the number of proven Top 25 cells may not fall below PROBE_CELLS_FLOOR;
   * a ratchet towards CWE-1003: the number of its 130 ids that resolve in EVERY language may
     not fall below CWE1003_FLOOR. Raise the floor when the number rises;
@@ -44,6 +45,7 @@ import difflib
 import importlib.util
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -74,8 +76,8 @@ PROBE_MAP = DATA / "probe-map.json"
 # A parent proven by its child: every CWE-78 (OS command) is a CWE-77 (command), MITRE view 1000
 # ChildOf, read 2026-12-22. Listed here so the map does not repeat the same ids.
 PROVEN_BY_CHILD = {"77": "78"}
-# Measured 2026-12-22 when phase 2 began. A ratchet over Top 25 x languages: it may only rise.
-PROBE_CELLS_FLOOR = 93
+# Measured 2026-12-22 (93 when phase 2 began, 126 after the Swift and Rust probes). A ratchet over Top 25 x languages: it may only rise.
+PROBE_CELLS_FLOOR = 126
 
 
 def load(name):
@@ -110,8 +112,37 @@ def has_files(path):
     return any(files for _, _, files in os.walk(path))
 
 
-def check_probe_map(mapping, probes, skills, top25, fixture_ok):
-    """Faults in probe-map.json. probes: {(skill, id)}; fixture_ok(skill, id, case) -> bool."""
+def checklist_items(text):
+    """The Audit checklist's items: each `- ` line at column 0 with the indented lines under it."""
+    i = text.find("\n## Audit checklist")
+    items, cur = [], None
+    for line in text[i:].split("\n") if i >= 0 else []:
+        if line.startswith("- "):
+            cur = [line]
+            items.append(cur)
+        elif line and not line[0].isspace():
+            cur = None
+        elif cur is not None:
+            cur.append(line)
+    return ["\n".join(c) for c in items]
+
+
+def item_cwes(files):
+    """{(skill, probe id): CWE ids its checklist item names}, over every item holding a probe."""
+    out = {}
+    for path in files:
+        with open(path, encoding="utf-8") as f:
+            items = checklist_items(f.read())
+        for item in items:
+            named = set(re.findall(r"CWE-(\d+)", item))
+            for span in cpf.ccp.probes_in("\n## Audit checklist\n" + item):
+                out.setdefault((path.split("/")[1], cpf.probe_id(path, span)), set()).update(named)
+    return out
+
+
+def check_probe_map(mapping, probes, skills, top25, fixture_ok, named):
+    """Faults in probe-map.json. probes: {(skill, id)}; fixture_ok(skill, id, case) -> bool;
+    named: {(skill, id): CWE ids in that probe's checklist item}."""
     errors = []
     for skill, cwes in mapping.items():
         if skill not in skills:
@@ -130,6 +161,8 @@ def check_probe_map(mapping, probes, skills, top25, fixture_ok):
                     errors.append("%s: no probe %s in this skill (edited or removed? read its new "
                                   "fixtures, then map the new id)" % (where, pid))
                     continue
+                if cid not in named.get((skill, pid), ()):
+                    errors.append("%s: the checklist item of probe %s does not name CWE-%s" % (where, pid, cid))
                 for case in ("bad", "good"):
                     if not fixture_ok(skill, pid, case):
                         errors.append("%s: probe %s has no %s/ fixture" % (where, pid, case))
@@ -141,7 +174,8 @@ def load_probe_map(top25):
     os.chdir(ROOT)  # cpf's paths are relative to the repository
     with open(PROBE_MAP, encoding="utf-8") as f:
         mapping = json.load(f)
-    runnable = cpf.runnable_probes(cpf.git_files("skills/*/rules/*.md"))
+    files = cpf.git_files("skills/*/rules/*.md")
+    runnable = cpf.runnable_probes(files)
     skills = {"sota-" + l if not l.startswith("sota-") else l for l in E.LANGS}
     probes = {(path.split("/")[1], pid) for pid, (path, _) in runnable.items()}
 
@@ -149,7 +183,7 @@ def load_probe_map(top25):
         stem, h = pid.split("#")
         return has_files(os.path.join(cpf.FIX, skill, stem, h, case))
 
-    return mapping, check_probe_map(mapping, probes, skills, top25, fixture_ok)
+    return mapping, check_probe_map(mapping, probes, skills, top25, fixture_ok, item_cwes(files))
 
 
 def self_test():
@@ -165,15 +199,23 @@ def self_test():
         ("parent listed itself", {"sota-a": {"77": ["05-x#1"]}}, None, "proven through CWE-78"),
         ("unknown skill", {"sota-z": {"89": ["05-x#1"]}}, None, "not a language skill"),
         ("empty list", {"sota-a": {"89": []}}, None, "names no probe"),
+        ("item without the CWE id", {"sota-a": {"78": ["05-x#1"]}}, None, "does not name CWE-78"),
     ]
     bad = 0
+    # the item parser: an indented continuation belongs to its item, the next item does not
+    text = "\n## Audit checklist\n\n- [ ] one (CWE-1):\n      `grep a b`\n- [ ] two\n      CWE-2\n\nprose CWE-3\n"
+    got = [re.findall(r"CWE-\d+", i) for i in checklist_items(text)]
+    ok = got == [["CWE-1"], ["CWE-2"]]
+    bad += not ok
+    print("  [%s] checklist items%s" % ("ok" if ok else "FAIL", "" if ok else ": %r" % got))
     for name, mapping, missing, want in cases:
         got = check_probe_map(mapping, probes, {"sota-a", "sota-b"}, {"89", "78", "77"},
-                              lambda s, p, case, m=missing: case != m)
+                              lambda s, p, case, m=missing: case != m,
+                              {("sota-a", "05-x#1"): {"89", "367", "77"}})
         ok = not got if want is None else len(got) == 1 and want in got[0]
         bad += not ok
         print("  [%s] %s%s" % ("ok" if ok else "FAIL", name, "" if ok else ": %r" % got))
-    print("self-test: %d of %d planted cases behaved" % (len(cases) - bad, len(cases)))
+    print("self-test: %d of %d planted cases behaved" % (len(cases) + 1 - bad, len(cases) + 1))
     return 1 if bad else 0
 
 

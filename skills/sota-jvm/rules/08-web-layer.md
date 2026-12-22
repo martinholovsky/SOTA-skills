@@ -143,7 +143,7 @@ All Spring facts below were checked against Spring's own docs, advisories and so
       (process memory), or `env` with `show-values` other than `never`, is CRITICAL on sight —
       current Spring Boot restricts `heapdump` and masks `env` values by default, so look for
       the property that undid it: [`sota-observability` rules/05](../../sota-observability/rules/05-operational-readiness.md) §3)
-- [ ] **Request-body polymorphism — CRITICAL on a type reachable from `@RequestBody`** (§1) —
+- [ ] **Request-body polymorphism — CRITICAL on a type reachable from `@RequestBody`** (§1; CWE-502) —
       `grep -rnE 'JsonTypeInfo\.Id\.(CLASS|MINIMAL_CLASS)|use *= *(JsonTypeInfo\.)?Id\.(CLASS|MINIMAL_CLASS)|activateDefaultTyping|enableDefaultTyping|polymorphicTypeValidator\(|LaissezFaireSubTypeValidator|allowIfBaseType\((Object\.class|Any::class)' --include='*.java' --include='*.kt' .`
       (Jackson 2 and 3 spellings. Then read the `PolymorphicTypeValidator`: allowing `Object`
       or a broad prefix is the same finding)
@@ -156,7 +156,7 @@ All Spring facts below were checked against Spring's own docs, advisories and so
       disallow-list is weaker than an allow-list) ;
       `grep -rnE 'BeanUtils\.populate\(' --include='*.java' --include='*.kt' .`
       (the non-Spring spelling: every request parameter name becomes a setter call)
-- [ ] **Authorization rules — HIGH** (§1) —
+- [ ] **Authorization rules — HIGH** (§1; CWE-862) —
       `grep --null -rlE 'authorizeHttpRequests' --include='*.java' --include='*.kt' . | xargs -0 -r grep -L 'anyRequest'`
       (each file printed has a chain that never reaches `anyRequest()`; still read each chain
       top-down: first match wins;
@@ -173,7 +173,7 @@ All Spring facts below were checked against Spring's own docs, advisories and so
       `grep -rnE 'implements (jakarta|javax)\.servlet\.Filter|extends OncePerRequestFilter|FilterRegistrationBean|@Order' --include='*.java' --include='*.kt' .`
       (confirm on the running app that each identity-reading filter runs after the security
       chain; an annotation is not evidence of the effective order)
-- [ ] **CSRF disabled, or a write reachable by GET — HIGH on a cookie-session app** (§1) —
+- [ ] **CSRF disabled, or a write reachable by GET — HIGH on a cookie-session app** (§1; CWE-352) —
       `grep -rnE 'csrf\(\)\.disable\(|csrf\([[:space:]]*AbstractHttpConfigurer::disable|csrf\([^)]*->[^)]*\.disable\(|csrf[[:space:]]*\{[[:space:]]*disable\(' --include='*.java' --include='*.kt' .`
       (needs a written reason naming the non-cookie credential) ;
       `grep -rnE '^[[:space:]]+@RequestMapping' --include='*.java' --include='*.kt' . | grep -vE '^[^:]+:[0-9]+:.*(method)'`

@@ -187,7 +187,7 @@ the type system, and expression-oriented code**. References:
       (a `throw new ...Exception(e)` passes the probe but is recovery by wrapping; read those;
       `runCatching` needs a separate read)
 - [ ] **Limits after the fact: no OOM exit flag, Jackson on its unlimited defaults, or a limit
-      raised to unlimited (§4) — MEDIUM, HIGH on a parser of anonymous input** —
+      raised to unlimited (§4; CWE-770) — MEDIUM, HIGH on a parser of anonymous input** —
       `err=$(grep -rnE 'ExitOnOutOfMemoryError|CrashOnOutOfMemoryError' --include='Dockerfile*' --include='Containerfile*' --include='*.sh' --include='*.y*ml' --include='jvm.config' --include='*.gradle*' --include='pom.xml' . 2>&1 >/dev/null); rc=$?; case $rc in 0) ;; 1) echo "no Exit/CrashOnOutOfMemoryError: an OOME leaves the JVM running" ;; *) echo "SWEEP FAILED, not a finding about their code: $err" ;; esac`
       ; `err=$(grep -rn 'StreamReadConstraints' --include='*.java' --include='*.kt' . 2>&1 >/dev/null); rc=$?; case $rc in 0) ;; 1) echo "no StreamReadConstraints: every Jackson parser has unlimited document length and token count" ;; *) echo "SWEEP FAILED, not a finding about their code: $err" ;; esac`
       ; `grep -rnE 'max(NestingDepth|StringLength|NumberLength|DocumentLength|TokenCount)\([[:space:]]*(-1|Integer\.MAX_VALUE|Long\.MAX_VALUE)' --include='*.java' --include='*.kt' .`

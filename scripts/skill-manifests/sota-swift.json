@@ -100,7 +100,7 @@
     "untrusted-input",
     "crypto-secrets"
    ],
-   "index_row": "| [rules/05-security.md](rules/05-security.md) | Input, files, processes, SQL, HTTP, crypto, decoding, regex, logs, secrets — the language-level security surface |"
+   "index_row": "| [rules/05-security.md](rules/05-security.md) | Input, files, processes, SQL, HTML output (XSS), HTTP, crypto, decoding, regex, logs, secrets — the language-level security surface |"
   },
   "06": {
    "build": [

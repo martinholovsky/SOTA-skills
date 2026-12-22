@@ -285,7 +285,7 @@ Run from repo root; verify each hit manually. `brakeman -q` (Rails) and
       ; `grep -rnE 'ext/.*extconf\.rb|extensions' --include='*.gemspec' .`
       (both list every FFI binding or C extension; each hit is read, not a finding: does a length
       or pointer come from input?)
-- [ ] **SQL injection (§1) — CRITICAL on any hit with non-literal interpolation** —
+- [ ] **SQL injection (§1; CWE-89) — CRITICAL on any hit with non-literal interpolation** —
       `grep -rnE '\.(where|order|group|having|select|joins|pluck|find_by_sql|update_all)\s*\(\s*["'"'"'][^)]*#\{' --include='*.rb' .`
       ; `grep -rn "Arel.sql" --include='*.rb' .` ;
       `grep -rn "Sequel.lit" --include='*.rb' . | grep '#{'` ;
@@ -293,7 +293,7 @@ Run from repo root; verify each hit manually. `brakeman -q` (Rails) and
       `grep -rnE '\.(order|group|select|pluck|joins|having)\([[:space:]]*params' --include='*.rb' .` (input as a column or
       direction with no interpolation: needs the allowlist lookup) ; `grep -rn 'LIKE' --include='*.rb' . | grep -vE '^[^:]+:[0-9]+:.*(sanitize_sql_like)'`
       (read each: the bound `LIKE` term passes through `sanitize_sql_like`, or `%`/`_` are wildcards)
-- [ ] **Command injection (§2) — CRITICAL with external input** —
+- [ ] **Command injection (§2; CWE-78) — CRITICAL with external input** —
       `grep -rnE '(system|exec|spawn)\s*\(\s*["'"'"'][^,)]*#\{' --include='*.rb' .` ;
       ``grep -rnE '`[^`]*#\{|%x[({\[][^)}\]]*#\{' --include='*.rb' .`` ;
       `grep -rnE '^[[:space:]]*system[[:space:](]' --include='*.rb' . | grep -v 'exception:[[:space:]]*true'`
@@ -305,7 +305,7 @@ Run from repo root; verify each hit manually. `brakeman -q` (Rails) and
       call goes through the shell) ; `grep -rnE 'Shellwords|shellescape|shelljoin' --include='*.rb' .`
       (a legacy shell-string call site: convert it to argv form) ; manual: an argv that carries a
       user value puts `--` before it
-- [ ] **Deserialization — CRITICAL on external data** (§3) —
+- [ ] **Deserialization — CRITICAL on external data** (§3; CWE-502) —
       `grep -rn "Marshal.load\|Marshal.restore" --include='*.rb' .` ;
       `grep -rnE 'unsafe_load(_file)?|\.to_ruby\b|permitted_classes:' --include='*.rb' .`
       (`to_ruby` after `Psych.parse*` revives objects; review each widened class list) ;
@@ -319,7 +319,7 @@ Run from repo root; verify each hit manually. `brakeman -q` (Rails) and
       ([`sota-code-security` rules/01](../../sota-code-security/rules/01-input-injection.md) §11)
 - [ ] **XML parser options that re-enable XXE / expansion — HIGH on untrusted XML** (§3) —
       `grep -rnE '\.(noent|dtdload|dtdattr|nononet|huge)\b|ParseOptions::(NOENT|DTDLOAD|DTDATTR|HUGE)|entity_expansion(_text)?_limit[[:space:]]*=' --include='*.rb' .`
-- [ ] **eval / reflection sinks (§4)** —
+- [ ] **eval / reflection sinks (§4; CWE-94)** —
       `grep -rnE '\beval\s*[( ]|(instance|class|module)_eval\s*\(?\s*["'"'"'%]|\$SAFE\b' --include='*.rb' .`
       (paren-less `class_eval "..."` too; a `$SAFE` hit is a sandbox that no longer exists) ; `grep -rnE '\b(public_)?send\s*\(\s*params' --include='*.rb' .` ;
       `grep -rn "constantize\|const_get" --include='*.rb' . | grep -iE "params|input|name"` ;
@@ -347,7 +347,7 @@ Run from repo root; verify each hit manually. `brakeman -q` (Rails) and
       (a password through a fast digest, §6 — HIGH; use bcrypt/argon2) ;
       `grep -rn 'fixed_length_secure_compare' --include='*.rb' .` (raises on a length
       mismatch — use `secure_compare` for caller-supplied values)
-- [ ] **Path traversal (§7)** —
+- [ ] **Path traversal (§7; CWE-22)** —
       `grep -rnE 'File\.(open|read|write|join)\([^)]*params' --include='*.rb' .` ;
       `grep -rnE 'Pathname.*(\+|\.join\()[^)]*params' --include='*.rb' .` (an absolute argument
       replaces the base; confirm an expand-then-prefix check follows) ;

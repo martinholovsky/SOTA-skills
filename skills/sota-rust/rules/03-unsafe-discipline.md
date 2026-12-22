@@ -303,9 +303,17 @@ For each `unsafe` block, in order:
       `static_mut_refs`, `invalid_reference_casting` must be deny.
 - [ ] `rg 'unsafe impl (Send|Sync)' -t rust` (§3) — require per-field justification
       comment; absence = High.
-- [ ] FFI (§3): `rg 'extern "C"' -t rust` — check `#[repr(C)]` on crossing types,
+- [ ] FFI (§3; CWE-416): `rg 'extern "C"' -t rust` — check `#[repr(C)]` on crossing types,
       panic containment, allocator pairing (`into_raw`/`from_raw` symmetry),
-      `as_ptr()` on temporaries.
+      `as_ptr()` on temporaries:
+      `grep -rnE 'let [^=]*=[[:space:]]*(CString::new|String::from|format!|vec!)[([].*[])](\?|\.unwrap\(\)|\.expect\([^)]*\))?\.as_(mut_)?ptr\(\);' --include='*.rs' .`
+      (each hit keeps a pointer into a value freed at the end of that statement = Critical).
+- [ ] **Length or offset decoded from input reaches an unsafe call (§3; CWE-120, CWE-122, CWE-125, CWE-787) — High, Critical when remote.** Reads:
+      `grep -rnE '(get_unchecked|from_raw_parts)\([^;]*\.[a-z_]+ as usize' --include='*.rs' .`
+      Writes:
+      `grep -rnE '(copy(_nonoverlapping)?|copy_(from|to)(_nonoverlapping)?|write_bytes|get_unchecked_mut|from_raw_parts_mut)\([^;]*\.[a-z_]+ as usize' --include='*.rs' .`
+      A field cast with `as usize` is usually a wire integer: find the comparison with the
+      slice's length, or use `.get(..)` and `copy_from_slice`.
 - [ ] **Hand-written bindings and untyped handles** (§3b) — `grep -rnE 'c_void' --include='*.rs' .`
       (a `*mut c_void`/`*const c_void` standing for a foreign object in an `extern` signature is an
       untyped handle = Medium); for each crate with an `extern "C"` block,

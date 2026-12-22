@@ -137,15 +137,15 @@ fuzz or sanitizer loop piles them up: [`sota-shell-scripting` rules/08](../../so
 
 ## Audit checklist
 
-- [ ] **Banned/dangerous buffer ops (§2) — HIGH/CRITICAL (also [rules/04](04-security.md))** —
+- [ ] **Banned/dangerous buffer ops (§2; CWE-120, CWE-787) — HIGH/CRITICAL (also [rules/04](04-security.md))** —
       `grep -rnE '\b(strcpy|strcat|sprintf|gets|stpcpy|vsprintf)\b' --include='*.c' --include='*.cpp' .`
       ; `grep -rnE '\b(memcpy|memmove|memset|strncpy)\b' --include='*.c' --include='*.cpp' .`
       (verify size provenance)
-- [ ] **`strncpy` with no terminator at `[size - 1]` (§2) — HIGH where the source is input** —
+- [ ] **`strncpy` with no terminator at `[size - 1]` (§2; CWE-125) — HIGH where the source is input** —
       `grep -rn -A1 -E 'strncpy[[:space:]]*\(' --include='*.c' --include='*.cpp' --include='*.cc' --include='*.h' --include='*.hpp' . | awk '/strncpy[[:space:]]*\(/ { if (p != "") print p; p = $0; if ($0 ~ /\[[^]]*-[[:space:]]*1[[:space:]]*\][[:space:]]*=[[:space:]]*(0|.\\0.)[[:space:]]*;/) p = ""; next } { if (p != "" && $0 !~ /\[[^]]*-[[:space:]]*1[[:space:]]*\][[:space:]]*=[[:space:]]*(0|.\\0.)[[:space:]]*;/) print p; p = "" } END { if (p != "") print p }'`
       (each line printed is a `strncpy` whose own line and next line write no `[... - 1] = '\0'`:
       read whether the length leaves room, or replace it with `snprintf`/`strlcpy`)
-- [ ] **Dangling: returning address/ref/view of a local, a stored view, a `[&]` capture (§3) —
+- [ ] **Dangling: returning address/ref/view of a local, a stored view, a `[&]` capture (§3; CWE-416) —
       HIGH** —
       `grep -rnE 'return &[A-Za-z_]' --include='*.cpp' --include='*.c' .` ;
       `grep -rnE 'return (std::)?(string_view|span)' --include='*.cpp' .` (verify backing
@@ -155,12 +155,12 @@ fuzz or sanitizer loop piles them up: [`sota-shell-scripting` rules/08](../../so
       (a `[&]` lambda stored, returned or handed to a thread outlives the scope) ;
       `grep -rnE 'std::(string_view|span<[^>]*>)[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*;' --include='*.cpp' --include='*.cc' --include='*.hpp' --include='*.h' .`
       (a stored view: who owns the bytes, and do they outlive it?)
-- [ ] **Iterator invalidation / erase-in-loop (§4) — MEDIUM** —
+- [ ] **Iterator invalidation / erase-in-loop (§4; CWE-416) — MEDIUM** —
       `grep -rnE 'for *\(.*begin\(\).*\).*\.(erase|push_back|insert|clear)\(' --include='*.cpp' .`
       ; `grep -rnE '\.erase[[:space:]]*\(' --include='*.cpp' --include='*.cc' . | grep -vE '^[^:]+:[0-9]+:.*(=[[:space:]]*[A-Za-z_][A-Za-z0-9_.>-]*\.erase)'`
       (an `erase` whose returned iterator is dropped: inside an iterator loop, write
       `it = v.erase(it)` or use `std::erase_if`)
-- [ ] **Allocation checks (§6) — HIGH** —
+- [ ] **Allocation checks (§6; CWE-476) — HIGH** —
       `grep -rnE '=\s*(malloc|calloc|realloc)\(' --include='*.c' --include='*.cpp' .` (confirm
       NULL-check follows); `grep -rnE '(new|new\[\])' --include='*.cpp' . | grep -v make_`
       (confirm RAII ownership) ;
