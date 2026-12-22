@@ -41,6 +41,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   function that redirects its own stdin drops the pipe; `cargo new` edits the workspace manifest; and
   speculation rules for prefetch and prerender (`sota-performance` rules/06 §9). `sota-docs-workflow`
   rules/01 §7 now says project status lives on one page that the agent file points at.
+- **32 Dependabot alerts fixed at their source.** All came from one gem, `rack` 3.1.8, used as filler in
+  eight Ruby probe-fixture lockfiles. The fixtures now use `zeitwerk`, which has no advisories, and
+  still pass. Nothing the library installs or runs was affected.
 
 ## [1.69.4] - 2026-12-21
 
