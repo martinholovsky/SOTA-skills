@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Agents are told where a project's current status lives, and a script says when it may have gone
+  stale.** Coding agents load `AGENTS.md` or `CLAUDE.md` by themselves, so one line there, `Current status: <path>`,
+  leads each of them to the one page that holds status. `/sota-init` offers the line, and a short
+  brief only when no such page exists; `/sota-close` step 3c keeps the page true. New
+  `scripts/project-status-check.py` (read only) lists later commits that touch a path the page names,
+  or the changelog. It does not judge whether a sentence is true.
 - **The prompt-independence eval can measure the key-lifetime change (ROADMAP 108).** A case can
   name the files that held its guidance before a rules file was split out (`rules_files_pre`); a
   missing file nobody declared still aborts the run. Two cases added, an internal CA root and a
