@@ -707,6 +707,21 @@
       ]
     },
     {
+      "from": "sota-sandboxing",
+      "to": "sota-code-security",
+      "weight": 9,
+      "targets": [
+        "rules/01 \u00a78",
+        "rules/09 \u00a72",
+        "rules/10",
+        "rules/12 \u00a71a",
+        "rules/14 \u00a76",
+        "rules/14 \u00a76a",
+        "rules/14 \u00a77",
+        "rules/23 \u00a71"
+      ]
+    },
+    {
       "from": "sota-security-compliance",
       "to": "sota-secrets-management",
       "weight": 9,
@@ -861,20 +876,6 @@
         "rules/10",
         "rules/10 \u00a75",
         "rules/16 \u00a716.2"
-      ]
-    },
-    {
-      "from": "sota-sandboxing",
-      "to": "sota-code-security",
-      "weight": 8,
-      "targets": [
-        "rules/01 \u00a78",
-        "rules/09 \u00a72",
-        "rules/10",
-        "rules/12 \u00a71a",
-        "rules/14 \u00a76a",
-        "rules/14 \u00a77",
-        "rules/23 \u00a71"
       ]
     },
     {
@@ -4738,12 +4739,12 @@
   "link_forms": {
     "@path import": 3,
     "generic ('the language skill')": 22,
-    "md link, other skill": 1995,
+    "md link, other skill": 1996,
     "md link, outside skills/": 3,
     "md link, same skill": 2906,
     "name (backticked)": 456,
     "name (bare)": 240,
-    "name+file (backticked)": 978,
+    "name+file (backticked)": 979,
     "name+file (bare)": 180,
     "own rules/NN": 3136
   },
@@ -4755,7 +4756,7 @@
     "md link, same skill": 0,
     "name (backticked)": 441,
     "name (bare)": 196,
-    "name+file (backticked)": 973,
+    "name+file (backticked)": 974,
     "name+file (bare)": 168,
     "own rules/NN": 3028
   },
@@ -5833,6 +5834,7 @@
         "sota-network-security/rules/05-edge-ingress-egress.md",
         "sota-observability/rules/01-structured-logging.md",
         "sota-observability/rules/02-metrics.md",
+        "sota-sandboxing/rules/02-linux-os-hardening.md",
         "sota-sandboxing/rules/05-ai-agent-sandboxing.md",
         "sota-shell-scripting/rules/02-robustness-correctness.md",
         "sota-shell-scripting/rules/06-ad-hoc-commands.md",
