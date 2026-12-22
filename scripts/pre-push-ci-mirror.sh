@@ -57,8 +57,8 @@ else
 fi
 
 # --- 3b. CWE crosswalk (ci.yml, "CWE crosswalk is current, and every Top 25 CWE resolves ...") ----
-if python3 scripts/gen-cwe-crosswalk.py --check --assert-top25 >/dev/null; then
-  echo "ok: CWE crosswalk (current, Top 25 resolved in every language, CWE-1003 floor)"
+if python3 scripts/gen-cwe-crosswalk.py --self-test >/dev/null && python3 scripts/gen-cwe-crosswalk.py --check --assert-top25 >/dev/null; then
+  echo "ok: CWE crosswalk (current, Top 25 resolved in every language, CWE-1003 and probe-proven floors)"
 else
   echo "FAIL: CWE crosswalk. Run: python3 scripts/gen-cwe-crosswalk.py --check --assert-top25 (regenerate with no flags)"
   fail=1

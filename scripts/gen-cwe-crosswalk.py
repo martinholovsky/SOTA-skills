@@ -12,25 +12,38 @@ delegation to a domain skill.
 
 THE HONEST LIMIT, stated before the output is read. A "rule" cell means: a concept this CWE maps to
 has at least one Audit-checklist item in that language's skill. It does NOT mean every CWE mapped
-to that concept has its own probe there: `memory safety` lights CWE-121 and CWE-787 alike. Phase 2
-of ROADMAP 103 replaces concept-level presence with a bad/good fixture per CWE x language. Until
-then a cell is a pointer to where to look, the same standing as a concept-matrix cell.
+to that concept has its own probe there: `memory safety` lights CWE-121 and CWE-787 alike. It is a
+pointer to where to look, and that weakness is a MANUAL CHECK.
+
+A "probe" cell (phase 2) means more: scripts/cwe/probe-map.json names at least one checklist probe
+whose bad/ fixture holds THIS weakness and whose good/ fixture does not, so the probe tells them
+apart. check-probe-fixtures.py runs those fixtures in CI. It proves detection of the fixture's
+shape, not of every form of the weakness. What no script can check is that the fixture shows the
+CWE it is mapped to: read both trees before adding an id. Not evidence: a good/ tree that still
+has the weakness, a neighbouring CWE (a TOCTOU race is not CWE-22), or a site locator.
 
 WHAT IT GATES (CI, `--check --assert-top25`):
   * the committed docs/cwe-crosswalk.md is what this script generates (a stale file fails);
   * every 2025 Top 25 CWE resolves in every language (rule, triaged n/a or delegated, or a
     CWE-level delegation) -- an `open` triage verdict or nothing at all is a GAP and fails;
+  * every probe in probe-map.json still exists in that language's skill and has a non-empty bad/
+    and good/ fixture (an edited probe changes its id, so its CWE claim must be made again), and
+    the number of proven Top 25 cells may not fall below PROBE_CELLS_FLOOR;
   * a ratchet towards CWE-1003: the number of its 130 ids that resolve in EVERY language may
     not fall below CWE1003_FLOOR. Raise the floor when the number rises;
   * every id in CONCEPT_CWE / CWE_DELEGATED exists in MITRE's view 1000 (a typo is not a CWE).
 
 Data: scripts/cwe/*.tsv, generated from MITRE's CSVs (each file records its URL, CWE list
-version and fetch date). Refresh by re-fetching them, never by editing.
+version and fetch date). Refresh by re-fetching them, never by editing. scripts/cwe/probe-map.json
+is written by hand: {skill: {CWE id: [probe id, ...]}}, ids as `check-probe-fixtures.py` prints them.
+`--self-test` plants each probe-map fault and requires the check to name it.
 """
 
 import argparse
 import difflib
 import importlib.util
+import json
+import os
 import sys
 from pathlib import Path
 
@@ -42,6 +55,9 @@ _spec = importlib.util.spec_from_file_location("gen_concept_matrix", ROOT / "scr
 gcm = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(gcm)
 E = gcm.E
+_spec = importlib.util.spec_from_file_location("check_probe_fixtures", ROOT / "scripts" / "check-probe-fixtures.py")
+cpf = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(cpf)
 
 # CWEs no language concept owns, because the control is not a language idiom. Each names the
 # rules file that owns it (checked to exist on 2026-12-17) and applies to every language.
@@ -53,6 +69,13 @@ CWE_DELEGATED = {
 # Measured 2026-12-17 when this gate was written: 71 of CWE-1003's 130 ids resolve in all ten
 # languages. A ratchet: it may only rise.
 CWE1003_FLOOR = 79
+
+PROBE_MAP = DATA / "probe-map.json"
+# A parent proven by its child: every CWE-78 (OS command) is a CWE-77 (command), MITRE view 1000
+# ChildOf, read 2026-12-22. Listed here so the map does not repeat the same ids.
+PROVEN_BY_CHILD = {"77": "78"}
+# Measured 2026-12-22 when phase 2 began. A ratchet over Top 25 x languages: it may only rise.
+PROBE_CELLS_FLOOR = 93
 
 
 def load(name):
@@ -83,6 +106,77 @@ def resolve(cwe, lang, present, by_cwe):
     return "GAP", concepts
 
 
+def has_files(path):
+    return any(files for _, _, files in os.walk(path))
+
+
+def check_probe_map(mapping, probes, skills, top25, fixture_ok):
+    """Faults in probe-map.json. probes: {(skill, id)}; fixture_ok(skill, id, case) -> bool."""
+    errors = []
+    for skill, cwes in mapping.items():
+        if skill not in skills:
+            errors.append("probe-map: %s is not a language skill" % skill)
+            continue
+        for cid, ids in cwes.items():
+            where = "probe-map: %s CWE-%s" % (skill, cid)
+            if cid not in top25:
+                errors.append("%s: not in the 2025 Top 25, so no cell would show it" % where)
+            if cid in PROVEN_BY_CHILD:
+                errors.append("%s: proven through CWE-%s, list the probe there" % (where, PROVEN_BY_CHILD[cid]))
+            if not ids:
+                errors.append("%s: names no probe" % where)
+            for pid in ids:
+                if (skill, pid) not in probes:
+                    errors.append("%s: no probe %s in this skill (edited or removed? read its new "
+                                  "fixtures, then map the new id)" % (where, pid))
+                    continue
+                for case in ("bad", "good"):
+                    if not fixture_ok(skill, pid, case):
+                        errors.append("%s: probe %s has no %s/ fixture" % (where, pid, case))
+    return errors
+
+
+def load_probe_map(top25):
+    """({skill: {cwe: [ids]}}, faults), checked against the probes and fixtures in the tree."""
+    os.chdir(ROOT)  # cpf's paths are relative to the repository
+    with open(PROBE_MAP, encoding="utf-8") as f:
+        mapping = json.load(f)
+    runnable = cpf.runnable_probes(cpf.git_files("skills/*/rules/*.md"))
+    skills = {"sota-" + l if not l.startswith("sota-") else l for l in E.LANGS}
+    probes = {(path.split("/")[1], pid) for pid, (path, _) in runnable.items()}
+
+    def fixture_ok(skill, pid, case):
+        stem, h = pid.split("#")
+        return has_files(os.path.join(cpf.FIX, skill, stem, h, case))
+
+    return mapping, check_probe_map(mapping, probes, skills, top25, fixture_ok)
+
+
+def self_test():
+    """Plant each probe-map fault; the check must name it, and stay silent on a sound map."""
+    probes = {("sota-a", "05-x#1"), ("sota-b", "05-x#2")}
+    cases = [
+        ("sound map", {"sota-a": {"89": ["05-x#1"]}}, None, None),
+        ("probe gone", {"sota-a": {"89": ["05-x#9"]}}, None, "no probe 05-x#9"),
+        ("probe of another skill", {"sota-a": {"89": ["05-x#2"]}}, None, "no probe 05-x#2"),
+        ("no bad fixture", {"sota-a": {"89": ["05-x#1"]}}, "bad", "has no bad/"),
+        ("no good fixture", {"sota-a": {"89": ["05-x#1"]}}, "good", "has no good/"),
+        ("CWE outside the Top 25", {"sota-a": {"367": ["05-x#1"]}}, None, "not in the 2025 Top 25"),
+        ("parent listed itself", {"sota-a": {"77": ["05-x#1"]}}, None, "proven through CWE-78"),
+        ("unknown skill", {"sota-z": {"89": ["05-x#1"]}}, None, "not a language skill"),
+        ("empty list", {"sota-a": {"89": []}}, None, "names no probe"),
+    ]
+    bad = 0
+    for name, mapping, missing, want in cases:
+        got = check_probe_map(mapping, probes, {"sota-a", "sota-b"}, {"89", "78", "77"},
+                              lambda s, p, case, m=missing: case != m)
+        ok = not got if want is None else len(got) == 1 and want in got[0]
+        bad += not ok
+        print("  [%s] %s%s" % ("ok" if ok else "FAIL", name, "" if ok else ": %r" % got))
+    print("self-test: %d of %d planted cases behaved" % (len(cases) - bad, len(cases)))
+    return 1 if bad else 0
+
+
 def generate():
     top25, v1003, v1000 = load("top25-2025.tsv"), load("view-1003.tsv"), load("view-1000.tsv")
     errors = []
@@ -98,6 +192,13 @@ def generate():
     for cid in CWE_DELEGATED:
         if cid not in v1000:
             errors.append("CWE_DELEGATED: CWE-%s is not in MITRE view 1000" % cid)
+    mapping, map_errors = load_probe_map(top25)
+    errors += map_errors
+
+    def proven(cid, lang):
+        skill = lang if lang.startswith("sota-") else "sota-" + lang
+        return mapping.get(skill, {}).get(PROVEN_BY_CHILD.get(cid, cid), [])
+
     present, _, _ = gcm.build(E.LANGS)
     langs = list(E.LANGS)
     labels = [E.label(l) for l in langs]
@@ -113,27 +214,60 @@ def generate():
       "(view 1435), CWE-1003 (the 130 weaknesses NVD maps vulnerabilities to) and view 1000, from "
       "cwe.mitre.org, CWE List Version 5.1, fetched 2026-12-17.")
     w("")
-    w("**What a cell means.** `rule`: a concept this CWE maps to has at least one Audit-checklist item "
+    w("**What a cell means.** `probe`: a checklist probe in that language's skill has a known-bad fixture "
+      "holding this weakness and a known-good one without it, and CI runs both, so the probe tells them "
+      "apart (for the shape in the fixture, not for every form of the weakness). `rule`: a concept this CWE maps to has at least one Audit-checklist item "
       "in that language's skill (the concept matrix, `scripts/gen-concept-matrix.py`). It is a pointer to "
-      "where to look, not proof that this CWE has its own probe there: one concept can carry several "
+      "where to look, and this weakness is a **manual check** there: one concept can carry several "
       "CWEs. `n/a` and `delegated`: a triaged verdict on the concept, or a CWE that a domain skill owns "
-      "for every language. `GAP`: nothing resolves it, and CI fails. Per-CWE fixtures are ROADMAP 103 "
-      "phase 2.")
+      "for every language. `GAP`: nothing resolves it, and CI fails.")
     w("")
     w("## The 2025 CWE Top 25")
     w("")
     w("| CWE | Weakness | " + " | ".join(labels) + " | Resolved through |")
     w("|---|---|" + "---|" * len(langs) + "---|")
     gaps = []
+    manual = {l: [] for l in langs}
     for cid, title in top25.items():
         cells, via = [], set()
         for l in langs:
             kind, detail = resolve(cid, l, present, by_cwe)
-            cells.append("**GAP**" if kind == "GAP" else kind)
+            if proven(cid, l):
+                cells.append("**probe**")
+            else:
+                cells.append("**GAP**" if kind == "GAP" else kind)
+                if kind == "rule":
+                    manual[l].append(cid)
             via.update(detail)
             if kind == "GAP":
                 gaps.append((cid, E.label(l)))
         w("| CWE-%s | %s | %s | %s |" % (cid, title, " | ".join(cells), "; ".join(sorted(via)) or "nothing"))
+    n_proven = {l: sum(bool(proven(c, l)) for c in top25) for l in langs}
+    w("")
+    w("**%d of %d** Top 25 cells are proven by a probe (floor %d: CI fails below it)."
+      % (sum(n_proven.values()), len(top25) * len(langs), PROBE_CELLS_FLOOR))
+    w("")
+    w("### Manual checks")
+    w("")
+    w("Weaknesses with a rule but no probe proven to tell them apart. When auditing, read for these; a "
+      "clean probe run says nothing about them.")
+    w("")
+    w("| Language | Proven | Manual check |")
+    w("|---|---|---|")
+    for l, lab in zip(langs, labels):
+        w("| %s | %d | %s |" % (lab, n_proven[l], ", ".join("CWE-%s" % c for c in manual[l]) or "none"))
+    w("")
+    w("### The proving probes")
+    w("")
+    w("Ids as `scripts/check-probe-fixtures.py` prints them: rules file, then a hash of the probe's text. "
+      "The fixtures are in `scripts/probe-fixtures/<skill>/<rules file>/<hash>/`.%s"
+      % "".join(" CWE-%s is proven through its child CWE-%s." % kv for kv in PROVEN_BY_CHILD.items()))
+    w("")
+    w("| Skill | CWE | Probes |")
+    w("|---|---|---|")
+    for skill, cwes in mapping.items():
+        for cid, ids in cwes.items():
+            w("| %s | CWE-%s | %s |" % (skill, cid, ", ".join("`%s`" % i for i in ids)))
     w("")
     w("## CWE-1003: the ratchet")
     w("")
@@ -172,16 +306,19 @@ def generate():
     w("")
     for cid, (target, why) in CWE_DELEGATED.items():
         w("- CWE-%s %s → %s: %s" % (cid, v1000.get(cid, "?"), target, why))
-    return "\n".join(out) + "\n", errors, gaps, len(full)
+    return "\n".join(out) + "\n", errors, gaps, len(full), sum(n_proven.values())
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="exit 1 if docs/cwe-crosswalk.md is not what this generates")
     ap.add_argument("--assert-top25", action="store_true",
-                    help="exit 1 on any Top 25 GAP, or CWE-1003 coverage below CWE1003_FLOOR")
+                    help="exit 1 on any Top 25 GAP, or coverage below CWE1003_FLOOR or PROBE_CELLS_FLOOR")
+    ap.add_argument("--self-test", action="store_true", help="plant each probe-map fault and require it named")
     args = ap.parse_args()
-    text, errors, gaps, n_full = generate()
+    if args.self_test:
+        return self_test()
+    text, errors, gaps, n_full, n_probe = generate()
     rc = 0
     for e in errors:
         print("FAIL: " + e)
@@ -202,9 +339,12 @@ def main():
         if n_full < CWE1003_FLOOR:
             print("FAIL: %d CWE-1003 ids resolve in every language, below the floor of %d" % (n_full, CWE1003_FLOOR))
             rc = 1
+        if n_probe < PROBE_CELLS_FLOOR:
+            print("FAIL: %d Top 25 cells are proven by a probe, below the floor of %d" % (n_probe, PROBE_CELLS_FLOOR))
+            rc = 1
     n_top = len(load("top25-2025.tsv"))
-    print("cwe-crosswalk: Top 25 %d ids x %d languages, %d gap(s); CWE-1003 %d of %d in every language (floor %d)"
-          % (n_top, len(E.LANGS), len(gaps), n_full, len(load("view-1003.tsv")), CWE1003_FLOOR))
+    print("cwe-crosswalk: Top 25 %d ids x %d languages, %d gap(s), %d cells probe-proven (floor %d); CWE-1003 %d of %d in every language (floor %d)"
+          % (n_top, len(E.LANGS), len(gaps), n_probe, PROBE_CELLS_FLOOR, n_full, len(load("view-1003.tsv")), CWE1003_FLOOR))
     return rc
 
 
