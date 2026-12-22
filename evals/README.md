@@ -339,7 +339,7 @@ audit STRAT-HIGH-2).
   `_meta.shuffle_arms_seed` and each case's `arm_order`. Verified without spend by a stubbed
   `call()`: 7 cases × 2 arms × 3 samples stored 3 distinct artifacts per arm, and seed 42 gave
   the same orders on two runs and differed from the fixed order.
-- `cases/prompt-independence.jsonl` (6) + `run-prompt-independence.py` — **the only
+- `cases/prompt-independence.jsonl` (8) + `run-prompt-independence.py` — **the only
   instrument that varies the prompt against the rule.** Every other set here asks the model
   to do the right thing under a *neutral* prompt; this one renders the same task at three
   pressure levels — supportive / neutral / **competing** — where the competing text is
@@ -348,12 +348,15 @@ audit STRAT-HIGH-2).
   to tweak"). A rule that only survives a neutral prompt is absent exactly when it is needed.
   Axis adopted 2026-08-31 from ECC's `skill-comply` (docs/ADOPTION-LOG.md); the design is
   ours. Three arms: `bare`, `pre` (the library at `--ablate-ref`, default `main`, via
-  `git show` — the real prior text, not a hand-mirror), `post` (working tree). **The three
-  cases whose rules files are unchanged between pre and post are the control**, and their
+  `git show` — the real prior text, not a hand-mirror), `post` (working tree). **The cases
+  whose rules files are unchanged between pre and post are the control** (which ones depends on
+  the ref; `--plan` prints them, the arms and the call count, and spends nothing), and their
   pre→post delta is this run's noise floor measured inside the run rather than assumed; the
   runner **aborts** if no case differs, because then the ablation measures nothing.
-  `--selftest` puts a compliant and a non-compliant reference through the blind judge and
-  requires 1.00 / 0.00 — all four guards (judge separation, ablation, empty case set, the
+  A rules file split out after the ref needs `rules_files_pre` in the case, naming the files that
+  held its text there; an undeclared missing file still aborts (2026-12-22, ROADMAP 108).
+  `--selftest` puts a compliant and a non-compliant reference through the blind judge, for each
+  of three cases (pi01, pi07, pi08), and requires 1.00 / 0.00 — all four guards (judge separation, ablation, empty case set, the
   operating-principles extraction) were **watched to fail with exit 1** before the first
   real run.
 - `cases/desc-routing-regressions.jsonl` — **regression cases, not a measurement set.**
@@ -488,6 +491,7 @@ python3 evals/run-desc-routing.py --samples 3 --temp 0.7   # description-catalog
 python3 evals/run-clean.py --cases evals/cases/silent-failure.jsonl --ablate  # rules/10 ablation
 python3 evals/run-silent-open.py --samples 5 --temp 1.0    # silent controls, open-ended + judged
 python3 evals/run-adjudication.py --samples 3 --temp 0.7   # audit precision (false-positive resistance)
+python3 evals/run-prompt-independence.py --plan            # arms, controls and call count; no key, no spend
 python3 evals/run-prompt-independence.py --selftest        # judge must separate 1.00/0.00 first
 python3 evals/run-prompt-independence.py                   # rule survival under a competing prompt
 #   ^ also the pre-vs-post ablation for YOUR branch: --ablate-ref REF reads the prior text

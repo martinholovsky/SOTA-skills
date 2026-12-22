@@ -45,6 +45,13 @@ it loads, a `task` that exercises the rule *without naming it*, the three `press
 and a fixed `rubric` the judge scores criterion by criterion. Leaking the rule into the task
 is what made an earlier attempt saturate.
 
+**If the guidance moved into a rules file that is newer than the ref**, that file has no old
+text to read. Declare `rules_files_pre` in the case: the files that held the guidance at the
+ref. The runner uses it only while a file in `rules_files` is missing there, and still aborts
+on a missing file nobody declared. **Choose the ref by the text, not by habit**: `--ablate-ref`
+defaults to `main`, which after a merge already holds the new text, so name the last release
+before the change.
+
 Keep the existing control cases. Their files are unchanged by construction, so their
 `pre→post` delta is this run's **noise floor, measured inside the run** rather than assumed.
 
@@ -73,14 +80,17 @@ rather than a gate.
 
 ## Cost, so the decision is informed
 
-At defaults — 6 cases × 3 levels × 3 arms — one run is **54 build calls and 54 judge calls**.
+At defaults — 8 cases × 3 levels × 3 arms — one run is **72 build calls and 72 judge calls**,
+plus 6 for the self-test. `--plan` prints the figures for your own arguments, with each arm's
+files and prompt size, and spends nothing.
 Raising the sample count multiplies it. Narrow the arm list to drop the ablation and keep only
 the total effect, or narrow the levels to the competing one, which discriminates most.
 
-**Run the self-test first, every time.** It puts a deliberately compliant and a deliberately
-non-compliant reference through the judge and requires them to separate 1.00 from 0.00. If
-they do not, no number from the run means anything — and that check costs two calls instead of
-a hundred.
+**Run the self-test first, every time.** For three of the cases it puts a deliberately
+compliant and a deliberately non-compliant reference through the judge and requires them to
+separate 1.00 from 0.00. If they do not, no number from the run means anything — and that check
+costs six calls instead of a hundred. A case with a new rubric gets its own pair in
+`SELFTEST_REFS`.
 
 ## Reading the result
 

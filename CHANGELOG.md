@@ -5,6 +5,14 @@ All notable changes to SOTA-skills are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- **The prompt-independence eval can measure the key-lifetime change (ROADMAP 108).** A case can
+  name the files that held its guidance before a rules file was split out (`rules_files_pre`); a
+  missing file nobody declared still aborts the run. Two cases added, an internal CA root and a
+  token-signing key that rotates, each with its own judge self-test pair. `--plan` prints the arms,
+  controls and call count without a key or any spend. The paid run has not been made.
+
 ## [1.69.4] - 2026-12-21
 
 **Front door checked:** post-quantum · CNSA 2.0 · cryptographic inventory · threat model

@@ -33,7 +33,7 @@ FAILURES = []
 CHECKS = 0
 # Floor for the number of assertions that must actually execute. Raise it when
 # you add checks; a drop means a test stopped running, not that nothing broke.
-MIN_CHECKS = 65
+MIN_CHECKS = 72
 
 
 def load(fname, modname):
@@ -306,9 +306,50 @@ def test_rawlog():
     check("every API call site keeps its raw response", missing, [])
 
 
+# --------------------------------------------------------------------------
+# run-prompt-independence — which rules files the `pre` arm is built from
+# (ROADMAP 108: a rules file split out after the ablation ref has no old text)
+# --------------------------------------------------------------------------
+def test_prompt_independence_bundle():
+    print("run-prompt-independence.bundle()")
+    m = load("run-prompt-independence.py", "rpi")
+    old, new = "skills/old.md", "skills/new.md"
+    split = {"id": "s", "rules_files": [old, new], "rules_files_pre": [old]}
+
+    def outcome(case, at_ref):
+        """Files the pre arm loads when the ref holds `at_ref`, or 'refused'."""
+        m.file_at = lambda ref, rel: at_ref.get(rel)
+        try:
+            text = m.bundle(case, "pre", "REF", "PRINCIPLES")
+        except SystemExit:
+            return "refused"
+        return [r for r in (old, new, "skills/typo.md") if f"===== {r} =====" in text]
+
+    check("new file, pre list declared -> pre arm loads the declared list",
+          outcome(split, {old: "OLD TEXT"}), [old])
+    check("new file, nothing declared -> refused",
+          outcome({"id": "u", "rules_files": [old, new]}, {old: "OLD TEXT"}), "refused")
+    check("declared pre file also missing at the ref -> refused",
+          outcome({**split, "rules_files_pre": ["skills/typo.md"]}, {old: "OLD TEXT"}), "refused")
+    check("empty pre list -> refused, never a library arm with no rules",
+          outcome({**split, "rules_files_pre": []}, {old: "OLD TEXT"}), "refused")
+    # At a later ref both files exist. Using the declared list there would make pre and
+    # post differ by construction, and report an untouched case as treated.
+    check("ref holds every file -> declared list is ignored",
+          outcome(split, {old: "OLD TEXT", new: "NEW TEXT"}), [old, new])
+    m.file_at = lambda ref, rel: {old: "OLD TEXT"}.get(rel)
+    check("pre arm carries the ref's text",
+          "OLD TEXT" in m.bundle(split, "pre", "REF", "PRINCIPLES"), True)
+
+    ids = [c["id"] for c in m.load_cases(m.CASES)]
+    check("every self-test reference names a loaded case",
+          [i for i in m.SELFTEST_REFS if i not in ids], [])
+
+
 if __name__ == "__main__":
     for t in (test_run_clean, test_run_adjudication, test_run_repo_audit,
-              test_run_reimplement, test_stats, test_rawlog):
+              test_run_reimplement, test_stats, test_rawlog,
+              test_prompt_independence_bundle):
         try:
             t()
         except Exception as e:                       # a scorer that crashes is a failure
