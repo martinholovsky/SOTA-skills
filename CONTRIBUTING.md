@@ -804,6 +804,8 @@ CI scans the full git history, the pre-commit hook scans each commit.
     quoted `<Tag>` in a probe is pattern text and runs as written; only an unquoted `<name>` operand
     is replaced with a file called `empty`. Git keeps no empty directory: give a case with no files a
     `.keep`. The baseline has been empty since 2026-10-27, so a new probe ships with fixtures.
+    If the probe is listed in `scripts/cwe/probe-map.json`, its new id must be mapped again after reading
+    both trees: the bad one holds that CWE, the good one does not (`gen-cwe-crosswalk.py`, ROADMAP 103).
     A **known limitation** is recorded as a case too, never as prose: `todo-bad/` is a defect the
     probe misses today (it must still print nothing) and `todo-ok/` a correct tree it flags today
     (it must still print). Neither fails while the limitation holds; the day one stops holding,

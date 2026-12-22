@@ -1,0 +1,351 @@
+{
+ "sota-c-cpp": {
+  "20": [
+   "04-security#8f9174ad2b",
+   "03-undefined-behavior#bd523b9528"
+  ],
+  "78": [
+   "04-security#4b3f3d3bfc"
+  ],
+  "89": [
+   "04-security#e741faf967",
+   "04-security#48418f5565"
+  ],
+  "94": [
+   "04-security#9efa50b6b8"
+  ],
+  "120": [
+   "02-memory-safety#ec3c3dd1e9",
+   "04-security#f7ad894dd5"
+  ],
+  "125": [
+   "04-security#d0ddaec16a",
+   "02-memory-safety#7ecaf25b6a"
+  ],
+  "200": [
+   "04-security#b247af8aa5",
+   "04-security#1c217d142f"
+  ],
+  "416": [
+   "02-memory-safety#ea296130c8",
+   "02-memory-safety#af5b7ddc7b",
+   "02-memory-safety#e90d547a46"
+  ],
+  "476": [
+   "02-memory-safety#014da73269"
+  ],
+  "770": [
+   "04-security#b030d4040c"
+  ],
+  "787": [
+   "04-security#e270d3c890",
+   "02-memory-safety#d878c6d0ef"
+  ],
+  "918": [
+   "04-security#846b0e7a7f"
+  ]
+ },
+ "sota-dotnet": {
+  "22": [
+   "04-security#655395021f",
+   "04-security#1a80223cfe"
+  ],
+  "78": [
+   "04-security#f9a3d5342b"
+  ],
+  "79": [
+   "04-security#28e2cb86f5"
+  ],
+  "89": [
+   "04-security#d03bbb5b41",
+   "04-security#c0228037c9",
+   "04-security#4da554868b"
+  ],
+  "94": [
+   "04-security#bc21789612"
+  ],
+  "200": [
+   "04-security#49e1d54f61",
+   "04-security#65fe5a5bf5"
+  ],
+  "306": [
+   "04-security#24e29325be"
+  ],
+  "352": [
+   "04-security#5c021fb074",
+   "04-security#c5636c0331"
+  ],
+  "476": [
+   "01-idioms#e477d8bf4b"
+  ],
+  "502": [
+   "04-security#b71287e25a",
+   "04-security#b38668eb0c",
+   "04-security#25ac656f1c",
+   "04-security#9ab4d4b914"
+  ],
+  "770": [
+   "02-design-api#59c0a5207f",
+   "02-design-api#fe3a337dfc"
+  ],
+  "862": [
+   "04-security#4b820e146f",
+   "04-security#27c484abfb"
+  ],
+  "918": [
+   "04-security#df0fff2161"
+  ]
+ },
+ "sota-golang": {
+  "22": [
+   "05-security#728a16093e",
+   "04-http-services#7a083eb4f5"
+  ],
+  "78": [
+   "05-security#55e9995f25"
+  ],
+  "79": [
+   "05-security#48b31f4e65",
+   "05-security#5404cb9185"
+  ],
+  "89": [
+   "05-security#e16040b98a",
+   "05-security#2e1390bcd2",
+   "05-security#75f2499450"
+  ],
+  "94": [
+   "05-security#e0a4e0efa8"
+  ],
+  "200": [
+   "04-http-services#cf8f5af30f"
+  ],
+  "352": [
+   "04-http-services#d71ac90bdd"
+  ],
+  "502": [
+   "05-security#ffa4e0e20e"
+  ],
+  "770": [
+   "04-http-services#b1d5114313",
+   "01-errors#caf2b8e680",
+   "03-concurrency#59a01d54f1"
+  ],
+  "863": [
+   "04-http-services#e687e0c5a5"
+  ],
+  "918": [
+   "05-security#ad60527db2"
+  ]
+ },
+ "sota-javascript-typescript": {
+  "78": [
+   "08-process-and-outbound#7d60672187",
+   "08-process-and-outbound#70c8a7b24a"
+  ],
+  "79": [
+   "05-security#03e7ee7164",
+   "05-security#82f6500183",
+   "05-security#46a4937d89",
+   "05-security#8a282da9dd"
+  ],
+  "89": [
+   "08-process-and-outbound#78b666176f",
+   "08-process-and-outbound#23f6d130d7"
+  ],
+  "94": [
+   "05-security#d1934fe27d",
+   "05-security#149cb07b30"
+  ],
+  "200": [
+   "05-security#0ffa265f83"
+  ],
+  "434": [
+   "05-security#9e379cdb69"
+  ],
+  "502": [
+   "08-process-and-outbound#ea4fecc8f0"
+  ],
+  "770": [
+   "04-node-backend#90653b4147"
+  ],
+  "918": [
+   "08-process-and-outbound#ac998066f1"
+  ]
+ },
+ "sota-jvm": {
+  "22": [
+   "04-security#fc704886bd",
+   "04-security#2ccf2fe2dd"
+  ],
+  "78": [
+   "04-security#f5233676f3"
+  ],
+  "89": [
+   "04-security#643cd43aa7",
+   "04-security#ff9270b371",
+   "04-security#e44714bf9c"
+  ],
+  "94": [
+   "04-security#b1c4893532"
+  ],
+  "200": [
+   "04-security#949d7c32c7",
+   "04-security#29ee69ccfd"
+  ],
+  "352": [
+   "08-web-layer#7da289fc0b",
+   "08-web-layer#87c8b7a2a2"
+  ],
+  "434": [
+   "04-security#96a0c0a934"
+  ],
+  "502": [
+   "04-security#9a837af3ea",
+   "04-security#bea6d77eac",
+   "08-web-layer#ecab334254"
+  ],
+  "770": [
+   "03-concurrency#b8df917692",
+   "01-idioms#4c0bed07e4"
+  ],
+  "862": [
+   "08-web-layer#cfb388e868"
+  ]
+ },
+ "sota-php": {
+  "22": [
+   "03-files-deserialization-ssrf#81e3a3d27f",
+   "03-files-deserialization-ssrf#0c494f52c9"
+  ],
+  "78": [
+   "02-injection#d68cfc0977",
+   "02-injection#8c4d1d8574",
+   "02-injection#d2d2887b0c"
+  ],
+  "79": [
+   "02-injection#40feb4d9d1",
+   "02-injection#fa762f99c1",
+   "02-injection#d29f316dd2",
+   "02-injection#cfecbe2c5e"
+  ],
+  "89": [
+   "02-injection#cdc0e4fb2c",
+   "02-injection#a53114283b",
+   "02-injection#e1e4e33b7a",
+   "02-injection#87ebc2b430"
+  ],
+  "94": [
+   "02-injection#293e43da5d",
+   "02-injection#04ed494dcf"
+  ],
+  "200": [
+   "04-sessions-auth-web-hardening#3753d72570",
+   "04-sessions-auth-web-hardening#2be7aa1120"
+  ],
+  "352": [
+   "04-sessions-auth-web-hardening#daf4d34dda",
+   "04-sessions-auth-web-hardening#cd5f4d9943"
+  ],
+  "434": [
+   "03-files-deserialization-ssrf#96a440049d",
+   "03-files-deserialization-ssrf#22cd3923ea"
+  ],
+  "502": [
+   "03-files-deserialization-ssrf#93ff386108",
+   "03-files-deserialization-ssrf#0d262e4c02"
+  ],
+  "862": [
+   "02-injection#cd3f7eea64"
+  ],
+  "918": [
+   "03-files-deserialization-ssrf#1e67969e78"
+  ]
+ },
+ "sota-python": {
+  "22": [
+   "05-security#2c59aeea65",
+   "05-security#45fe799a3f"
+  ],
+  "78": [
+   "05-security#89aee8f59f",
+   "05-security#56f5081e67"
+  ],
+  "79": [
+   "05-security#46fc494b71",
+   "05-security#8f5892eca0"
+  ],
+  "89": [
+   "05-security#947d6ded11",
+   "05-security#a4a568a7da",
+   "05-security#1e0ca4a48d"
+  ],
+  "94": [
+   "05-security#9bf0759887"
+  ],
+  "502": [
+   "05-security#d1dcb75b92",
+   "05-security#f1915b222e",
+   "05-security#60692315e1",
+   "05-security#161a23075c"
+  ],
+  "770": [
+   "05-security#e030ae2306",
+   "05-security#548ac1f4d5",
+   "04-async#3a60fd1337"
+  ],
+  "918": [
+   "05-security#2237d3c0d7"
+  ]
+ },
+ "sota-ruby": {
+  "22": [
+   "02-security#6622bd8af6",
+   "02-security#7c33b9bd1a",
+   "02-security#edb33af4fd",
+   "03-web-hardening#7da6392669"
+  ],
+  "78": [
+   "02-security#7d6c412529",
+   "02-security#926002d6cc",
+   "02-security#e4b26ff48a",
+   "02-security#c1673eb39e"
+  ],
+  "79": [
+   "03-web-hardening#6f7887d3f0"
+  ],
+  "89": [
+   "02-security#8e2cbf9b04",
+   "02-security#a16790275d",
+   "02-security#fae6bb930b",
+   "02-security#2c52cacfcc"
+  ],
+  "94": [
+   "02-security#455b0254c2",
+   "02-security#c585eacd62"
+  ],
+  "200": [
+   "03-web-hardening#5b2469a7da"
+  ],
+  "352": [
+   "03-web-hardening#a339a3969f",
+   "03-web-hardening#fdd557ccc8"
+  ],
+  "502": [
+   "02-security#192818e08b",
+   "02-security#005bf06baf",
+   "02-security#a675f6bf57"
+  ],
+  "770": [
+   "01-language-idioms#ab7b451672"
+  ],
+  "918": [
+   "03-web-hardening#37bf858146",
+   "03-web-hardening#5aa286c11b"
+  ]
+ },
+ "sota-rust": {
+  "200": [
+   "05-security-supply-chain#37e3836a11"
+  ]
+ }
+}
