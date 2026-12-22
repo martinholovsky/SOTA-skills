@@ -355,6 +355,8 @@ audit STRAT-HIGH-2).
   runner **aborts** if no case differs, because then the ablation measures nothing.
   A rules file split out after the ref needs `rules_files_pre` in the case, naming the files that
   held its text there; an undeclared missing file still aborts (2026-12-22, ROADMAP 108).
+  **It does not report builds cut off at its 6,000-token cap**: 16 of 72 were, in the 2026-12-22 run. Count
+  `finish_reason: length` in the raw log before reading a small difference.
   `--selftest` puts a compliant and a non-compliant reference through the blind judge, for each
   of three cases (pi01, pi07, pi08), and requires 1.00 / 0.00 — all four guards (judge separation, ablation, empty case set, the
   operating-principles extraction) were **watched to fail with exit 1** before the first

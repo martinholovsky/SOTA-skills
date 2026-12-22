@@ -17,7 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   name the files that held its guidance before a rules file was split out (`rules_files_pre`); a
   missing file nobody declared still aborts the run. Two cases added, an internal CA root and a
   token-signing key that rotates, each with its own judge self-test pair. `--plan` prints the arms,
-  controls and call count without a key or any spend. The paid run has not been made.
+  controls and call count without a key or any spend.
+- **Measured: 1.69.4's key-lifetime wording changes the reasons a model gives, not the algorithm it picks**
+  ([KEY-LIFETIME](evals/results/2026-12-22/KEY-LIFETIME.md)). Answers that tie a token key's algorithm to its
+  30-day replacement went from 0 of 3 to 3 of 3 on Sonnet 4.6 and from 1 to 15 of 15 on a local Qwen4 35B. The
+  advice for long-lived keys did not spread to the short-lived one.
 - **Corrected: the NIST dates for retiring today's public-key algorithms** (`sota-code-security`
   rules/24 §1). 1.69.4 quoted the draft of NIST IR 8547. The final (October 2026) deprecates every
   quantum-vulnerable strength after 2030, P-256 and P-384 included, not only the 112-bit ones, and
