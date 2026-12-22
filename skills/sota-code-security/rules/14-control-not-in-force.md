@@ -149,7 +149,7 @@ scheduled job on a disabled schedule, a hook registered under a lifecycle event
 the tool no longer emits, a policy scoped to a label nothing carries.
 
 The tell is in the run history, not the config: **all-skipped is not all-green,
-but every dashboard renders it the same way.** So verify a gate on two axes,
+but every dashboard renders it the same way.** So verify a gate on three axes,
 not one:
 
 - **Has it ever executed?** Read real run history (`gh run list`, the pipeline's
@@ -158,6 +158,7 @@ not one:
 - **Has it ever rejected anything?** A gate with executions but no failures has
   still never been observed doing its job (§1's falsification question, and
   [`sota-testing` rules/09](../../sota-testing/rules/09-security-testing.md) — watch a security test fail before trusting it).
+- **Did it execute in *this* run?** A check, dry-run or plan mode can skip the verifier itself, so count its executions before quoting the green. Reproduced 2026-12-22 on ansible-core 2.22.1, two files that differ: under `--check` the `command` comparison was skipped and the play exited 0 with `skipped=2`, the only trace left when `display_skipped_hosts = false`. `check_mode: false` on the read-only comparison made the same run fail, correctly.
 
 One platform mechanic makes this actively worse than uninformative. On GitHub, a
 **skipped job reports its status as *Success*** and "will not prevent a pull
@@ -166,7 +167,7 @@ request from merging, even if it is a required check"
 checked 2026-08-04) — so a required gate whose `if:` condition stops matching
 goes *green*, not pending. Read job conclusions, never the merge button.
 
-State the sample when reporting either: "no non-skipped run in the last N" is a
+State the sample when reporting the first two: "no non-skipped run in the last N" is a
 bounded observation, not "never". A single-name search compounds this — see
 [`sota/rules/03-audit-findings.md`](../../sota/rules/03-audit-findings.md) on absence claims.
 
@@ -315,7 +316,7 @@ without logging (linux-pam `modules/pam_faillock/pam_faillock.c`, master `584ef2
 that runs PAM as the user, and 0755 recorded 3. `su` and `sudo` tests passed both ways, because
 they run PAM as root. Census the callers **by principal**, and test from the least-privileged one,
 read through an observer that is not itself a caller: a `sudo` read of the tally ran the
-module's success path and cleared it. Least-privileged is not the only arm that can differ: a privilege can be **held but disabled**. Microsoft documents LocalSystem holding `SeSecurityPrivilege` disabled, and the system checking that a held privilege is *enabled*; field-reported 2026-10-25 (not reproduced here), an audit-policy write passed from an elevated admin session and failed as LocalSystem until the code enabled the privilege around the call. Keep one gate run **as the production principal** (on Windows, a one-shot scheduled task as SYSTEM).
+module's success path and cleared it. Least-privileged is not the only arm that can differ: a privilege can be **held but disabled**. Microsoft documents LocalSystem holding `SeSecurityPrivilege` disabled, and the system checking that a held privilege is *enabled*; field-reported 2026-10-25 (not reproduced here), an audit-policy write passed from an elevated admin session and failed as LocalSystem until the code enabled the privilege around the call. Keep one gate run **as the production principal** (on Windows, a one-shot scheduled task as SYSTEM). **The caller's sandbox counts as part of the principal**: measured 2026-12-22 on Debian 13 as root, `pam_faillock` with `deny=3` inside a unit with `ProtectSystem=strict`. With no tally file yet, four wrong passwords were never counted and the right one then logged in; with a tally left by an earlier failure, the right password failed with a system error. `ReadWritePaths=` on the tally directory restored the lockout.
 
 This is [`rules/15`](15-instruments-and-guards.md) §3's "verify per target, not once" pointed the other way:
 there the population belongs to a **guard** and you inject a defect per member;

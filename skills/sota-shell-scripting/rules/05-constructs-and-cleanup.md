@@ -171,6 +171,10 @@ machine where you *test* the safety is the only machine that has it.
   `find . -type f` excludes them for the same reason; `find . -type l` finds them.
 - **`--follow-symlinks` is GNU-only**, so a script that needs it is a script that has just
   become non-portable — say so in a comment rather than discovering it on a BSD runner.
+- **Pick a delimiter that is in neither the pattern nor the replacement** (`s{…}{…}` in perl, `s#…#…#`).
+  An escaped delimiter does not save you: `\|` under `s|…|…|` is alternation in perl and in `sed -E`
+  (BSD and GNU, reproduced 2026-12-22), so the edit lands on another line at exit 0. Afterwards,
+  read `git diff` and check that only the lines you meant have changed.
 - **`git status` shows this as `T` (typechange), not `M`** — one character apart in a list
   you are skimming, and the only signal you get.
 
@@ -275,6 +279,9 @@ unrelated unmatched quote further down stopped zsh before it ran them.
 - `printf` over `echo` for any variable data: `echo` behavior with `-n`, `-e`, and
   backslashes is implementation-defined (dash interprets escapes by default; a variable
   that *is* `-n` vanishes). `printf '%s\n' "$var"` is exact (SC2028 hints at this).
+- **A function that redirects its own stdin (`<file`, `sudo -S <pw`) replaces whatever is piped into
+  it.** The data is dropped and the command exits 0 (reproduced 2026-12-22 in bash and zsh: 0 bytes
+  written, 8 without the redirect). Pass the data through a file or a second descriptor.
 - `local` for every function variable (SC2034 finds unused leaks); remember the SC2155
   split-declaration rule from [`rules/01`](01-safety-baseline.md) §2.
 - `readonly` (or `declare -r`) for constants and config resolved at startup — catches
@@ -388,7 +395,8 @@ users run `#!/usr/bin/env bash` on a stock Mac gets bash 3.2 whatever their logi
       **BSD** sed refuses — so a macOS developer sees the safe behaviour and CI does not.
       Never rely on the refusal; enumerate regular files instead
       (`git ls-files -s | awk '$1=="100644"{print $4}'`, or `find -type f`), and remember
-      `git status` reports this as `T`, not `M`.
+      `git status` reports this as `T`, not `M`. Does any substitution escape its own delimiter
+      (`s|a\|b|…|`)? Change the delimiter, and read the diff.
 
 - [ ] **Scripts that resolve their own root guard their entry point** (§3a) —
       `[[ ${BASH_SOURCE[0]} == "$0" ]] && main "$@"` — so a caller can source them to test one

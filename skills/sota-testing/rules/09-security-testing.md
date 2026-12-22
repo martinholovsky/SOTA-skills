@@ -35,6 +35,10 @@ skills.
   the outcome ([`sota-code-security` rules/12](../../sota-code-security/rules/12-verifying-the-verifier.md) §1). Measured 2026-10-27 with a toy forward
   proxy and the metadata address, which the host could not reach: denying, it answered 407;
   with the deny rule removed, 504. `!= 200` passed both arms, `== 407` only the real one.
+- **An assertion on a tool's failure must tell "different" from "did not run".** `cmp`, `diff` and
+  `grep` exit 1 for a difference or no match, 2 or more for an error, and 127 when missing;
+  `|| fail` and `! cmd` treat all of them alike, so with no `cmp` on PATH `! cmp -s a b && ok`
+  passes. Branch on the status you mean, or compare hashes.
 - **…and every enforcement control still needs one allow case.** Negative-only is
   the right emphasis and the wrong totality: a cap, quota, filter, allowlist or
   policy that refuses *everything* passes every negative test you can write. Pair

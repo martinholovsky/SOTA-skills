@@ -138,9 +138,9 @@ ABI v7 (kernel 6.15+) emits `LANDLOCK_ACCESS` denial records via the audit
 subsystem — wire them into detection; ABI v8 (kernel 7.0) adds
 `LANDLOCK_RESTRICT_SELF_TSYNC` to apply a ruleset across all threads of the
 process; ABI v9 (kernel 7.1) adds pathname-UNIX-socket scoping
-(`LANDLOCK_ACCESS_FS_RESOLVE_UNIX`); mainline (as of 2026-09-26) adds v10 (UDP
-bind/connect-send + quiet rule logging) and v11 (`LANDLOCK_RESTRICT_SELF_NO_NEW_PRIVS`)
-— check the landlock(7) VERSIONS table for the kernels shipping them.
+(`LANDLOCK_ACCESS_FS_RESOLVE_UNIX`); ABI v10 (kernel 7.2) adds UDP bind/connect-send
+and quiet rule logging; v11 (7.3) adds `LANDLOCK_RESTRICT_SELF_NO_NEW_PRIVS`; v12 (7.4)
+adds capability and namespace restrictions — check the landlock(7) VERSIONS table for the kernels shipping them.
 
 ```c
 // HANDLE every right (R4.2) — an unhandled right stays allowed. Then clear the bits the
@@ -307,7 +307,10 @@ seccomp if a TTY is required).
 `SystemCallFilter=@system-service` minus `@privileged @resources @mount`,
 `CapabilityBoundingSet=`, `NoNewPrivileges=yes`, `UMask=0077`. Verify with
 `systemd-analyze security <unit>` — target "OK"/low exposure score; >8.0 on a
-network-facing service is a finding.
+network-facing service is a finding. **A unit that loads modules with their own state (PAM,
+NSS) needs that state's path in `ReadWritePaths=`**: under `strict`, a lockout tally the
+unit cannot write stops counting, or fails the right password
+([`sota-code-security` rules/14](../../sota-code-security/rules/14-control-not-in-force.md) §6).
 
 ## 8. Host kernel attack-surface sysctls (sandbox hosts)
 
@@ -389,7 +392,7 @@ do not change the boundary class.
       CPU quota (§7).
 - [ ] systemd services: `systemd-analyze security` exposure reviewed (above 8.0 on a
       network-facing service is a finding); the R7.4 set applied or deviations
-      justified (§7).
+      justified; state paths of loaded PAM/NSS modules writable, tested from inside the unit (§7).
 - [ ] Sandbox hosts apply the R8.1 sysctl baseline (esp. unprivileged BPF,
       userfaultfd, ptrace_scope, perf_event_paranoid) and restrict on-demand
       module autoloading; deviations documented (§8).

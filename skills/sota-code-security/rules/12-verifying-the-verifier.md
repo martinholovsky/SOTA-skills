@@ -64,9 +64,10 @@ Two traps that make step 3 lie:
   ran. Force the dependency present (monkeypatch the availability check) so the
   control is actually exercised.
 - **The mutation did not take.** Commonest cause first, because it is not an environment
-  fault at all: **the substitution matched nothing.** A regex that does not match, a `sed`
-  delimiter colliding with a character in the pattern (`s|…|…|` against a pattern
-  containing `|`), an edit tool that no-ops. Then the environmental ones — editable
+  fault at all: **the substitution matched nothing** (a wrong regex, an edit tool that
+  no-ops), **or it matched somewhere else**: under `s|…|…|`, perl and `sed -E` read `\|` as
+  alternation, rewrite the first place either half matches, and exit 0. The presence check
+  below passes there, so read the diff. Then the environmental ones — editable
   installs, copied/rsync'd trees, stale bytecode, cached images — and a **formatter
   reflow**, where a multi-line revert silently matches nothing because
   `ruff format`/`black`/`prettier` folded the target onto one line.

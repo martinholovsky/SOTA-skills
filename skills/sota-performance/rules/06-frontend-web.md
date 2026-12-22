@@ -105,7 +105,7 @@ const RichTextEditor = lazy(() => import("@acme/editor"));
 <Suspense fallback={<EditorSkeleton />}>{editing && <RichTextEditor />}</Suspense>
 ```
 - Preload likely-next chunks on idle/hover (`rel="prefetch"`, router
-  prefetching) so splitting doesn't add interaction latency.
+  prefetching) so splitting doesn't add interaction latency; whole pages: §9.
 - Don't over-split: hundreds of tiny chunks add request overhead and waterfall
   depth even on h2/h3; group by route/feature (~30–100 KB chunks).
 - Barrel files (`index.ts` re-exporting a directory) defeat tree-shaking in
@@ -225,6 +225,43 @@ Lab-test with throttling (Lighthouse's default is throttled mobile for a
 reason); a page that's "instant" unthrottled and 6 s on slow 4G is a 6 s page
 for a real cohort of users.
 
+## 9. Speculative navigation: prefetch and prerender
+
+A `<script type="speculationrules">` block asks the browser to fetch or fully render the next page
+before the click. It is an enhancement: a browser without it navigates as before.
+
+- **Support differs by action** (MDN browser-compat-data, read 2026-12-22). Prefetch and
+  prerender: Chrome. **Prefetch only: Safari since 27.3**, and Firefox in preview builds, for URL
+  lists alone. So budget LCP for a normal navigation.
+- **Prefetch broadly, prerender sparingly.** Prefetch downloads the document only. Prerender also
+  runs its JavaScript and loads its subresources in a hidden tab, for a cost near that of an iframe.
+- **Start at `eagerness: "moderate"`** (hover) or `"conservative"` (pointer down) for link rules;
+  `"immediate"` over a whole page spends the user's data and your origin's capacity on guesses.
+- **Exclude every GET with a side effect** (sign-out, add to cart, language switch, a page that
+  sends a one-time code or uses up a quota): the server acts when the page is *guessed*. Better,
+  make it a POST. The server sees `Sec-Purpose: prefetch` (`prefetch;prerender` when rendering),
+  and a non-2xx answer cancels it.
+- **Do not count or store a view that has not happened.** Hold analytics, ad impressions and
+  storage writes while `document.prerendering` is true, and run them on `prerenderingchange`.
+- **A speculated page can be stale or belong to the wrong session** (rendered signed out, or with
+  an empty cart). Refresh it on activation, or send `Clear-Site-Data: "prefetchCache",
+  "prerenderCache"` from the sign-in, sign-out and cart responses.
+- **A strict CSP blocks the inline block** until `script-src` has a nonce, a hash or
+  `'inline-speculation-rules'`. Never add `'unsafe-inline'` for it.
+
+```html
+<!-- links on this site, on hover, except those that change state -->
+<script type="speculationrules" nonce="{{nonce}}">
+{"prefetch": [{"eagerness": "moderate", "where": {"and": [
+  {"href_matches": "/*"},
+  {"not": {"href_matches": ["/logout", "/cart/add*", "/lang/*"]}},
+  {"not": {"selector_matches": "[rel~=nofollow]"}}]}}]}
+</script>
+```
+
+Sources: MDN "Speculative loading" and `<script type="speculationrules">`, Chrome's "Prerender
+pages" guide (all read 2026-12-22). None of this was measured here.
+
 ## Audit checklist
 
 - [ ] Field CWV (CrUX/RUM) at p75 per key page: LCP ≤ 2.5 s, INP ≤ 200 ms,
@@ -259,3 +296,6 @@ for a real cohort of users.
       laptop Lighthouse runs only? Lab runs throttled? `preconnect` held to
       2–3 critical origins and `preload` to provably late-discovered
       resources (§8)?
+- [ ] Speculation rules, where used: state-changing GETs excluded, analytics and storage held
+      until activation, caches cleared on sign-in/out and cart changes, no `immediate` over all
+      links, and no `'unsafe-inline'` added for them (§9)?
