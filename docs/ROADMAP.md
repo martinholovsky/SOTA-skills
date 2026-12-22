@@ -10,6 +10,8 @@ release. The 2026-07-01 cycle is fully executed and kept below as history.
 
 ### Actionable next-session priorities
 
+Status checked: 2026-12-22 at b35dc2e6 (this section only; `scripts/project-status-check.py` lists later commits that touch what it names)
+
 Ordered by what a session can actually move. **Two items closed 2026-09-01 and both taught the
 same lesson**: a claim nobody re-tests stops being true quietly. **It happened three more times on 2026-09-06**, in one
 pass over this very table: two rows asked for work that was already done, and one declared a
@@ -29,11 +31,11 @@ one drifted three times in a single session (items 12, 32's follow-up, and 38).
 | P | Item | What a session would do first | Cost | Blocked on |
 |---|---|---|---|---|
 | **1** | **Use the library on real work and write a field brief** (not a roadmap row) | Build or audit something real with `sota-*` loaded, then report every defect it did *not* prevent | a session | nothing — this is the highest-yield input available |
-| **2** | **Item 108** — does the key-lifetime wording change what a model does | Run `--selftest`, then the run against `v1.69.3`: the runner and the two new cases are ready | an hour, plus paid model calls | the operator confirms the API spend |
+| **2** | **Item 108** — does the key-lifetime wording change what a model does | Run `evals/run-prompt-independence.py` with `--selftest`, then against `v1.69.3`: the runner and the two new cases are ready | an hour, plus paid model calls | the operator confirms the API spend |
 | **3** | **Item 109** — ten skills and hook edits, written and waiting | Section 1 of [skill-edits-pending.md](skill-edits-pending.md): the NIST dates in rules/24 are out of date | a session | the operator says "edit under skills" |
 | **4** | **Item 104** — Anthropic's plugin directory | Nothing until the organisation's directory verification is decided; then the six steps in its row | a session | the operator's organisation |
-| **5** | **Item 103** — CWE-mapped secure coding, validated per language | Phase 2: a bad/good fixture per Top 25 CWE × language, so a `rule` cell means a probe tells them apart | a session per phase | nothing |
-| **6** | **Item 107** — READMEs layered by audience, with diagrams, kept current | Draft the layered structure against two of the operator's real READMEs, then test each layer on its reader | a session, then a measurement | nothing |
+| **5** | **Item 103** — CWE-mapped secure coding, validated per language | Phase 2: a bad/good fixture per Top 25 CWE × language, so a `rule` cell in [cwe-crosswalk.md](cwe-crosswalk.md) means a probe tells them apart | a session per phase | the fixtures: nothing; the CWE ids in each rule's checklist: the operator says "edit under skills" |
+| **6** | **Item 107** — READMEs layered by audience, with diagrams, kept current | Nothing until the operator has reviewed the four READMEs rewritten to the draft, one of them this repository's `README.md`; then a non-engineer reader test, then the guidance | a session, then a measurement | the operator's review and a reader |
 | — | **The deferred rows in [ADOPTION-LOG.md](ADOPTION-LOG.md)** | Nothing: read their own trigger ledgers rather than re-searching | — | a second implementation |
 
 **Plan of 2026-10-25, approved by the operator, in execution order.** It came out of a second
