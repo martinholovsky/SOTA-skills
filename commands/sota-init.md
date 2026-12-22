@@ -55,6 +55,7 @@ positive control in the same command as each absence search: a file you know exi
 | Agent file | `AGENTS.md`, `CLAUDE.md`, `CLAUDE.local.md`, and what each actually contains |
 | Where project data lives | a section with that title in the agent file (`sota-docs-workflow` rules/06 §2) |
 | Toolchain | a `## Toolchain` table in the agent file (`sota-devsecops` rules/17 §17.1), and the native pin files: `.tool-versions`, `mise.toml`, `.python-version`, `.nvmrc`, `go.mod`, `rust-toolchain.toml`, `global.json`, `engines` in `package.json` |
+| Current status | `python3 <library>/scripts/project-status-check.py`: its status (`declined`, `external`, `current`, `missing`, `unlinked`, `broken`, `unchecked`, `unscoped`, `stale`) and any page it found |
 | README, CHANGELOG | present at the root |
 | Threat model | `python3 <library>/scripts/threat-model-check.py`: its status (`no-code`, `declined`, `missing`, `unlinked`, `unpinned`, `stale`, `current`) and the model path it found |
 | PR template | `.github/pull_request_template.md`, `.github/PULL_REQUEST_TEMPLATE/`, `docs/pull_request_template.md` or a root `pull_request_template.md` (GitHub's locations; other hosts have their own), and whether it has a `## Security notes` section |
@@ -86,6 +87,13 @@ Then ask, in one message, only what you cannot decide:
   (`sota-threat-modeling` rules/05 §1). With it, offer the PR template's `## Security notes`
   section (`sota-threat-modeling` rules/05 §5), which is how later changes say whether they
   touched a re-model trigger.
+
+- **Where current status lives**: what works, what is next, what waits on the user. The check says
+  `unlinked` when a page with a usual name exists: propose the line that names it, and ask which one
+  when there are several. Look for a page with an unusual name before believing `missing`. Offer a
+  new `docs/PROJECT-BRIEF.md` **only when no page holds status**, because a brief beside a roadmap is a
+  second copy that goes stale. Kept in an issue tracker, or not wanted: record that instead
+  (`Current status: kept outside this repository (<where>)`, or `declined <date>: <reason>`).
 
 Do not start step 3 until the user agrees to the plan. A decline is decided: do not ask again
 in the same session.
@@ -141,13 +149,22 @@ the agent file, shown to the user first.
    create `.github/pull_request_template.md` with the `sota-threat-modeling` rules/05 §5 block;
    if one exists without the section, show the block and append it only on a yes.
    Re-run the check; it must print `current`.
-7. **README and CHANGELOG**, only if missing: a README with what the project is, a quickstart
+7. **Current status**, as agreed in step 2: add `Current status: <path>` to the agent file, outside
+   the managed markers. That line is all the agent file holds about status: every agent loads the
+   file, so each finds the page, and nothing there goes stale. A new page is under a screen: what
+   works, what is next, what waits on the user, each line **checked against the repository** and
+   naming the file or folder it is about in backticks, since that is what the check compares later
+   commits with. Put `Status checked: <date> at <default-branch commit>` under the heading it vouches
+   for. For an existing page, add that line only after reading the section against the repository; if
+   that is more than this pass can do, leave it `unchecked` and say so in the report. In a repository
+   with no commits yet, add it after the first one.
+8. **README and CHANGELOG**, only if missing: a README with what the project is, a quickstart
    whose commands step 1 ran, and its honest status; a CHANGELOG with an `Unreleased` section.
-8. **Nothing else by default.** `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, an ADR
+9. **Nothing else by default.** `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, an ADR
    log and runbooks are created when their trigger fires (`sota-docs-workflow` rules/01 §8). Name
    any trigger that has already fired (public repository, outside contributors, a security
    surface, a decision being made) and offer that file alone.
-9. **CI**, only on the yes from step 2: invoke the `sota-devsecops` skill and read its
+10. **CI**, only on the yes from step 2: invoke the `sota-devsecops` skill and read its
    `rules/01` (pipeline security) first: actions pinned to a commit SHA, least-privilege
    `permissions:`, no secrets in pull-request workflows from forks. Then read `sota-devsecops` rules/16 §16.7
    and ask once whether the repository is private and which plan pays for its Actions minutes. In a

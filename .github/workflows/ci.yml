@@ -283,6 +283,15 @@ jobs:
         # characters in a commit subject.
         run: python3 scripts/threat-model-check.py --self-test
 
+      - name: Prove the project-status check tells its statuses apart
+        # scripts/project-status-check.py (/sota-close step 3c, /sota-init) reports whether the agent file
+        # names the page that holds current status, and whether later commits touched what it names. The
+        # self-test builds throwaway repositories with a known case for each status, the baseline that keeps
+        # a pull request's own status update from reading as stale, section scope, a typo in the path, a
+        # path outside the repository, a failed git command, and escaped control characters. It does not
+        # judge this repository's own page: a changelog entry would then fail every later pull request.
+        run: python3 scripts/project-status-check.py --self-test
+
       - name: Prove the Mermaid check fails on a broken diagram and on a broken renderer
         # scripts/check-mermaid.py (pre-commit here; projects copy it) renders every Mermaid block. The
         # self-test uses a stub renderer for extraction, file:line, a block that does not parse (exit 1),

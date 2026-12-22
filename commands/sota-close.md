@@ -205,6 +205,27 @@ only. Report its status line, then act on it:
 
 On an upstream you do not own (step 6's first guard), report the status and write nothing.
 
+### 3c. Is the project's current status still true?
+
+Run `python3 <library>/scripts/project-status-check.py` from the repository root. It is read only. It
+finds the page the agent file's `Current status:` line names, and lists the commits since that page was
+last checked which touch a path it names, or the changelog. Report its status line, then act on it:
+
+- **`declined` or `external`**: one line. For `external`, say the status kept elsewhere was not checked.
+- **`current`**: no later commit points at it, which is not proof that it is true. If **this session**
+  changed what works, what is next or what waits on the operator, update the page anyway.
+- **`stale`**: read each listed commit and correct the lines it made false. A path match is a lead.
+- **`unchecked`**: read the section against the repository, fix it, then add the check line.
+- **`unscoped`**: name the file or folder each line is about, in backticks.
+- **`missing`**, **`unlinked`** or **`broken`**: propose the line, once, in one question, as `/sota-init`
+  step 2 describes. A **No** is written as `Current status: declined <date>: <the operator's reason>`.
+
+After updating, write `Status checked: <today> at <the default-branch commit you checked against>`, in
+the **last** commit of the session's change: the check counts from the commit that wrote the line. Never
+write the id of the commit you are making (it does not exist yet) or of a branch commit (a rebase or
+squash merge replaces it). Verify each line against the repository, not from memory, and keep status on
+that one page: a copy in the agent file, the README or a memory note is the one that goes stale.
+
 ## 4. Validate by execution, not recall
 
 Every number you write in this pass is re-derived **now**, with the command shown next to it — and so is every aggregate status ("all", "every", "done", "none left"), including the ones step 3 already wrote into memory or a tracker.
