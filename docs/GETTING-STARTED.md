@@ -33,15 +33,18 @@ area of engineering, for example:
 There are 40+ skills in all. The full table is in the
 [Skills](SKILLS.md#skills) section.
 
-There is no program to run, no account and no telemetry. The library is plain text that your
-assistant reads at the moment it needs it.
+There is no account and no telemetry, and nothing to run in production. The rules are plain text
+that your assistant reads at the moment it needs them. Beside them come a few small scripts that run
+on your machine: the installer, and the hooks described below.
 
 ## Why you would want it
 
 **1. Your assistant stops dropping the boring but important parts.** In this project's own
-measurements, with a plain "build X" prompt the share of best practices that made it into the
-code rose from about 59% without the library to about 98% with it. The numbers and their
-method are in [Measured results](../evals/results/RESULTS.md).
+measurements, on 7 Python tasks with a plain "build X" prompt, the share of best practices that
+made it into the code rose from about 59% without the library to about 98% with it. Simply asking
+for "production-complete code", with no library, reached 86%; what was still missing was mostly
+security controls. The numbers and their method are in
+[Measured results](../evals/results/RESULTS.md).
 
 **2. It works for building *and* for reviewing.** Every skill has two modes:
 
@@ -56,10 +59,18 @@ instructions. Instead, a **router** skill called `sota` reads your request, deci
 areas it touches, and loads only those rule files. A request to add a login page loads the
 security and web rules. It does not load the Kubernetes rules.
 
-**4. The rules stay in force during long sessions.** On Claude Code the library installs a
-small **hook**: a script that runs on every message you send and reminds the assistant to
-route through the library. Your assistant therefore keeps applying the rules on turn 80, not
-only on turn 1.
+**4. The rules stay in force during long sessions.** On Claude Code the library installs small
+**hooks**: scripts that Claude Code runs at set moments. One runs on every message you send and
+reminds the assistant to route through the library, so it keeps applying the rules on turn 80, not
+only on turn 1. Others run:
+
+- **when a session starts**, to tell you about updates or a setup problem;
+- **after a code edit**, to name the rules file that fits what the code does;
+- **before a shell command**, where they can stop it or ask you first: a command your shell would
+  misread, the first signing command of a session, or a delete that touches your assistant's memory.
+
+The plugin turns them all on. The installer asks about each one, and each can be switched off
+([Setup options](SETUP-OPTIONAL.md)).
 
 **5. It does not make things up about versions.** Facts that change quickly, such as release
 versions and security advisories, are written so the assistant re-checks them at the source
@@ -166,8 +177,10 @@ against `sota-databases`".
 **Will it slow my assistant down or fill its memory?** Only a small amount. Only the rule
 files that match your task are loaded, and each file is kept to at most 500 lines for this reason.
 
-**Does it send my code anywhere?** No. The library is text files on your machine and never
-contacts any server. Your assistant itself works as it always does.
+**Does it send my code anywhere?** No. The rules are text files on your machine, there is no
+telemetry, and the hooks make no network calls. Two scripts contact GitHub, and only when you run
+them: `update.sh` downloads new versions, and `verify-setup.sh` reads your repository's CI history
+through the `gh` tool. Your assistant itself works as it always does.
 
 **Does it guarantee my code is secure?** No. It makes your assistant much more consistent
 about applying good practice, but it is guidance, not a guarantee. To have the rules enforced
