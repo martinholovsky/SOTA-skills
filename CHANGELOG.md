@@ -44,6 +44,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`sota-python` rules/03: `sys.stdin` needs an encoding too**, with a checklist probe. Eight of this
   library's own scripts had that bug. **`sota-docs-workflow` rules/01**: "delete stale docs" does not
   apply to dated records such as decisions and measurements.
+- **`SECURITY.md` says which versions are supported (the latest release) and that one person reviews
+  changes**, and what stands in for a second reviewer. `RELEASING.md` says what to do when a release is
+  bad or compromised. New pull requests start from a template. From the next release on, changelog
+  entries sit under Keep a Changelog's groups.
 - **The docs index is now `docs/README.md`, one line per document**, the form `sota-docs-workflow`
   rules/01 §6 recommends to every repository. It replaces `docs/INDEX.md`, whose 248 lines mostly
   restated what they linked to. Invariant 14 reads the new file for a release's front-door terms.

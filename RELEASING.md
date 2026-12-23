@@ -357,11 +357,39 @@ workflow from the Actions tab with that tag; an unchanged tree is a no-op.
   (e.g. `SOTA-skills-plugin`): `publish-plugin-dist.sh` already takes a REMOTE, and the workflow
   would need a token that may write to that repository only.
 
+## 5. When a release is bad
+
+A release is bad when it breaks an install, ships guidance that would cause harm, or carries
+something it should not. Everyone who updates gets it, so stop the spread first and explain after.
+
+1. **Go forward, never back.** Revert or fix on `main` through a pull request and cut the next
+   patch release. Do not move or delete the tag, and do not force `plugin-dist`: installs compare
+   version numbers, so a republished old version reaches nobody, and `publish-plugin-dist.sh`
+   refuses a downgrade.
+2. **Mark the bad release while the fix is on its way**: put "Do not use: <reason>, use vX.Y.Z" at
+   the top of its GitHub release notes, and mark the last good one as latest
+   (`gh release edit <good tag> --latest`).
+3. **Tell people who already have it** what to do, in the new CHANGELOG section: who is affected,
+   how to tell, and the command. For a clone: `git checkout <last good commit>` then
+   `./scripts/install.sh`, until the fix is out.
+4. **If someone else could have written to the repository** (a leaked token, an unknown commit or
+   tag, a workflow you did not start): revoke tokens and sessions and rotate the keys in
+   `.env` first. Then compare `plugin-dist`'s `SOURCE_COMMIT` and every tag with your own clone, and
+   read the account's security log. Only then release, and publish a security advisory
+   ([SECURITY.md](SECURITY.md)) that names the affected versions.
+5. **A leaked secret in a release** is rotated before anything else: deleting it from the tree
+   leaves it in the tag, the archive and every clone.
+
+Afterwards, add the check that would have caught it. Not rehearsed yet: written 2026-12-23.
+
 ## Pre-tag checklist
 
 - [ ] `./scripts/check-invariants.sh` passes
 - [ ] `VERSION` == `plugin.json` version == the tag you're about to push
-- [ ] CHANGELOG top entry is the new version, dated, with its link ref
+- [ ] CHANGELOG top entry is the new version, dated, with its link ref, and its entries sit under
+      Keep a Changelog's groups (`### Added`, `### Changed`, `### Deprecated`, `### Removed`,
+      `### Fixed`, `### Security`), from the first release after v1.69.4 on. Older sections stay as
+      they are. A security fix goes under `### Security` and links its advisory if it has one
 - [ ] `grep -ni '· \[\?unreleased' docs/ADOPTION-LOG.md` returns nothing — every
       adopted row carries the version it shipped in. Match the `· ` separator
       rather than the bare word (the file's own conventions section says

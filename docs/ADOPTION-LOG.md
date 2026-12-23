@@ -11074,3 +11074,5 @@ The verdict stands; the first search's scope was narrower than written.
 | No rule said `sys.stdin` uses the locale's encoding | **gap, adopted** with a probe and fixtures | `sota-python` rules/03 §5 (unreleased) |
 | shfmt is "non-negotiable" and not used here; no external link check; no troubleshooting page; no `--dry-run` for the installer | **not done**: each is a choice for the operator, none is a defect users hit | none |
 | A pre-versus-post measurement of the changed instructions (`docs/PROSE-REGRESSION.md`) | **DEFERRED — revisit trigger: the operator approves the API spend for a prompt-independence run.** Same run as the row in the entry above | none |
+| No supported-version policy, PR template or plan for a bad release (`sota-docs-workflow` rules/01 §8, rules/03 §2; `sota-devsecops` rules/02) | **verified, adopted**. The bad-release plan has not been rehearsed | `SECURITY.md`, `.github/pull_request_template.md`, `RELEASING.md` §5 (unreleased) |
+| The changelog does not use Keep a Changelog's groups (`sota-docs-workflow` rules/02 §6) | **adopted from the next release on**; old sections are not rewritten | `RELEASING.md` checklist (unreleased) |
