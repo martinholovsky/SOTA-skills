@@ -545,6 +545,22 @@
       ]
     },
     {
+      "from": "sota-api-design",
+      "to": "sota-code-security",
+      "weight": 11,
+      "targets": [
+        "rules/01 \u00a711",
+        "rules/01 \u00a75",
+        "rules/02",
+        "rules/03 \u00a75",
+        "rules/04 \u00a75",
+        "rules/05",
+        "rules/07 \u00a72.1",
+        "rules/14 \u00a76a",
+        "rules/24 \u00a71"
+      ]
+    },
+    {
       "from": "sota-code-security",
       "to": "sota-devsecops",
       "weight": 11,
@@ -575,21 +591,6 @@
         "rules/05",
         "rules/09",
         "rules/20 \u00a72"
-      ]
-    },
-    {
-      "from": "sota-api-design",
-      "to": "sota-code-security",
-      "weight": 10,
-      "targets": [
-        "rules/01 \u00a711",
-        "rules/01 \u00a75",
-        "rules/02",
-        "rules/03 \u00a75",
-        "rules/04 \u00a75",
-        "rules/05",
-        "rules/07 \u00a72.1",
-        "rules/14 \u00a76a"
       ]
     },
     {
@@ -3008,6 +3009,14 @@
     },
     {
       "from": "sota-api-design",
+      "to": "sota-identity-access",
+      "weight": 1,
+      "targets": [
+        "rules/01 \u00a75.1"
+      ]
+    },
+    {
+      "from": "sota-api-design",
       "to": "sota-testing",
       "weight": 1,
       "targets": [
@@ -4740,14 +4749,14 @@
   "link_forms": {
     "@path import": 3,
     "generic ('the language skill')": 22,
-    "md link, other skill": 1997,
+    "md link, other skill": 1999,
     "md link, outside skills/": 3,
-    "md link, same skill": 2906,
+    "md link, same skill": 2907,
     "name (backticked)": 456,
     "name (bare)": 240,
-    "name+file (backticked)": 980,
+    "name+file (backticked)": 982,
     "name+file (bare)": 180,
-    "own rules/NN": 3136
+    "own rules/NN": 3137
   },
   "link_forms_linked": {
     "@path import": 0,
@@ -4757,9 +4766,9 @@
     "md link, same skill": 0,
     "name (backticked)": 441,
     "name (bare)": 196,
-    "name+file (backticked)": 975,
+    "name+file (backticked)": 977,
     "name+file (bare)": 168,
-    "own rules/NN": 3028
+    "own rules/NN": 3029
   },
   "rules_index_style": {
     "link": 42
@@ -6029,6 +6038,7 @@
         "sota/SKILL.md"
       ],
       "other": [
+        "sota-api-design/rules/07-security-operations.md",
         "sota-identity-access/rules/01-federation-protocols.md",
         "sota-jvm/rules/04-security.md",
         "sota-network-security/rules/06-dns-tls-pki.md",
@@ -7211,6 +7221,7 @@
       ],
       "router": [],
       "other": [
+        "sota-api-design/rules/07-security-operations.md",
         "sota-code-security/rules/02-authentication.md",
         "sota-detection-engineering/rules/07-ad-attack-detection.md",
         "sota-llm-engineering/rules/04-agents-tools.md",

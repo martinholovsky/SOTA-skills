@@ -14,11 +14,18 @@ for new code stays in its §1. Maps to OWASP A04:2025 (Cryptographic Failures), 
 - **Signatures: rank by how long the KEY stays trusted, not by how long the signature is used.**
   Whoever breaks the key signs new messages until it is retired, so a five-minute token under a
   ten-year key is a ten-year exposure. Order: firmware and burned-in roots, CA and root keys,
-  release and package signing, SAML and SSH CA keys, then keys that already rotate.
+  release and package signing, SAML and SSH CA keys, API client and partner keys registered or
+  pinned with a third party, then keys that already rotate.
   - **Trusted for years:** ML-DSA (FIPS 204) where every verifier supports it; until then ECDSA
     P-384 or RSA ≥ 3072. Never create a new one on Ed25519, P-256 or RSA-2048.
   - **Rotated within months** (token signing, webhooks): Ed25519 or P-256 stays acceptable, and
     the rotation is what makes it so. A key with no working rotation is a long-lived key.
+- **A partner's registered key is as long-lived as its registration.** Request-signing keys,
+  `private_key_jwt` client keys and pinned certificates often stay valid until someone removes
+  them, while the tokens they obtain live minutes. Give each an expiry and a rehearsed rotation, or
+  treat it as trusted for years. ML-DSA identifiers are registered for HTTP Message Signatures
+  (`ml-dsa-44`, `-65`, `-87`: IANA registry, C2SP `httpsig-pq`) and for JOSE and COSE (RFC 9964); that says
+  nothing about your library, gateway or HSM, so check each verifier.
 - **P-384 and RSA-3072 are a stopgap, not the destination.** Both fall to a quantum computer.
   Do not spend a migration on them where the post-quantum option is already available.
 - **Why the 256-bit curves lost their long-lived role (evidence as of 2026-12-21).** On
@@ -93,7 +100,7 @@ default, and it does not replace the parallel PKI of §1.
 ## Audit checklist
 
 - [ ] Does traffic, and stored data encrypted to a public key, whose content must stay secret for years use a hybrid post-quantum key exchange (§1)? MEDIUM when it could and does not.
-- [ ] **Is any key that stays trusted for years on Ed25519, P-256 or RSA-2048 (§1)? MEDIUM; HIGH for a root burned into hardware shipping now.** Read the inventory's key-trust column, then each CA, release, firmware, SAML and SSH CA key. Is a "rotated" key's last rotation real? Findings say "migration debt", not "broken".
+- [ ] **Is any key that stays trusted for years on Ed25519, P-256 or RSA-2048 (§1)? MEDIUM; HIGH for a root burned into hardware shipping now.** Read the inventory's key-trust column, then each CA, release, firmware, SAML and SSH CA key, and each API client or partner public key on file: one with no expiry counts as trusted for years. Is a "rotated" key's last rotation real? Findings say "migration debt", not "broken".
 - [ ] Before ML-DSA was adopted, was each limit on the path (header, cookie, QR, payload, column) checked against its signature size (§3)?
 - [ ] **Does a two-signature verifier accept either one (§4)? HIGH**:
       `grep -rnE '(verif[A-Za-z_]*|isValid[A-Za-z_]*|valid)\(.*\)[[:space:]]*(\|\||or)[[:space:]]+.*(verif[A-Za-z_]*|isValid[A-Za-z_]*|valid)\(' .`
