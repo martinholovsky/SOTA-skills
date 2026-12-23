@@ -9,12 +9,21 @@ multi-tenant isolation at the API layer, API response headers, API inventory.
 | Scheme | Use for | Notes |
 |---|---|---|
 | API keys | server-side partner/B2B access, simple integrations | bearer secrets: hash at rest, prefix for identification (`sk_live_…`), scoped, rotatable, never in URLs |
-| OAuth2 client credentials | M2M where you want standard issuance, expiry, scopes, central revocation | short-lived JWT access tokens; the upgrade path from raw API keys |
+| OAuth2 client credentials | M2M where you want standard issuance, expiry, scopes, central revocation | short-lived JWT access tokens; the upgrade path from raw API keys, but **still bearer** unless sender-constrained (next row) |
+| Sender-constrained OAuth: DPoP (RFC 9449) or mTLS-bound tokens (RFC 8705) | M2M and partner APIs where a stolen token would do material damage | the resource server checks the binding on every request: [`sota-identity-access` rules/01](../../sota-identity-access/rules/01-federation-protocols.md) §5.1 |
+| Signed requests with a registered public key (HTTP Message Signatures, RFC 9421) | B2B without an OAuth server, or where the message itself needs integrity | no shared secret to steal from the server; needs the covered set and replay store below |
 | OAuth2 auth code + PKCE | acting on behalf of end users (third-party apps) | never password-grant; never implicit |
 | mTLS | high-assurance B2B (finance/health), service mesh internal | strongest binding; cert lifecycle is the cost; pairs with OAuth (RFC 8705 cert-bound tokens). Authorise the partner by a pinned identity, never CN: [`sota-network-security` rules/04](../../sota-network-security/rules/04-service-mesh-mtls.md) R4.1 |
 | Session cookies | first-party browser frontends | then CSRF defenses apply; don't mix with bearer on the same endpoints without thought |
 
 Rules regardless of scheme:
+- **For a new privileged or high-value M2M integration, prefer proof of possession over
+  a bearer credential** (sender-constrained token, mTLS or signed request): hashing,
+  scoping and rotating a key do not stop whoever holds a stolen one. Where the client
+  cannot do it, use short-lived, narrow bearer tokens and record why. `private_key_jwt`
+  and workload federation authenticate the client to the token endpoint; the token they
+  return is still bearer. Choose the key's algorithm by how long the partner's key stays
+  trusted, not by token lifetime: [`sota-code-security` rules/24](../../sota-code-security/rules/24-post-quantum-migration.md) §1.
 - Credentials in the `Authorization` header (or mTLS), **never in query strings**
   (logs, referers, history).
 - API keys: store only a hash (treat like passwords), display once, support
@@ -47,10 +56,14 @@ Rules regardless of scheme:
   itself (Section 7.2.8), so the sender adds an RFC 9530 `Content-Digest` and the
   receiver recomputes it over the bytes it actually received. A digest header
   that verifies but is never recomputed still allows the body to be swapped.
-  Prefer asymmetric keys whose `keyid` maps to one registered sender, reject
-  replays by nonce or `created` window ([rules/06](06-webhooks.md) §3), and fail closed when a
-  signature is missing. Any field outside the covered set that can change an
-  amount or an authorisation decision is a defect. OWASP: ASVS 5.0 V4.1.5; MCP
+  Prefer asymmetric keys whose `keyid` maps to one registered sender, and fail closed
+  when a signature is missing. **Reject replays with both a bounded `created`/`expires`
+  window and a signed single-use `nonce`** ([rules/06](06-webhooks.md) §3): the window alone accepts the
+  same request again until it closes. Record each nonce per key atomically, in a store
+  every verifier instance shares, for as long as the signature could still be accepted
+  (clock skew included); when that store is down, refuse non-idempotent requests. A retry
+  carries a new signature and the same idempotency key ([rules/01](01-rest-http-design.md) §6).
+  Any field outside the covered set that can change an amount or an authorisation decision is a defect. OWASP: ASVS 5.0 V4.1.5; MCP
   Security, AI-Powered Advertising Systems Security, Bot Management and
   Anti-Automation, Multi Tenant Security cheat sheets.
 
@@ -428,10 +441,11 @@ OWASP: WSTG-APIT-01; Django REST Framework cheat sheet.
 - [ ] **Framing (§3a) — HIGH**: every hop strict; a relaxed HTTP parser anywhere on the path is a finding:
       `grep -rnE 'insecureHTTPParser[[:space:]]*:[[:space:]]*true|--insecure-http-parser|accept-(invalid-http|unsafe-violations-in-http)-request' .`
       — then walk the hop chain for an h2-front/h1-back downgrade and for hand-set `Content-Length` on streamed bodies.
-- [ ] **API keys and Basic auth (§1) — MEDIUM**: no high-value resource guarded by an API key alone; abuse leads to revocation; Basic auth absent or TLS-only. Locator, listing every Basic-auth site (each hit is read, not a finding):
+- [ ] **API keys and Basic auth (§1) — MEDIUM**: no high-value resource guarded by an API key or other bearer credential alone where the client could prove possession, unless the reason is recorded; abuse leads to revocation; Basic auth absent or TLS-only. Locator, listing every Basic-auth site (each hit is read, not a finding):
       `grep -rnE 'Authorization:[[:space:]]*Basic|WWW-Authenticate:[[:space:]]*Basic|HTTPBasicAuth|BasicAuthentication' .`
 - [ ] **Message signing (§1) — HIGH on money or authority paths**: high-value, B2B and agent requests signed with a receiver-enforced minimum covered set including `content-digest`, digest recomputed over received bytes. Verifiers that never mention the digest:
       `grep -rliE 'signature-input' . | while IFS= read -r f; do grep -qi 'content-digest' "$f" || echo "$f"; done`
+- [ ] **Signed-request replay (§1) — HIGH where a repeat moves money or authority, else MEDIUM**: the verifier rejects a repeated nonce as well as a stale `created`. A timestamp check alone is the finding; so is a per-instance nonce cache, or a store failure that lets the request through. Send one signed request twice, at the same time, to two instances: exactly one is accepted.
 - [ ] **Login-surface 429s (§2) — MEDIUM**: generic body, no bucket name, attempt count or precise reset on credential/signup/OTP routes:
       `grep -rniE 'remaining[_ -]?attempts|attempts[_ -]?(left|remaining)' .`
 - [ ] **Throttle overrides (§2) — HIGH on auth or expensive routes**: a global default is configured and no view disables it:

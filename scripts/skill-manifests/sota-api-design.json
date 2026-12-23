@@ -113,7 +113,7 @@
     "rate-limit",
     "limits-timeouts"
    ],
-   "index_row": "| [`rules/07-security-operations.md`](rules/07-security-operations.md) | Cross-cutting security/ops on any API: authn scheme selection (keys/OAuth2/mTLS), per-message request signing (RFC 9421 + Content-Digest), rate limiting + 429/Retry-After, layered bot management, quotas, request size limits, HTTP message framing / request smuggling, timeout budgets, CORS, audit logging, multi-tenant isolation, cross-tenant testing. |"
+   "index_row": "| [`rules/07-security-operations.md`](rules/07-security-operations.md) | Cross-cutting security/ops on any API: authn scheme selection (keys/OAuth2/mTLS, bearer vs proof of possession), per-message request signing (RFC 9421 + Content-Digest) and its replay store, rate limiting + 429/Retry-After, layered bot management, quotas, request size limits, HTTP message framing / request smuggling, timeout budgets, CORS, audit logging, multi-tenant isolation, cross-tenant testing. |"
   }
  },
  "cases": [

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Corrected: a timestamp window alone does not stop a replayed signed request** (`sota-api-design`
+  rules/07 §1). The rule said "nonce or `created` window" while the section it cites asks for both. It
+  now requires both, with the nonce recorded atomically in a store all verifiers share.
+- **API authentication: proof of possession is now a named choice** (`sota-api-design` rules/07 §1).
+  Sender-constrained OAuth and signed requests have rows in the scheme table, preferred for new
+  high-value machine-to-machine integrations. `sota-code-security` rules/24 §1 now counts API client
+  and partner keys among the long-lived keys to migrate. Not yet measured for its effect on a model.
 - **Agents are told where a project's current status lives, and a script says when it may have gone
   stale.** Coding agents load `AGENTS.md` or `CLAUDE.md` by themselves, so one line there, `Current status: <path>`,
   leads each of them to the one page that holds status. `/sota-init` offers the line, and a short
