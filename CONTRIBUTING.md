@@ -806,6 +806,8 @@ CI scans the full git history, the pre-commit hook scans each commit.
     `.keep`. The baseline has been empty since 2026-10-27, so a new probe ships with fixtures.
     If the probe is listed in `scripts/cwe/probe-map.json`, its new id must be mapped again after reading
     both trees: the bad one holds that CWE, the good one does not (`gen-cwe-crosswalk.py`, ROADMAP 103).
+    The checklist item holding a mapped probe must also name the CWE id, outside the probe, e.g.
+    `(§5; CWE-89)`; the same script fails when it does not. That text is not part of the probe's id.
     A **known limitation** is recorded as a case too, never as prose: `todo-bad/` is a defect the
     probe misses today (it must still print nothing) and `todo-ok/` a correct tree it flags today
     (it must still print). Neither fails while the limitation holds; the day one stops holding,
