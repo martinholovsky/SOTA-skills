@@ -27,6 +27,7 @@ competition between real rules. Write-up: results/2026-08-26/ROUTER-LENGTH.md
 Usage: python3 evals/run-router-length.py
 """
 import glob, json, os, sys, time, urllib.request
+import _http  # noqa: E402
 import _rawlog  # noqa: E402 — raw responses kept beside results
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -77,7 +78,7 @@ def filler(n):
         t = TOPICS[i % len(TOPICS)]
         ls += [f"- **Note {i+1} — {t}.** Record the observed baseline for {t} before",
                f"  changing it, and re-measure after; an unmeasured change to {t} is a",
-               f"  guess that reads as a decision. Keep the note beside the setting."]
+               "  guess that reads as a decision. Keep the note beside the setting."]
         i += 1
     return "\n".join(ls[:n])
 
@@ -133,7 +134,7 @@ def call(prompt):
                        "temperature": TEMP}).encode()
     r = urllib.request.Request("https://openrouter.ai/api/v1/chat/completions", data=body,
         headers={"Authorization": f"Bearer {K}", "Content-Type": "application/json"})
-    with urllib.request.urlopen(r, timeout=300) as f: d = json.load(f)
+    with _http.urlopen(r, timeout=300) as f: d = json.load(f)
     _rawlog.record(__file__, r, d)   # keep the raw response (evals/_rawlog.py)
     txt = d["choices"][0]["message"]["content"]
     if not txt: sys.exit("empty completion")

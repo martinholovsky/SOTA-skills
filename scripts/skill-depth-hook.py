@@ -87,7 +87,7 @@ def file_types(cwd: Path) -> dict[str, int]:
     skipped, at most MAX_FILES files looked at)."""
     counts: dict[str, int] = {}
     seen = 0
-    for base, dirs, files in os.walk(cwd):
+    for _, dirs, files in os.walk(cwd):
         dirs[:] = [d for d in dirs if not d.startswith(".") and d not in SKIP_DIRS]
         for f in files:
             seen += 1

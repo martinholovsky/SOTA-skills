@@ -276,7 +276,7 @@ def scaffold(repo: Path) -> str:
     return ("## Toolchain\n\n"
             "What a working copy needs, checked by `toolchain-check.py`. Each EOL is looked up, never recalled;\n"
             "the TODO cells fail the check until they are filled.\n\n"
-            f"Verified: TODO\n\n| Tool | Kind | Check | Expect | EOL | Pinned in | Needed by |\n|---|---|---|---|---|---|---|\n"
+            "Verified: TODO\n\n| Tool | Kind | Check | Expect | EOL | Pinned in | Needed by |\n|---|---|---|---|---|---|---|\n"
             + "\n".join(rows) + "\n")
 
 

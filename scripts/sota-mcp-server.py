@@ -275,7 +275,7 @@ class Server:
                 return {"contents": [{"uri": uri, "mimeType": "text/markdown",
                                       "text": self.read_resource(uri)}]}
             except (ToolError, ValueError, OSError) as e:
-                raise RpcError(-32002, str(e))
+                raise RpcError(-32002, str(e)) from e
         if method == "prompts/list":
             return {"prompts": [{"name": n, "description": p["description"],
                                  "arguments": [{"name": "arguments", "required": False,
@@ -286,7 +286,7 @@ class Server:
             try:
                 text = self.get_prompt(params.get("name"), params.get("arguments"))
             except (ToolError, ValueError, OSError) as e:
-                raise RpcError(-32602, str(e))
+                raise RpcError(-32602, str(e)) from e
             return {"description": self.prompts[params["name"]]["description"],
                     "messages": [{"role": "user", "content": {"type": "text", "text": text}}]}
         raise RpcError(-32601, "method not found: %s" % (method,))
@@ -378,6 +378,8 @@ def main():
               % (version(), len(server.skills), n_rules, len(server.prompts),
                  ", ".join(MODERN_VERSIONS + SUPPORTED_VERSIONS)))
         return 0
+    if sys.argv[1:]:   # said, not refused: a host may append arguments of its own
+        log("ignoring unknown argument(s) %r (only --check)" % sys.argv[1:])
     log("serving %d skills from %s" % (len(server.skills), ROOT))
     # MCP over stdio is UTF-8 by spec; sys.stdin would decode with the machine's own encoding.
     serve(server, io.TextIOWrapper(sys.stdin.buffer, encoding="utf-8", errors="replace"))

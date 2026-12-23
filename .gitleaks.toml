@@ -15,3 +15,13 @@ title = "SOTA-skills"
 [extend]
 useDefault = true
 disabledRules = ["generic-api-key"]
+
+# The one key type this repository's own runners use has no provider rule upstream: only the
+# disabled entropy rule caught it, so a real one passed this config until 2026-12-23
+# (sota-secrets-management rules/04 §1: a class with no rule is a class the gate cannot see).
+# scripts/test-gitleaks-config.sh proves the rule fires, in CI, before the history scan.
+[[rules]]
+id = "openrouter-api-key"
+description = "OpenRouter API key"
+regex = '''\bsk-or-v1-[0-9a-f]{64}\b'''
+keywords = ["sk-or-v1-"]

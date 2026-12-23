@@ -843,6 +843,8 @@ Verified: 2026-12-12
 | pre-commit | tool | `pre-commit --version` | any | n/a | — | both hook stages |
 | gitleaks | tool | — | 8.30 | n/a | .pre-commit-config.yaml | pre-commit secret scan (pre-commit installs the pinned rev) |
 | zizmor | tool | — | 1.33 | n/a | .pre-commit-config.yaml | workflow lint (pre-commit and CI install the pinned rev) |
+| ruff | tool | — | 0.17 | n/a | scripts/ci/ruff-requirements.txt | Python lint (CI installs the pinned release; locally `ruff check .` with any recent one) |
+| podman | tool | `podman --version` | any | n/a | — | `scripts/local-ci.py`, which runs every required check before a merge (docs/LOCAL-CI.md) |
 | shellcheck | tool | `shellcheck --version` | any | n/a | — | pre-push CI mirror (a local shellcheck can be older than CI's) |
 | gh | tool | `gh --version` | any | n/a | — | opening PRs, `scripts/local-ci.py` |
 | Node.js | runtime | `node --version` | >=22.13 | 2029-04-30 for the 26 line, 2027-04-30 for 22 (endoflife.date/nodejs, looked up 2026-12-17) | — | mermaid-cli only; nothing else in this repository runs on Node. The `node` scripts see is the one on PATH, not a shell's nvm function: on 2026-12-17 a shell's `node` was 22.22.1 while scripts got 26.13.1 |
@@ -900,8 +902,9 @@ Adding a `skills/sota/rules/NN` file also touches the **library map** in `skills
 ### Dependency updates
 
 `.github/dependabot.yml` watches two surfaces. **`github-actions`** covers every `uses:`
-pin. **`pip` in `/scripts/ci`** covers the one CI tool installed from PyPI: zizmor,
-hash-pinned in `scripts/ci/zizmor-requirements.txt` (since 2026-11-22). There is no other
+pin. **`pip` in `/scripts/ci`** covers the two CI tools installed from PyPI, hash-pinned:
+zizmor in `scripts/ci/zizmor-requirements.txt` (since 2026-11-22) and ruff in
+`scripts/ci/ruff-requirements.txt` (since 2026-12-23). There is no other
 pip or npm manifest: the library is Markdown and every script is stdlib-only Python or
 POSIX shell. Both entries carry a 7-day `cooldown`, the floor zizmor's
 `dependabot-cooldown` audit accepts (`sota-devsecops` rules/03 §3.7).

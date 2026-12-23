@@ -6,7 +6,7 @@ It measures adherence to this project's OWN reporting doctrine — a far weaker
 claim than "finds more bugs" — and per that entry it must NEVER be reported as a
 lift. Recall is deliberately NOT scored here; four instruments already read +0.00.
 """
-import os, sys, json, re, hashlib, importlib.util
+import os, sys, json, hashlib, importlib.util
 spec = importlib.util.spec_from_file_location("d", os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "run-build-safe-arms.py"))
 d = importlib.util.module_from_spec(spec); spec.loader.exec_module(d)

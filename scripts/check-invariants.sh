@@ -153,6 +153,8 @@ if [ "${1:-}" = "--self-test" ]; then
   echo
   echo "[self-test] structure verified above (invariant 19); now watching each check fail"
   exec "$harness"
+elif [ $# -gt 0 ]; then              # a mistyped flag must not read as the self-test having passed
+  echo "unknown argument: $1 (only --self-test)" >&2; exit 2
 fi
 
 note() { printf '    %s\n' "$1"; }

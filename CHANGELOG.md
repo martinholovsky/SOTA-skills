@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **The secret scan now catches OpenRouter keys**, the one key type this repository's own runners use.
+  The scan's config turns the entropy rule off, and no other rule knew the format, so a committed key
+  would have passed. `scripts/test-gitleaks-config.sh` proves it in CI with a random key. The history
+  holds none. `.gitignore` covers `.env.*` and private-key files too.
+- **The repository's Python is linted**: ruff, hash-pinned, for bugs and unsafe calls, over 67 files that
+  no linter had read. Of its first 26 reports 20 are fixed and 6 are false alarms, excluded by name with a
+  reason. The CI step first proves it can fail.
+- **Eval runners no longer follow a redirect with the API key attached.** Python's `urllib` re-sends the
+  `Authorization` header wherever a redirect points. All 12 runners now refuse one.
+- **The threat-model check lists changes to code that runs on people's machines**: hooks, installers,
+  updaters and CI pipelines, in any repository it is run in. It missed all four, and it no longer lists
+  test and fixture paths.
+- **Fixed: four scripts ignored an argument they did not know**, so a mistyped `--self-test` ran
+  the ordinary check and looked like a passed self-test. The three gates now refuse it; the MCP server
+  says so and starts, since a host may add arguments of its own.
 - **New invariant 45: every document in `docs/` has a line in `docs/README.md`.** A Markdown file
   directly under `docs/` must be linked there and a folder named there. A missing line failed
   silently before: the link check proves the links an index has, not the ones it lacks.

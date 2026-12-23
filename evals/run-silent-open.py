@@ -28,7 +28,6 @@ Exit 0 always (it reports; scoring is the output, not a gate).
 import argparse
 import json
 import os
-import sys
 
 import importlib.util
 
@@ -112,7 +111,7 @@ def main():
             answers = run_clean.call(a.model, key, prompt, temp=a.temp)
             verdicts = run_clean.call(a.judge_model, key,
                                       build_judge_prompt(cases, answers), temp=0.0)
-            def hit(c):
+            def hit(c, verdicts=verdicts):
                 return str(verdicts.get(c["id"], "")).upper() == "HIT"
             scores.append(sum(1 for c in cases if hit(c)) / len(cases))
             # subgroups: does the guidance transfer to mechanisms rules/10 never

@@ -303,7 +303,7 @@ def main():
             if bits:
                 detail[(a, b)].add(bits)
     indeg = collections.Counter()
-    for (a, b), n in edges.items():
+    for (_, b), n in edges.items():
         indeg[b] += n
 
     # Per-language stats, and the fail-closed check that every rules file is classified.
@@ -1267,7 +1267,7 @@ def rules_inbound(files):
                 cites[res].add(f)
                 n_linked += 1
 
-        def unlinked(pos):
+        def unlinked(pos, spans=spans):
             return not any(a <= pos < b for a, b in spans)
 
         for m in re.finditer(r'`?(sota-[a-z0-9-]+)`?[*\s]*rules/(\d\d)', t):

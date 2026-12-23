@@ -185,7 +185,7 @@ def self_test() -> int:
             ("python3 - <<'PY'\nopen('N.md','a').write('ln -s ../.claude-memory ~/.claude/projects/-k/memory')\nPY", None),
             (f"cat >> notes.md <<'EOF'\nthen rm -r {mem_a}\nEOF", None),           # heredoc text only
             (f"bash <<'EOF'\nrm -r {mem_a}\nEOF", "ask"),                          # a shell runs it
-            (f"ssh host <<'EOF'\nrm -rf ~/.claude/projects/-k/memory\nEOF", "ask"),
+            ("ssh host <<'EOF'\nrm -rf ~/.claude/projects/-k/memory\nEOF", "ask"),
         ]
         for cmd, want in cases:
             n += 1

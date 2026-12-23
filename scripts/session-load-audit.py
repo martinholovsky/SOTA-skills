@@ -513,7 +513,7 @@ def accesses(s: Session, lib: Path) -> tuple[dict[str, list[Access]], dict[str, 
             entered = resolved = False
             env: dict[str, str] = {}            # `F=<path>` earlier in this command -> `$F`, `${F}`
             for i, (seg, op) in enumerate(segs):
-                seg = [_VAR_REF.sub(lambda m: env.get(m.group(1) or m.group(2), m.group(0)), t) for t in seg]
+                seg = [_VAR_REF.sub(lambda m, env=env: env.get(m.group(1) or m.group(2), m.group(0)), t) for t in seg]
                 if seg and all(_ASSIGN_WORD.match(t) for t in seg):
                     env.update(t.split("=", 1) for t in seg)
                 verb = _verb(seg)
@@ -991,7 +991,7 @@ def _sanitize(o):
 def markdown(r: dict) -> str:
     r = _sanitize(r)
     L = ["## Session load audit (scripts/session-load-audit.py, output verbatim)", ""]
-    L.append(f"- Transcripts: " + ", ".join(f"`{t['file']}` sha256:{t['sha256_16']}" for t in r["transcripts"]))
+    L.append("- Transcripts: " + ", ".join(f"`{t['file']}` sha256:{t['sha256_16']}" for t in r["transcripts"]))
     L.append(f"- Library measured at: `{r['library_commit']}` (checklist positions are from this commit)")
     L.append(f"- Tool calls: {r['unique_tool_use_ids']} unique ids ({r['tool_use_blocks']} blocks); "
              f"{r['user_prompts']} user prompts; {r['first_ts']} → {r['last_ts']}")
