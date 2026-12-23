@@ -136,6 +136,30 @@ satisfy for crypto code, is a formality.
   to someone only so that they can approve; choose reviewers who already have access.
   (OWASP: Code Review Guide v2; Software Supply Chain Security cheat sheet; SCSVS S2.1.B1)
 
+### 12.5.1 One maintainer: what replaces the second reviewer
+
+Everything above needs a second person. With one person holding write access, a required
+approval cannot be met (an author cannot approve their own pull request), so it is either off or
+bypassed on every merge, and a bypass used daily also skips the checks beside it. This section
+applies wherever a skill in this library asks for a second reviewer, CODEOWNERS or a review
+deadline. Do this instead, and do not report the missing reviewer as a finding by itself:
+
+- **Require everything a machine can hold**: a pull request with **zero** approvals, required
+  status checks by exact name, no force-push or deletion, and no bypass for administrators.
+- **Put the deliberate pause where a mistake ships.** The release or deploy job uses an
+  environment with yourself as the required reviewer: GitHub lets the person who started a
+  deployment approve it unless "prevent self-review" is on, and holds the environment's secrets
+  until then. Restrict it to release tags, and turn off the administrators' bypass.
+- **Give an AI agent its own identity** (a GitHub App or a machine account without merge
+  rights). Then you are not the author of its pull requests, and requiring your approval on them
+  means something. An agent that works under your account is you, as far as the platform can tell.
+- **Flag the risky paths by machine** (workflows, build files, agent instructions, release
+  scripts), since no owner is asked: a check that prints or labels them on the pull request.
+- **Write it down**: one line in SECURITY.md or the threat model saying changes have one reviewer,
+  what stands in for the second, and that a second person with write access brings back the full
+  rule. **The finding is the unwritten exception, or a compensating control that is off**:
+  missing required checks or an open administrator bypass is High, exactly as in a team.
+
 ## 12.6 Least-privilege CI/CD administration
 
 - **Running a pipeline is not administering the platform.** Keep the right to run or edit
@@ -204,7 +228,7 @@ satisfy for crypto code, is a formality.
 - [ ] **Fork-PR approval covers all external contributors (§12.3), Medium:** `gh api repos/<owner>/<repo>/actions/permissions/fork-pr-contributor-approval --jq '.approval_policy == "all_external_contributors"'` (and the `/orgs/<org>/…` form) prints `true`
 - [ ] **No self-hosted runner on a public repo (§12.3), High:** for each repo where `gh api repos/<owner>/<repo> --jq .visibility` is `public`, `gh api repos/<owner>/<repo>/actions/runners --jq .total_count` is `0` and no org runner group grants it access; if not, every external run has a recorded maintainer approval
 - [ ] **Privileged runners in restricted groups (§12.4), High:** `gh api orgs/<org>/actions/runner-groups --jq '.runner_groups[] | select(.visibility == "all" or .allows_public_repositories) | .name'` lists only groups whose runners hold no deploy credentials, cloud role or internal network reach; privileged groups use `restricted_to_workflows` where available
-- [ ] **Last push approved by someone else; high-risk paths routed (§12.5), High:** `gh api repos/<owner>/<repo>/rules/branches/main --jq '[.[] | select(.type=="pull_request") | .parameters.require_last_push_approval] | any'` prints `true`; CODEOWNERS or `required_reviewers` routes crypto, auth and release paths to a named security owner
+- [ ] **Last push approved by someone else; high-risk paths routed (§12.5), High:** `gh api repos/<owner>/<repo>/rules/branches/main --jq '[.[] | select(.type=="pull_request") | .parameters.require_last_push_approval] | any'` prints `true`; CODEOWNERS or `required_reviewers` routes crypto, auth and release paths to a named security owner. **One person with write access:** check §12.5.1's replacements instead (required checks, no administrator bypass, a gated release environment, the exception written down)
 - [ ] **Admin rights counted and time-boxed (§12.6), Medium:** `gh api 'orgs/<org>/members?role=admin' --paginate --jq '.[].login' | wc -l` (owner token; a non-member gets every public member back) is within the written maximum; an inventory of who can view or change CI secrets exists; outside collaborators carry recorded end dates; app/plugin installation limited to owners
 - [ ] **Settings as code, scanned for drift (§12.7), Medium:** org settings, rulesets and runner groups are defined in a reviewed repository; no CI job exists only in a UI; a scheduled Legitify/Scorecard (or equivalent) scan has an owner
 - [ ] **CI plugins and workflow scanners kept current (§12.8), Medium:** `grep -n -E "package-ecosystem:[[:space:]]*[\"']?github-actions" .github/dependabot.yml` (or a Renovate config covering the workflows and any `plugins.txt`) is non-empty, and the pinned zizmor/CodeQL versions are within the update bot's reach

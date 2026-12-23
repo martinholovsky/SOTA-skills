@@ -283,7 +283,7 @@ configuration is usually valid YAML with no expression in it.
   require PRs, ≥1 review (2 for prod-deploying repos), **dismiss stale approvals on new
   push**, require status checks listed by exact name, block force-push and deletion,
   require linear history if your audit story depends on it. "Include administrators" must
-  be on; an admin-bypassable gate is not a gate (High).
+  be on; an admin-bypassable gate is not a gate (High). One maintainer: [rules/12](12-scm-ci-platform-governance.md) §12.5.1.
 - **Environments** for anything that deploys: `environment: production` with required
   reviewers, wait timers if useful, and **deployment branch policy** restricted to
   `main`/release tags. Secrets needed only for deploy live in the environment, not at repo
@@ -487,7 +487,7 @@ durable verdict everywhere ([`rules/11`](11-after-the-gate-fails.md) §4), not j
 - [ ] No untrusted context (`title`, `body`, `head_ref`, commit message, comment) interpolated into `run:`/`github-script`/shell-reaching inputs — all via `env:` (§1.5); zizmor/actionlint run in CI
 - [ ] **Guards mean what they read as (§1.5b), High where one protects a privileged step:** `grep -rn -A1 -E 'if:[[:space:]]*[|>][+0-9]*[[:space:]]*$' .github/workflows | grep -F '${{'` is empty (a block-scalar `if:` around an expression), `grep -rn -E "contains\([[:space:]]*'[^']*'[[:space:]]*," .github/workflows` is empty (a string `contains()` used as membership), and `grep -rni -E 'tojson\([[:space:]]*secrets[[:space:]]*\)' .github/workflows` is empty
 - [ ] Self-hosted runners: none on public repos; ephemeral; egress monitored; caches not shared across trust boundaries; release/publish/signing jobs restore no build cache (`cache-mode: none`, or no cache step) (§1.6)
-- [ ] Default branch ruleset: PR + review required, stale-approval dismissal, exact required checks, no force-push, applies to admins; release tags protected; signed commits required on protected branches, or their absence (and whether GitHub-signed web-UI commits count) recorded as a threat-model decision (§1.7)
+- [ ] Default branch ruleset: PR + review required (one maintainer: rules/12 §12.5.1), stale-approval dismissal, exact required checks, no force-push, applies to admins; release tags protected; signed commits required on protected branches, or their absence (and whether GitHub-signed web-UI commits count) recorded as a threat-model decision (§1.7)
 - [ ] Deploy jobs use `environment:` with required reviewers and branch policy; prod secrets live at environment scope; every deploy/apply workflow sets `concurrency:` with `cancel-in-progress: false` (§1.9, Medium — interleaved applies corrupt state, a cancelled deploy can kill a half-finished migration)
 - [ ] CODEOWNERS covers `.github/workflows/` (§1.8), so a gated change cannot rewrite its own gate unreviewed; reusable workflows pinned by SHA
 - [ ] **Build-executing files owned and owner review enforced (§1.8), High if missing:** list them with `git ls-files | grep -E '(^|/)(package\.json|Dockerfile[^/]*|docker-compose[^/]*\.ya?ml|compose\.ya?ml|Makefile|setup\.py|pyproject\.toml|\.npmrc|AGENTS\.md|CLAUDE\.md)$|^\.github/'` plus `grep -rln '//go:generate' .` and match each against CODEOWNERS; `gh api repos/O/R/rules/branches/main --jq '[.[]|select(.type=="pull_request")|.parameters.require_code_owner_review]|any'` (or classic protection `.required_pull_request_reviews.require_code_owner_reviews`) must print `true`

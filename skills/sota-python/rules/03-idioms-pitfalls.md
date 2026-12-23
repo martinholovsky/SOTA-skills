@@ -94,7 +94,10 @@ data = out.read_text(encoding="utf-8")
 below 3.15 — before that the default is the locale encoding (cp1252 on many Windows hosts), so
 the same file reads differently per machine. UTF-8 mode is on by default from 3.15 (PEP 686;
 `sys.flags.utf8_mode` read 1 on 3.15.0b4 and 0 on 3.14.6, measured 2026-09-25), and an
-explicit `encoding=` stays correct on every version. Security note: `Path` does NOT prevent
+explicit `encoding=` stays correct on every version. **`sys.stdin` and `sys.stdout` have the same
+default and no `encoding=` to pass**: a filter, hook or stdio server reads `sys.stdin.buffer` and
+decodes, or calls `sys.stdin.reconfigure(encoding="utf-8")` first (measured 2026-12-23: 8 of 8
+such scripts failed on `→` under cp1252, and passed after). Security note: `Path` does NOT prevent
 traversal; see [rules/05](05-security.md) §4.
 
 ## 6. EAFP vs LBYL
@@ -379,7 +382,9 @@ fail to correctly resolve its value") is a `UserWarning`, and a blanket `error` 
 
 - [ ] **Text I/O without an explicit encoding (§5, below a 3.15 floor) — MEDIUM** —
       `grep -rnE '(open|read_text|write_text)\(' --include="*.py" src/ | grep -vE '^[^:]+:[0-9]+:.*(encoding=)' | grep -vE "['\"](rb|wb|ab|r\+b|w\+b)['\"]"`
-      (each hit reads or writes text in the locale encoding: cp1252 on many Windows hosts)
+      (each hit reads or writes text in the locale encoding: cp1252 on many Windows hosts) ;
+      `grep -rnE 'sys\.stdin([^.[:alnum:]_]|\.read|$)' --include="*.py" src/`
+      (piped input in the same encoding, unless the file reconfigures `sys.stdin`)
 - [ ] **Ruff covers most of this file — run first (§3: C4)** —
       `uvx ruff check --select B006,B008,B023,B904,E722,BLE,G,T20,DTZ,PTH,SIM,A,C4 --statistics .` ;
       `grep -rnE '^[[:space:]]*\[[^]=]+ for [^]]+\][[:space:]]*$' --include='*.py' --exclude-dir=.venv .`

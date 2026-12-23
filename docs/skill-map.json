@@ -803,6 +803,16 @@
       ]
     },
     {
+      "from": "sota-docs-workflow",
+      "to": "sota-devsecops",
+      "weight": 8,
+      "targets": [
+        "rules/01 \u00a71.8",
+        "rules/04 \u00a74.1",
+        "rules/12 \u00a712.5"
+      ]
+    },
+    {
       "from": "sota-golang",
       "to": "sota-devsecops",
       "weight": 8,
@@ -1218,16 +1228,6 @@
         "rules/07 \u00a77.1",
         "rules/07 \u00a77.3",
         "rules/07 \u00a77.5"
-      ]
-    },
-    {
-      "from": "sota-docs-workflow",
-      "to": "sota-devsecops",
-      "weight": 6,
-      "targets": [
-        "rules/01 \u00a71.8",
-        "rules/04 \u00a74.1",
-        "rules/12 \u00a712.5"
       ]
     },
     {
@@ -1699,6 +1699,15 @@
       "to": "sota-cloud-infrastructure",
       "weight": 4,
       "targets": []
+    },
+    {
+      "from": "sota-skill-security",
+      "to": "sota-devsecops",
+      "weight": 4,
+      "targets": [
+        "rules/01 \u00a71.8",
+        "rules/12 \u00a712.5"
+      ]
     },
     {
       "from": "sota-testing",
@@ -2209,14 +2218,6 @@
         "rules/02 \u00a73",
         "rules/03 \u00a74",
         "rules/03 \u00a79"
-      ]
-    },
-    {
-      "from": "sota-skill-security",
-      "to": "sota-devsecops",
-      "weight": 3,
-      "targets": [
-        "rules/01 \u00a71.8"
       ]
     },
     {
@@ -4749,14 +4750,14 @@
   "link_forms": {
     "@path import": 3,
     "generic ('the language skill')": 22,
-    "md link, other skill": 1999,
+    "md link, other skill": 2001,
     "md link, outside skills/": 3,
-    "md link, same skill": 2907,
+    "md link, same skill": 2908,
     "name (backticked)": 456,
     "name (bare)": 240,
-    "name+file (backticked)": 982,
+    "name+file (backticked)": 985,
     "name+file (bare)": 180,
-    "own rules/NN": 3137
+    "own rules/NN": 3139
   },
   "link_forms_linked": {
     "@path import": 0,
@@ -4766,9 +4767,9 @@
     "md link, same skill": 0,
     "name (backticked)": 441,
     "name (bare)": 196,
-    "name+file (backticked)": 977,
+    "name+file (backticked)": 979,
     "name+file (bare)": 168,
-    "own rules/NN": 3029
+    "own rules/NN": 3030
   },
   "rules_index_style": {
     "link": 42
@@ -6748,6 +6749,7 @@
         "sota-devsecops/SKILL.md"
       ],
       "same": [
+        "sota-devsecops/rules/01-pipeline-security.md",
         "sota-devsecops/rules/02-provenance-signing.md",
         "sota-devsecops/rules/05-analysis-gates.md",
         "sota-devsecops/rules/09-gates-that-hold.md",
@@ -6755,7 +6757,9 @@
       ],
       "router": [],
       "other": [
-        "sota-docs-workflow/rules/04-commits-branches-releases.md"
+        "sota-docs-workflow/rules/03-code-review-pr-workflow.md",
+        "sota-docs-workflow/rules/04-commits-branches-releases.md",
+        "sota-skill-security/rules/02-trust-boundary-and-capability.md"
       ]
     },
     "sota-devsecops/rules/13-vulnerability-remediation.md": {

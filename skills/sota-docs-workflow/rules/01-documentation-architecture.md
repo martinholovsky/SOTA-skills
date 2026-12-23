@@ -112,15 +112,15 @@ lying. Engineer for decay from day one.
 - **Proximity**: put docs as close to the code as possible — docstrings >
   package README > repo /docs > separate docs repo > wiki. Each step away
   halves update probability.
-- **Ownership**: every doc/dir has an owner (CODEOWNERS on `docs/` works).
-  Unowned docs are pre-decayed.
+- **Ownership**: every doc/dir has an owner (CODEOWNERS on `docs/` works; with
+  one maintainer that is them, no file needed). Unowned docs are pre-decayed.
 - **Freshness signals**: last-reviewed date (or rely on git metadata surfaced in
   the docs site) on operational docs; a periodic (quarterly) review sweep for
   high-traffic pages. "Reviewed: 2026-05" tells the reader how much to trust it.
-- **Delete aggressively.** Stale docs are deleted, not archived into an
-  "old-docs" graveyard that search keeps surfacing. Git history is the archive.
-  When deleting a page that had inbound links, leave a redirect or tombstone
-  one-liner pointing to the replacement.
+- **Delete aggressively.** Stale docs are deleted, not archived into an "old-docs"
+  graveyard that search keeps surfacing; git history is the archive. Dated records
+  (ADRs, changelogs, audit and measurement logs) are evidence, not stale docs: keep
+  them. A deleted page with inbound links leaves a redirect or one-line tombstone.
 - **Don't document what the code/tooling can assert**: link to the schema, the
   config struct, the generated reference instead of restating values that will
   drift. Docs should carry intent and context; machines carry facts.
@@ -488,7 +488,7 @@ therefore lives longer — and the notes that most need updating are the ones no
 - [ ] The repo got `.gitignore` + secret scanning and a LICENSE before its first commit (§10), and its must-never-regress invariants are enforced by a hook or CI job rather than described in prose.
 - [ ] Nothing the repo depends on resolves only against one contributor's home directory: gates are repo-resident, and any user-scoped tooling a shared repo assumes is either vendored/project-scoped or documented as an install step (§10).
 - [ ] README: one-sentence what, why, ≤5-minute copy-pasteable quickstart, honest badges (none red, stale or vanity), ownership/support pointer, and links out for everything beyond the quickstart rather than trying to be the whole manual (§3).
-- [ ] Every doc/dir has an owner (CODEOWNERS or equivalent); operational docs carry a last-reviewed date (or surfaced git metadata) and high-traffic pages get a periodic review sweep (§4).
+- [ ] Every doc/dir has an owner (CODEOWNERS or equivalent; none needed with one maintainer); operational docs carry a last-reviewed date (or surfaced git metadata) and high-traffic pages get a periodic review sweep (§4).
 - [ ] No known-stale pages kept "for reference"; deletions leave redirects/tombstones; no duplicated facts across pages; docs sit as close to the code as they can (docstring > package README > /docs > wiki) and link to the schema, config struct or generated reference instead of restating the values those own (§4).
 - [ ] Every page-able alert links to a runbook and each runbook names the alert(s) that fire it; runbooks are command-exact (placeholders marked, with the command that finds them), decision-tree ordered, state each mitigation's blast radius, flag destructive steps with a rollback note, give an escalation path, have been exercised in a game day or drill, and were updated after the last incident that used them (§5).
 - [ ] Onboarding guide exists (§6), and the newest joiner actually filed fixes against it.
