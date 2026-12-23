@@ -1,6 +1,6 @@
 # Threat Model: SOTA-skills, v01
 
-Covers: b97a41d145d8cbefe4147203141dc962cca978f2
+Covers: 8ffb2c2431fc4f4dcb408d87b042a0b9cc7dc446
 Owner: the maintainer · Last full review: 2026-12-15 · Depth: light model (`/sota-audit` step 3),
 reconstructed from code per `sota-threat-modeling` rules/06 · Methodology: STRIDE per boundary
 crossing. No LINDDUN pass: the library collects no personal data. Transcripts and field reports
@@ -143,3 +143,4 @@ such a surface; `/sota-close` runs it.
 | 2026-12-19 | v01 | Pin moved to the external-review intake (PR #857), which rewrote AS4, added T9 (hook state in a shared temp folder), the MCP server row and the local-CI trust boundary; the checker's only other hit since the pin was probe-fixture paths, which are not entry points |
 | 2026-12-20 | v01 | Pin moved to v1.69.2 plus the field-report intake (PR #865). Added T16 (installer ownership, from the second external review, PR #862). The code-rules hook now notes test files too, from the same transcript read as before; the session-load audit change is a printed label. Neither changes a boundary. The checker flagged only `session-load-audit.py`; the hook and installer changes were found by reading §7's list |
 | 2026-12-21 | v01 | Pin moved to the post-quantum change (PR #867). The checker listed three commits, all by path: rule text about signing keys and probe fixtures. No hook, installer, script or trust boundary changed, so no row changes. |
+| 2026-12-23 | v01 | Pin moved to the Swift and Rust probes (PR #876). The checker listed two commits, both by path: probe fixtures. Read as well, because the checker does not list them: the zsh hook now also refuses a macOS `sed` word boundary (same input, same refusal path, and it looks for `sed` on `PATH`), and `project-status-check.py` is new (reads the repository and runs git; writes nothing outside its self-test). No boundary changed, so no row changes. |
