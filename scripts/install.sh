@@ -242,9 +242,11 @@ TMPFILES=""
 # track() runs in the PARENT shell on purpose. An earlier attempt wrapped mktemp in a
 # function whose output was captured with $( ) — a subshell, so TMPFILES never made it
 # back and the trap cleaned nothing. The test caught it; the shape is the lesson.
-track() { TMPFILES="$TMPFILES $1"; }
-# shellcheck disable=SC2064,SC2154  # expand TMPFILES at trap time; _t is the loop var
-trap 'for _t in $TMPFILES; do rm -f "$_t"; done' EXIT
+track() { TMPFILES="$TMPFILES$1
+"; }
+# One path per line, not per word: write_through stages beside the target, and $HOME may hold a space.
+# shellcheck disable=SC2154  # _t is read's own variable, inside the trap string
+trap 'printf "%s" "$TMPFILES" | while IFS= read -r _t; do rm -f -- "$_t"; done' EXIT
 # kept on one line; contains "sota" so re-runs detect it and never duplicate
 # Match on a phrase that survives rewording, not on the opening words. The old
 # marker was "sota standing rules:" — the first three words of the message — so a
@@ -283,6 +285,53 @@ backup() {
   fi
   cp -L "$1" "$1.bak" || die "could not back up $1"
   log "backed up $1 → $1.bak"
+}
+
+# write_through <dest> <file with the complete new content>: 0 only when dest now holds it.
+# The ONE way this script replaces a user's config file. Print "ok" only behind it
+# (`write_through … && ok …`): every caller runs as `setup_x || true`, which switches `set -e` off
+# inside it, so an unchecked write that failed went on to print success. Measured 2026-12-23: a
+# read-only settings.json reported "added", and a failed awk emptied CLAUDE.md and reported
+# "refreshed". The new file is built beside the target and renamed over it, so an interrupt or a
+# full disk leaves the old one whole. A symlink is followed, not replaced (dotfiles); a file with
+# a second hard link is written in place, because a rename would silently leave the other name
+# on the old content (sota-shell-scripting rules/05 §3c).
+write_through() {
+  local dest="$1" new="$2" real link dir stage="" hops=0
+  if [ ! -s "$new" ]; then
+    warn "the new content for $dest came out empty — left unchanged"; return 1
+  fi
+  real="$dest"
+  while [ -L "$real" ]; do
+    hops=$((hops + 1))
+    link="$(readlink "$real")" || link=""
+    if [ -z "$link" ] || [ "$hops" -gt 20 ]; then
+      warn "could not follow the symlink $dest — left unchanged"; return 1
+    fi
+    case "$link" in /*) real="$link" ;; *) real="$(dirname "$real")/$link" ;; esac
+  done
+  dir="$(dirname "$real")"
+  mkdir -p "$dir" 2>/dev/null || { warn "could not create $dir — $dest not written"; return 1; }
+  # A rename needs only the DIRECTORY to be writable, so it would replace a file its owner
+  # made read-only. Ask the file.
+  if [ -e "$real" ] && [ ! -w "$real" ]; then
+    warn "$dest is not writable — left unchanged"; return 1
+  fi
+  if [ -e "$real" ] && [ -n "$(find "$real" -prune -links +1 2>/dev/null)" ]; then
+    if cat "$new" >"$real" && cmp -s "$new" "$real"; then return 0; fi
+    warn "could not write all of $dest — check it against $dest.bak"; return 1
+  fi
+  stage="$(mktemp "$dir/.sota-write.XXXXXX" 2>/dev/null)" \
+    || { warn "could not write in $dir — $dest left unchanged"; return 1; }
+  track "$stage"
+  # cp -p first: the stage takes the old file's mode. A new file gets what the umask gives.
+  if { if [ -e "$real" ]; then cp -p "$real" "$stage"
+       else chmod "$(printf '%o' "$((0666 & ~$(umask)))")" "$stage"; fi; } \
+     && cat "$new" >"$stage" && cmp -s "$new" "$stage" && mv -f "$stage" "$real"; then
+    return 0
+  fi
+  rm -f "$stage"
+  warn "could not write $dest — left unchanged"; return 1
 }
 
 emit_routing_block() {
@@ -356,25 +405,28 @@ extract_block() {  # $1 file
 # Replace the managed block in place with the current one, preserving everything
 # outside the markers. Writes through the path (cat, not mv) so a symlinked
 # target keeps its link.
-refresh_block() {  # $1 file
-  local f="$1" blk tmp
+refresh_block() {  # $1 file; 0 only when the file now holds the current block
+  local f="$1" blk tmp rc=1
   blk="$(mktemp)"; track "$blk"; tmp="$(mktemp)"; track "$tmp"
-  emit_routing_block >"$blk"
-  awk -v b="$RT_BEGIN" -v e="$RT_END" -v blk="$blk" '
+  if emit_routing_block >"$blk" && awk -v b="$RT_BEGIN" -v e="$RT_END" -v blk="$blk" '
     $0 == b { while ((getline l < blk) > 0) print l; close(blk); inblk = 1; next }
     inblk && $0 == e { inblk = 0; next }
     inblk { next }
     { print }
-  ' "$f" >"$tmp"
-  cat "$tmp" >"$f"
+  ' "$f" >"$tmp" && [ "$(extract_block "$tmp")" = "$(cat "$blk")" ]; then
+    write_through "$f" "$tmp" && rc=0
+  else
+    warn "could not rebuild the routing block for $f — left unchanged"
+  fi
   rm -f "$blk" "$tmp"
+  return "$rc"
 }
 
 # setup_directive <file> <display-name>: write/refresh the managed routing block in
 # ONE agent's global instruction file. Claude Code's ~/.claude/CLAUDE.md is the
 # original; the same block goes to each other agent's equivalent (mirror_directives).
 setup_directive() {
-  local f="$1" name="$2" tgt="" where
+  local f="$1" name="$2" tgt="" where tmp
   where="$name"
   [ -L "$f" ] && tgt="$(readlink "$f")"
   [ -n "$tgt" ] && where="$where (symlink → $tgt; likely managed by your dotfiles — commit it there)"
@@ -399,7 +451,7 @@ setup_directive() {
       ok "routing directive in $name — set up and current"; return 0
     fi
     if ask_yn "The managed SOTA routing directive in $where is out of date — refresh it in place?" y; then
-      backup "$f"; refresh_block "$f"; ok "refreshed routing directive in $name"
+      backup "$f"; refresh_block "$f" && ok "refreshed routing directive in $name"
     else
       log "left existing directive in $name unchanged"
     fi
@@ -407,18 +459,22 @@ setup_directive() {
   fi
   if [ -L "$f" ] && [ ! -e "$f" ]; then           # dangling symlink
     ask_yn "$name is a broken symlink — replace it with a real file holding the directive?" y \
-      && { rm -f "$f"; emit_routing_block >"$f"; ok "wrote $name (real file)"; }
+      && { tmp="$(mktemp)"; track "$tmp"
+           emit_routing_block >"$tmp" && rm -f "$f" && write_through "$f" "$tmp" && ok "wrote $name (real file)"; }
     return 0
   fi
   if [ -e "$f" ]; then
     if ask_yn "Append the SOTA routing directive to $where?" y; then
-      backup "$f"; { printf '\n'; emit_routing_block; } >>"$f"; ok "appended directive to $name"
+      backup "$f"; tmp="$(mktemp)"; track "$tmp"
+      { cat "$f" && printf '\n' && emit_routing_block; } >"$tmp" \
+        && write_through "$f" "$tmp" && ok "appended directive to $name"
     else
       log "skipped $name — copy the block from README's 'Always-on routing' yourself"
     fi
   else
     ask_yn "Create $name with the SOTA routing directive?" y \
-      && { mkdir -p "$(dirname "$f")"; emit_routing_block >"$f"; ok "created $name"; }
+      && { tmp="$(mktemp)"; track "$tmp"
+           emit_routing_block >"$tmp" && write_through "$f" "$tmp" && ok "created $name"; }
   fi
   # Declining any prompt above is a valid outcome, not an error — return
   # success so `set -e` doesn't abort the installer before pre-commit setup
@@ -531,7 +587,7 @@ refresh_hook() {
   if jq --arg ev "$1" --arg sig "$2" --arg c "$3" \
       '.hooks[$ev] |= map(.hooks |= map(if ((.command // "") | contains($sig)) then .command = $c else . end))' \
       "$s" >"$tmp" 2>/dev/null; then
-    cat "$tmp" >"$s"; ok "repointed the $4 at $REPO"   # cat (not mv): keep a symlinked settings.json
+    write_through "$s" "$tmp" && ok "repointed the $4 at $REPO"
   else
     warn "could not parse $s as JSON — left unchanged"
   fi
@@ -603,15 +659,15 @@ setup_update_reminder() {
   if [ -e "$s" ]; then
     backup "$s"
     if jq --arg c "$cmd" '.hooks.SessionStart = ((.hooks.SessionStart // []) + [{hooks:[{type:"command",command:$c}]}])' "$s" >"$tmp" 2>/dev/null; then
-      cat "$tmp" >"$s"   # cat (not mv) so a symlinked settings.json keeps its link
-      ok "added SessionStart update-reminder hook (silence it with SOTA_UPDATE_REMINDER_DAYS=0)"
+      write_through "$s" "$tmp" \
+        && ok "added SessionStart update-reminder hook (silence it with SOTA_UPDATE_REMINDER_DAYS=0)"
     else
       warn "could not parse $s as JSON — left unchanged"
     fi
   else
-    mkdir -p "$(dirname "$s")"
-    jq -n --arg c "$cmd" '{hooks:{SessionStart:[{hooks:[{type:"command",command:$c}]}]}}' >"$s"
-    ok "created ~/.claude/settings.json with the update-reminder hook"
+    jq -n --arg c "$cmd" '{hooks:{SessionStart:[{hooks:[{type:"command",command:$c}]}]}}' >"$tmp" \
+      && write_through "$s" "$tmp" \
+      && ok "created ~/.claude/settings.json with the update-reminder hook"
   fi
   rm -f "$tmp"
 }
@@ -643,15 +699,15 @@ setup_code_rules_hook() {
   if [ -e "$s" ]; then
     backup "$s"
     if jq --arg c "$cmd" '.hooks.PostToolUse = ((.hooks.PostToolUse // []) + [{matcher:"Edit|Write|MultiEdit",hooks:[{type:"command",command:$c}]}])' "$s" >"$tmp" 2>/dev/null; then
-      cat "$tmp" >"$s"   # cat (not mv) so a symlinked settings.json keeps its link
-      ok "added PostToolUse code-rules hook (silence it with SOTA_CODE_RULES_HOOK=off)"
+      write_through "$s" "$tmp" \
+        && ok "added PostToolUse code-rules hook (silence it with SOTA_CODE_RULES_HOOK=off)"
     else
       warn "could not parse $s as JSON — left unchanged"
     fi
   else
-    mkdir -p "$(dirname "$s")"
-    jq -n --arg c "$cmd" '{hooks:{PostToolUse:[{matcher:"Edit|Write|MultiEdit",hooks:[{type:"command",command:$c}]}]}}' >"$s"
-    ok "created ~/.claude/settings.json with the code-rules hook"
+    jq -n --arg c "$cmd" '{hooks:{PostToolUse:[{matcher:"Edit|Write|MultiEdit",hooks:[{type:"command",command:$c}]}]}}' >"$tmp" \
+      && write_through "$s" "$tmp" \
+      && ok "created ~/.claude/settings.json with the code-rules hook"
   fi
   rm -f "$tmp"
 }
@@ -682,15 +738,15 @@ setup_zsh_equals_hook() {
   if [ -e "$s" ]; then
     backup "$s"
     if jq --arg c "$cmd" '.hooks.PreToolUse = ((.hooks.PreToolUse // []) + [{matcher:"Bash",hooks:[{type:"command",command:$c}]}])' "$s" >"$tmp" 2>/dev/null; then
-      cat "$tmp" >"$s"   # cat (not mv) so a symlinked settings.json keeps its link
-      ok "added PreToolUse zsh EQUALS hook (silence it with SOTA_ZSH_EQUALS_HOOK=off)"
+      write_through "$s" "$tmp" \
+        && ok "added PreToolUse zsh EQUALS hook (silence it with SOTA_ZSH_EQUALS_HOOK=off)"
     else
       warn "could not parse $s as JSON — left unchanged"
     fi
   else
-    mkdir -p "$(dirname "$s")"
-    jq -n --arg c "$cmd" '{hooks:{PreToolUse:[{matcher:"Bash",hooks:[{type:"command",command:$c}]}]}}' >"$s"
-    ok "created ~/.claude/settings.json with the zsh EQUALS hook"
+    jq -n --arg c "$cmd" '{hooks:{PreToolUse:[{matcher:"Bash",hooks:[{type:"command",command:$c}]}]}}' >"$tmp" \
+      && write_through "$s" "$tmp" \
+      && ok "created ~/.claude/settings.json with the zsh EQUALS hook"
   fi
   rm -f "$tmp"
 }
@@ -724,15 +780,15 @@ setup_action_rules_hook() {
   if [ -e "$s" ]; then
     backup "$s"
     if jq --arg c "$cmd" '.hooks.PreToolUse = ((.hooks.PreToolUse // []) + [{matcher:"Bash",hooks:[{type:"command",command:$c}]}])' "$s" >"$tmp" 2>/dev/null; then
-      cat "$tmp" >"$s"   # cat (not mv) so a symlinked settings.json keeps its link
-      ok "added PreToolUse action-rules hook (silence it with SOTA_ACTION_RULES_HOOK=off)"
+      write_through "$s" "$tmp" \
+        && ok "added PreToolUse action-rules hook (silence it with SOTA_ACTION_RULES_HOOK=off)"
     else
       warn "could not parse $s as JSON — left unchanged"
     fi
   else
-    mkdir -p "$(dirname "$s")"
-    jq -n --arg c "$cmd" '{hooks:{PreToolUse:[{matcher:"Bash",hooks:[{type:"command",command:$c}]}]}}' >"$s"
-    ok "created ~/.claude/settings.json with the action-rules hook"
+    jq -n --arg c "$cmd" '{hooks:{PreToolUse:[{matcher:"Bash",hooks:[{type:"command",command:$c}]}]}}' >"$tmp" \
+      && write_through "$s" "$tmp" \
+      && ok "created ~/.claude/settings.json with the action-rules hook"
   fi
   rm -f "$tmp"
 }
@@ -777,15 +833,15 @@ setup_memory_guard_hook() {
   if [ -e "$s" ]; then
     backup "$s"
     if jq --arg c "$cmd" '.hooks.PreToolUse = ((.hooks.PreToolUse // []) + [{matcher:"Bash",hooks:[{type:"command",command:$c}]}])' "$s" >"$tmp" 2>/dev/null; then
-      cat "$tmp" >"$s"   # cat (not mv) so a symlinked settings.json keeps its link
-      ok "added PreToolUse memory guard (silence it with SOTA_MEMORY_GUARD=off)"
+      write_through "$s" "$tmp" \
+        && ok "added PreToolUse memory guard (silence it with SOTA_MEMORY_GUARD=off)"
     else
       warn "could not parse $s as JSON — left unchanged"
     fi
   else
-    mkdir -p "$(dirname "$s")"
-    jq -n --arg c "$cmd" '{hooks:{PreToolUse:[{matcher:"Bash",hooks:[{type:"command",command:$c}]}]}}' >"$s"
-    ok "created ~/.claude/settings.json with the memory guard"
+    jq -n --arg c "$cmd" '{hooks:{PreToolUse:[{matcher:"Bash",hooks:[{type:"command",command:$c}]}]}}' >"$tmp" \
+      && write_through "$s" "$tmp" \
+      && ok "created ~/.claude/settings.json with the memory guard"
   fi
   rm -f "$tmp"
 }
@@ -858,15 +914,15 @@ setup_listing_budget() {
   if [ -e "$s" ]; then
     backup "$s"
     if jq --argjson f "$frac" '.skillListingBudgetFraction = $f' "$s" >"$tmp" 2>/dev/null; then
-      cat "$tmp" >"$s"   # cat (not mv) so a symlinked settings.json keeps its link
-      ok "set skillListingBudgetFraction=$frac in ~/.claude/settings.json"
+      write_through "$s" "$tmp" \
+        && ok "set skillListingBudgetFraction=$frac in ~/.claude/settings.json"
     else
       warn "could not parse $s as JSON — left unchanged"
     fi
   else
-    mkdir -p "$(dirname "$s")"
-    jq -n --argjson f "$frac" '{skillListingBudgetFraction: $f}' >"$s"
-    ok "created ~/.claude/settings.json with skillListingBudgetFraction=$frac"
+    jq -n --argjson f "$frac" '{skillListingBudgetFraction: $f}' >"$tmp" \
+      && write_through "$s" "$tmp" \
+      && ok "created ~/.claude/settings.json with skillListingBudgetFraction=$frac"
   fi
   rm -f "$tmp"
 }
@@ -911,15 +967,15 @@ setup_statusline() {
   if [ -e "$s" ]; then
     backup "$s"
     if jq --arg c "$cmd" '.statusLine = {type:"command", command:$c}' "$s" >"$tmp" 2>/dev/null; then
-      cat "$tmp" >"$s"   # cat (not mv) so a symlinked settings.json keeps its link
-      ok "set the SOTA status line in ~/.claude/settings.json (it takes effect in the next session)"
+      write_through "$s" "$tmp" \
+        && ok "set the SOTA status line in ~/.claude/settings.json (it takes effect in the next session)"
     else
       warn "could not parse $s as JSON — left unchanged"
     fi
   else
-    mkdir -p "$(dirname "$s")"
-    jq -n --arg c "$cmd" '{statusLine:{type:"command", command:$c}}' >"$s"
-    ok "created ~/.claude/settings.json with the SOTA status line"
+    jq -n --arg c "$cmd" '{statusLine:{type:"command", command:$c}}' >"$tmp" \
+      && write_through "$s" "$tmp" \
+      && ok "created ~/.claude/settings.json with the SOTA status line"
   fi
   rm -f "$tmp"
 }
@@ -965,15 +1021,15 @@ setup_field_reports() {
   if [ -e "$s" ]; then
     backup "$s"
     if jq --arg d "$want" '.env = ((.env // {}) + {SOTA_FIELD_REPORTS: $d})' "$s" >"$tmp" 2>/dev/null; then
-      cat "$tmp" >"$s"   # cat (not mv) so a symlinked settings.json keeps its link
-      ok "field reports go to $want (SOTA_FIELD_REPORTS set in ~/.claude/settings.json; new sessions see it)"
+      write_through "$s" "$tmp" \
+        && ok "field reports go to $want (SOTA_FIELD_REPORTS set in ~/.claude/settings.json; new sessions see it)"
     else
       warn "could not parse $s as JSON — left unchanged"
     fi
   else
-    mkdir -p "$(dirname "$s")"
-    jq -n --arg d "$want" '{env: {SOTA_FIELD_REPORTS: $d}}' >"$s"
-    ok "created ~/.claude/settings.json with SOTA_FIELD_REPORTS=$want"
+    jq -n --arg d "$want" '{env: {SOTA_FIELD_REPORTS: $d}}' >"$tmp" \
+      && write_through "$s" "$tmp" \
+      && ok "created ~/.claude/settings.json with SOTA_FIELD_REPORTS=$want"
   fi
   rm -f "$tmp"
 }
@@ -995,7 +1051,7 @@ setup_hook() {
       if jq --arg c "$HOOK_CMD" --arg sig "$HOOK_SIG" \
           '.hooks.UserPromptSubmit |= map(.hooks |= map(if ((.command // "") | contains($sig)) then .command = $c else . end))' \
           "$s" >"$tmp" 2>/dev/null; then
-        cat "$tmp" >"$s"; ok "refreshed sota UserPromptSubmit hook to latest wording"
+        write_through "$s" "$tmp" && ok "refreshed sota UserPromptSubmit hook to latest wording"
       else
         warn "could not parse $s as JSON — left unchanged"
       fi
@@ -1011,15 +1067,15 @@ setup_hook() {
   if [ -e "$s" ]; then
     backup "$s"
     if jq --arg c "$HOOK_CMD" '.hooks.UserPromptSubmit = ((.hooks.UserPromptSubmit // []) + [{hooks:[{type:"command",command:$c}]}])' "$s" >"$tmp" 2>/dev/null; then
-      cat "$tmp" >"$s"   # cat (not mv) so a symlinked settings.json keeps its link
-      ok "added UserPromptSubmit hook to ~/.claude/settings.json"
+      write_through "$s" "$tmp" \
+        && ok "added UserPromptSubmit hook to ~/.claude/settings.json"
     else
       warn "could not parse $s as JSON — left unchanged"
     fi
   else
-    mkdir -p "$(dirname "$s")"
-    jq -n --arg c "$HOOK_CMD" '{hooks:{UserPromptSubmit:[{hooks:[{type:"command",command:$c}]}]}}' >"$s"
-    ok "created ~/.claude/settings.json with the hook"
+    jq -n --arg c "$HOOK_CMD" '{hooks:{UserPromptSubmit:[{hooks:[{type:"command",command:$c}]}]}}' >"$tmp" \
+      && write_through "$s" "$tmp" \
+      && ok "created ~/.claude/settings.json with the hook"
   fi
   rm -f "$tmp"
 }
@@ -1122,6 +1178,7 @@ mcp_configured() {  # $1 file, $2 kind -> 0 when it already registers THIS check
 mcp_write() {  # $1 label, $2 file, $3 kind
   local label="$1" f="$2" kind="$3" tmp
   if [ "$kind" = codex ]; then
+    tmp="$(mktemp)"; track "$tmp"
     if [ -f "$f" ]; then
       # An unpaired marker: the strip below would skip from the start marker to the END OF
       # THE FILE, deleting every table after it (measured 2026-10-07: 8 lines -> 1). Every
@@ -1130,8 +1187,9 @@ mcp_write() {  # $1 label, $2 file, $3 kind
         warn "$f has the sota-skills MCP start marker but no end marker — left unchanged; fix it by hand or delete the block and re-run"
         return 0
       fi
-      tmp="$(mktemp)"; track "$tmp"
-      awk -v b="$MCP_BEGIN" -v e="$MCP_END" '$0==b{skip=1;next} skip&&$0==e{skip=0;next} !skip' "$f" >"$tmp"
+      if ! awk -v b="$MCP_BEGIN" -v e="$MCP_END" '$0==b{skip=1;next} skip&&$0==e{skip=0;next} !skip' "$f" >"$tmp"; then
+        warn "could not read $f — left unchanged"; rm -f "$tmp"; return 0
+      fi
       # The user's own table (`codex mcp add`, or by hand) outside our markers: appending ours
       # would declare it twice, which TOML forbids. Leave theirs alone.
       if grep -qE "^[[:space:]]*\\[mcp_servers\\.\"?${MCP_NAME}\"?\\][[:space:]]*(#.*)?\$" "$tmp"; then
@@ -1139,27 +1197,26 @@ mcp_write() {  # $1 label, $2 file, $3 kind
         rm -f "$tmp"; return 0
       fi
       backup "$f"
-      cat "$tmp" >"$f"; rm -f "$tmp"   # cat (not mv) so a symlinked config keeps its link
     fi
-    mkdir -p "$(dirname "$f")"
     { printf '\n%s\n[mcp_servers.%s]\ncommand = "python3"\nargs = ["%s"]\n%s\n' \
-        "$MCP_BEGIN" "$MCP_NAME" "$MCP_SCRIPT_TOML" "$MCP_END"; } >>"$f"
-    ok "registered the MCP server for $label ($f)"
+        "$MCP_BEGIN" "$MCP_NAME" "$MCP_SCRIPT_TOML" "$MCP_END"; } >>"$tmp" \
+      && write_through "$f" "$tmp" \
+      && ok "registered the MCP server for $label ($f)"
     return 0
   fi
   tmp="$(mktemp)"; track "$tmp"
   if [ -e "$f" ]; then
     backup "$f"
     if jq --arg n "$MCP_NAME" --argjson v "$(mcp_entry "$kind")" '.mcpServers[$n] = $v' "$f" >"$tmp" 2>/dev/null; then
-      cat "$tmp" >"$f"   # cat (not mv) so a symlinked config keeps its link
-      ok "registered the MCP server for $label ($f)"
+      write_through "$f" "$tmp" \
+        && ok "registered the MCP server for $label ($f)"
     else
       warn "could not parse $f as JSON — left unchanged; add the entry by hand (docs/MULTI-AGENT.md)"
     fi
   else
-    mkdir -p "$(dirname "$f")"
-    jq -n --arg n "$MCP_NAME" --argjson v "$(mcp_entry "$kind")" '{mcpServers:{($n):$v}}' >"$f"
-    ok "created $f with the MCP server for $label"
+    jq -n --arg n "$MCP_NAME" --argjson v "$(mcp_entry "$kind")" '{mcpServers:{($n):$v}}' >"$tmp" \
+      && write_through "$f" "$tmp" \
+      && ok "created $f with the MCP server for $label"
   fi
   rm -f "$tmp"
 }
@@ -1552,6 +1609,10 @@ if [ "$DO_UPDATE" -eq 1 ]; then
     else
       log "version:  $now (unchanged)"
     fi
+    # These files instruct an agent and run as hooks, so say how to read what just arrived.
+    if [ "$head_was" != "$head_now" ]; then
+      log "review:   git -C \"$REPO\" diff ${head_was:0:12} ${head_now:0:12} -- skills commands hooks scripts"
+    fi
     # THE RUNNING SCRIPT IS THE PRE-PULL COPY. git replaces a changed file with a new one, and
     # bash keeps reading the old file it opened, so without this every installer change (a new
     # hook, a new floor, a new hint) took effect only on the SECOND update (fresh Mac,
@@ -1941,8 +2002,8 @@ setup_commands() {
         backup "$dest"; rm -f "$dest"
       fi
     fi
-    if [ "$USE_COPY" -eq 1 ]; then cp -f "$f" "$dest"; else ln -sfn "$f" "$dest"; fi
-    n=$((n + 1))
+    if if [ "$USE_COPY" -eq 1 ]; then cp -f "$f" "$dest"; else ln -sfn "$f" "$dest"; fi; then n=$((n + 1))
+    else warn "could not write $dest — /$(basename "$f" .md) not installed"; fi
   done
   [ "$n" -gt 0 ] && ok "slash command(s) installed: $(cd "$src" && printf '/%s ' *.md | sed 's/\.md//g')— in $cmd_dir"
   return 0

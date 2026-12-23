@@ -867,7 +867,7 @@ def main() -> int:
     if os.environ.get("SOTA_CODE_RULES_HOOK", "on").lower() in {"off", "0", "false", "no"}:
         return 0
     try:
-        out = respond(json.load(sys.stdin))
+        out = respond(json.loads(sys.stdin.buffer.read().decode("utf-8")))
     except Exception as e:                      # never block a tool result
         print("sota code-rules-hook: %s: %s — no hint this time" % (type(e).__name__, e),
               file=sys.stderr)

@@ -410,6 +410,17 @@ jobs:
         # replaced. Watched to fail first: 4 of 8 against the previous install.sh.
         run: scripts/test-install-ownership.sh
 
+      - name: Prove install.sh keeps a user's config and never claims a write that failed
+        # A read-only settings.json was reported as "added", and a failed awk emptied CLAUDE.md and
+        # reported "refreshed", until 2026-12-23. Twenty-five checks over throwaway HOMEs. Watched
+        # to fail first: 8 of 25 against the previous install.sh.
+        run: scripts/test-install-config.sh
+
+      - name: Prove the hooks and the MCP server speak UTF-8 on a machine that does not
+        # On a cp1252 machine one curly quote made every Python hook fail to read its event, and the
+        # guards then allowed the command. Watched to fail first: 7 of 7 hooks, and the MCP server.
+        run: python3 scripts/test-hook-encoding.py
+
       - name: Prove the plugin-dist checker and publisher still refuse their known-bads
         # plugin-dist.yml runs both at release; here they run on every PR so a broken gate is found
         # before a tag needs it. The checker's 23 known-bads each fail their own check and nothing

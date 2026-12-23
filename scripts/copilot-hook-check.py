@@ -118,7 +118,7 @@ raw = ""
 out = None
 code = 0
 try:
-    raw = sys.stdin.read()
+    raw = sys.stdin.buffer.read().decode("utf-8", "replace")
     try:
         payload = json.loads(raw) if raw.strip() else None
     except ValueError:

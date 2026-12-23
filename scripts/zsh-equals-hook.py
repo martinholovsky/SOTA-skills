@@ -982,7 +982,7 @@ def main():
     try:
         if not active():
             return 0
-        event = json.load(sys.stdin)
+        event = json.loads(sys.stdin.buffer.read().decode("utf-8"))
         if event.get("tool_name") != "Bash":
             return 0
         cmd = (event.get("tool_input") or {}).get("command")

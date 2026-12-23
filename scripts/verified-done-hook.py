@@ -237,7 +237,7 @@ def main():
     if sys.argv[1:] == ["--self-test"]:
         return self_test()
     try:
-        ev = json.loads(sys.stdin.read() or "{}")
+        ev = json.loads(sys.stdin.buffer.read().decode("utf-8") or "{}")
         emit(handle(ev))
     except Exception as e:                       # fail open, loudly: never brick the session
         sys.stderr.write("verified-done-hook: internal error, allowing: %r\n" % (e,))

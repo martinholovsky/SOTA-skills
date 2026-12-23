@@ -182,6 +182,50 @@ writes `.git/hooks/<type>` at install time, so a config that *gains* a
 a declared stage with no hook file — which check 9 cannot see, because a different
 hook being present makes it read "installed".
 
+### Pin a version, and review a change before you take it
+
+This library tells your agent what to do and runs hooks on your machine, so an update is a change
+to both. By default a clone follows `main` and a plugin follows releases. To decide yourself:
+
+```sh
+cd /path/to/SOTA-skills
+git fetch --tags
+git diff HEAD <release-tag> -- skills commands hooks scripts   # read what would change
+git checkout <commit>                                          # pin: linked skills follow at once
+./scripts/install.sh                                           # link added skills, drop removed ones
+```
+
+Pin the **commit** (`git rev-parse '<release-tag>^{commit}'`): a tag can be moved, and this
+repository's tags and commits are not signed. A pinned checkout is on no branch, so `update.sh`
+cannot pull it: repeat the steps above, or `git switch main` to follow `main` again.
+`./scripts/update.sh` prints the `git diff` command for what it just pulled, after the fact.
+
+For the plugin, pin the marketplace to a release tag:
+`/plugin marketplace add martinholovsky/SOTA-skills#<release-tag>`
+([Claude Code docs](https://code.claude.com/docs/en/discover-plugins), read 2026-12-23). A branch or
+tag is the finest pin that command takes, so for a commit use the clone.
+
+### Uninstalling
+
+**Plugin:** `/plugin marketplace remove sota-skills` removes the marketplace and uninstalls its
+plugin.
+
+**Clone:** see what would go, then remove it:
+
+```sh
+./scripts/uninstall.sh          # lists what it would remove, changes nothing
+./scripts/uninstall.sh --yes    # removes it
+```
+
+It takes out the links into this checkout, the commands written as skills, the marked blocks in
+each agent's instruction file, our hooks, status line and field-report setting in
+`~/.claude/settings.json`, and our MCP server entries. Every file it edits keeps a copy beside it,
+`NAME.before-uninstall`. It leaves your own skills, hooks and text, `--copy` snapshots,
+`skillListingBudgetFraction` (your other skills use it too), field reports in
+`~/.local/share/sota-skills/`, and the checkout, which you can then delete. **Run it before you
+delete the checkout**: it finds its own entries by that path. An install made with
+`--project DIR` is links in `DIR/.claude/skills`: delete those by hand.
+
 ### The skill listing budget — raise it, or most of these descriptions never reach the model
 
 Claude Code reserves a per-turn character budget for the skill listing and computes it as

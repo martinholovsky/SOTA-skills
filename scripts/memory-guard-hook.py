@@ -239,7 +239,7 @@ def main(argv: list[str]) -> int:
     if os.environ.get("SOTA_MEMORY_GUARD", "").lower() in ("off", "0", "false", "no"):
         return 0
     try:
-        data = json.load(sys.stdin)
+        data = json.loads(sys.stdin.buffer.read().decode("utf-8"))
         command = data["tool_input"]["command"]
         if not isinstance(command, str):
             raise TypeError("command is not a string")
