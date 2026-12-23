@@ -74,7 +74,7 @@
 #      with zero README hits. Discovery ("what counts as a capability") is judgement
 #      and cannot be gated; DECLARATION can, so a release must carry
 #      "**Front door checked:** a · b" in its CHANGELOG section, and every term must
-#      resolve in README.md or docs/INDEX.md AND appear in that release's own entry.
+#      resolve in README.md, docs/README.md or docs/PRACTICES.md AND appear in that release's own entry.
 #      DIFF-based, release commits only — silent on an ordinary PR.
 #  15. The router's library map lists every rules FILE, both directions. Check 7
 #      proves each SKILL appears in the map; check 10 proves each rules file is
@@ -180,7 +180,7 @@ scope() {  # <count> <noun> — returns 1 on an empty scope; prints nothing on s
 # the task, not a wall of text). Everything else in this repo -- README,
 # CHANGELOG, docs/, evals/, AGENTS.md, these scripts -- is prose or code read by
 # people, deliberately uncapped since 2026-07-15; navigability there comes from a
-# table of contents and docs/INDEX.md, not a line ceiling.
+# table of contents and docs/README.md, not a line ceiling.
 echo "[1/44] Skill Markdown (skills/**) <= ${MAX_LINES} lines"
 over=0
 seen1=0
@@ -969,7 +969,7 @@ if [ "$v13" -ne 0 ]; then fail=1; fi
 #     **Front door checked:** term one · term two · term three
 #
 # and then verifies every term BOTH ways: it must appear in README.md or
-# docs/INDEX.md (the front door is real), AND in that release's own CHANGELOG section
+# docs/README.md or docs/PRACTICES.md (the front door is real), AND in that release's own CHANGELOG section
 # (you cannot pass by declaring a filler word that was never part of the release).
 # A missing line on a release commit fails closed.
 echo "[14/44] A release declares its front-door terms, and they resolve"
@@ -1012,7 +1012,7 @@ else
     note "VERSION changed but this release declares no front-door check."
     note "  Add to the new CHANGELOG section (RELEASING.md section 2b):"
     note "    **Front door checked:** <term> · <term>"
-    note "  Each term must appear in README.md, docs/INDEX.md or docs/PRACTICES.md, and in this section."
+    note "  Each term must appear in README.md, docs/README.md or docs/PRACTICES.md, and in this section."
     v14=1
   else
     # shellcheck disable=SC2016  # single-quoted sed scripts, not expansions
@@ -1046,8 +1046,8 @@ else
       # Reading FILES, not a pipeline: no early close, so -q is safe here.
       # docs/PRACTICES.md joined 2026-12-17: the README's audit class list moved there unchanged,
       # and RELEASING names that list as the front door for a new defect class.
-      if ! grep -qiF -- "$t" README.md docs/INDEX.md docs/PRACTICES.md 2>/dev/null; then
-        note "NO FRONT DOOR: \"$t\" appears in none of README.md, docs/INDEX.md, docs/PRACTICES.md"
+      if ! grep -qiF -- "$t" README.md docs/README.md docs/PRACTICES.md 2>/dev/null; then
+        note "NO FRONT DOOR: \"$t\" appears in none of README.md, docs/README.md, docs/PRACTICES.md"
         v14=1
       fi
       # Guard against declaring a word that was never part of this release.
@@ -1857,6 +1857,7 @@ if [ "$v24" -eq 0 ]; then echo "    ok (${n24:-?} lines, CLAUDE.md + GEMINI.md s
 # the text that now sits in README.md plus six docs/ files (moved verbatim), so the new
 # set README.md + docs/INDEX.md + docs/PRACTICES.md searches LESS text than the old
 # README.md + docs/INDEX.md did. evals/README.md stays out, for the reason above.
+# 2026-12-23: the short docs/README.md replaced docs/INDEX.md in that set, which searches less again.
 #
 # SO: A RATCHET, which is mechanical and needs no cleanup. The count of
 # undocumented (file, flag) pairs may not RISE. Adding a documented flag is free;

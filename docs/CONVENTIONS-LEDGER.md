@@ -188,7 +188,7 @@ capability list per release"* — true, and still true: **discovery cannot be
 gated**, because "what counts as a capability" is judgement. What can be gated is
 the **declaration**, which is the same move invariant 11 makes for `LAST-VERIFIED`:
 the escape is a claim that must be *true*. A release states its front-door terms
-and the gate proves each one resolves — in `README.md`/`docs/INDEX.md` **and** in
+and the gate proves each one resolves — in `README.md`/`docs/README.md`/`docs/PRACTICES.md` **and** in
 the release's own entry, so a filler word cannot buy a pass. The residual risk is a
 deliberately gamed declaration, which is a different failure from the oversight
 this fixes.
@@ -349,7 +349,7 @@ under-covered. This will recur.
 | `commands/` | slash commands — instructions an agent executes | 3, 8, 18, 30, 32 | **thin by measurement, not by choice.** No line cap (they load on invocation, not every session) and no audit-checklist rule (they are procedures, not rule files). **The ~200-line half of that trigger fired** when `/sota-audit` reached 214 adding the decision-ledger pass: still no cap, because the skill cap's reason — loaded every session — does not apply to a command. The live half is *carrying rule text*, and the answer to it is that commands cite `rules/NN §X` rather than restate, which invariant 18 already gates |
 | `scripts/` | the gates themselves, plus install/verify | shellcheck `-S style` (CI), 17, 19, and `check-negative-controls.sh` part A/B. **The Python generators were covered by none of these** — shellcheck cannot read `.py`, and 17/19 are about invariant descriptions and known-bads. `gen-concept-matrix.py` runs in the invariants job with a coverage ratchet (2026-09-21), and `gen-skill-map.py` regenerates-and-diffs there too (2026-09-22) — the committed map was found **stale against its own tree**, and no doc anywhere told anyone to regenerate it | — |
 | `evals/` | measurement harness and case sets | `evals/test_scoring.py` (pre-commit + CI), 13, 25, 28, plus 9 conventions inside the runners | Python is unlinted beyond the scorer tests; accepted because the runners are not shipped to users and a wrong number fails 13/25/28 |
-| `docs/` | prose: ledgers, indexes, runbooks | 8, 17, 21, 23, 26, 27, 30, 31 | uncapped deliberately (2026-07-15) — navigability comes from `docs/INDEX.md` |
+| `docs/` | prose: ledgers, indexes, runbooks | 8, 17, 21, 23, 26, 27, 30, 31 | uncapped deliberately (2026-07-15) — navigability comes from `docs/README.md` |
 | `assets/` | rendered PNGs and their HTML sources | 12 (PNG no older than its HTML) | 2 files; a render check is the only failure mode that has occurred |
 | `.github/` | CI workflows | zizmor (offline, default persona; workflows, `dependabot.yml` and the root `.pre-commit-config.yaml`, with a known-bad per input type and a scope check, in the required "Shell lint" job since 2026-11-22, the whole tree since 2026-11-28); shellcheck reaches `*.sh` only, **not `run:` blocks** | **a real gap, stated rather than closed**: an unlinted `run:` block is the same class invariant 32 closes for skills. Not gated yet because extracting `run:` YAML scalars reliably is more machinery than the two blocks justify |
 | `hooks/` | the re-injection hook | shellcheck (tracked `*.sh`) | one file |

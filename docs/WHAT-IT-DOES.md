@@ -135,4 +135,4 @@ decisions that stopped being right. The full list:
 - [GETTING-STARTED.md](GETTING-STARTED.md) — install, first request, first audit
 - [Skills](SKILLS.md#skills) — the full table, one row per skill
 - [Standards & practices baked in](PRACTICES.md#standards--practices-baked-in) — which standards findings cite
-- [INDEX.md](INDEX.md) — every document, by what you are trying to do
+- [Docs index](README.md): every document, one line each
