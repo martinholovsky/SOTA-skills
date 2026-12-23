@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Corrected: how long a webhook receiver keeps processed event IDs** (`sota-api-design` rules/06 §3).
+  "At least the tolerance window" could be read as 5 minutes under a ±5 minute tolerance. A
+  timestamp 5 minutes ahead stays valid for 10, so an ID dropped after 5 could be replayed.
 - **Corrected: a timestamp window alone does not stop a replayed signed request** (`sota-api-design`
   rules/07 §1). The rule said "nonce or `created` window" while the section it cites asks for both. It
   now requires both, with the nonce recorded atomically in a store all verifiers share.

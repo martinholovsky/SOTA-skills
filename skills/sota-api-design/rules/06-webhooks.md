@@ -96,7 +96,9 @@ Signature alone doesn't stop re-delivery of a *validly signed* old request
 
 - Timestamp tolerance (§2) bounds the window.
 - Within the window: **dedupe on `webhook-id`/event `id`** — store processed IDs
-  with TTL ≥ tolerance window (and ideally ≥ provider's max retry horizon);
+  for as long as the signature could still be accepted: a ±5 min tolerance is a
+  10-minute window, because a timestamp 5 minutes ahead stays valid for 10 (and
+  ideally ≥ provider's max retry horizon);
   reject/no-op duplicates. This doubles as idempotency (§4) — one mechanism, two
   jobs.
 - Providers: never reuse event IDs, even across retries of the same event
@@ -243,7 +245,7 @@ your cloud metadata, please"). Egress controls are non-negotiable:
 
 **Consumer role:**
 - [ ] Signature verified on raw bytes before parsing; constant-time comparison; timestamp tolerance enforced (±5 min); multiplexed deliveries checked for the right endpoint/tenant (§2).
-- [ ] Dedupe on event ID with durable store (TTL ≥ retry horizon); handlers idempotent (unique constraints/upserts), out-of-order-safe: stale updates dropped by `created_at`/sequence or state re-fetched by ID (§5).
+- [ ] Dedupe on event ID with durable store (§3; TTL ≥ retry horizon, and never below the full ± tolerance span); handlers idempotent (unique constraints/upserts), out-of-order-safe: stale updates dropped by `created_at`/sequence or state re-fetched by ID (§5).
 - [ ] **Negative signature tests (§3) — MEDIUM**: CI proves forged, stale, duplicate and cross-endpoint callbacks are rejected before any payload field is used. Webhook test files with none of those cases (a lead to read):
       `grep -rliE 'webhook' --include='*test*' --include='*spec*' . | while IFS= read -r f; do grep -qiE 'invalid[_ -]?sig|bad[_ -]?sig|forged|tamper|stale|expired|replay' "$f" || echo "$f"; done`
 - [ ] Ack-fast/process-async: 2xx only after durable enqueue, well under provider timeout (§4).
