@@ -35,6 +35,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Corrected: "not for X, use Y" in a skill's description does not always cut mis-routing**
   (`sota-skill-security` rules/02). Over 20 recorded runs it changed nothing on one model (16 of 16) and
   helped on another (3 of 4). `evals/results/RESULTS.md` now pools them.
+- **Rules that need a second person now say what one maintainer does instead** (`sota-devsecops` rules/12
+  §12.5.1, linked from the four places that ask for a reviewer or an owner): required checks nobody can
+  bypass, a release environment that waits for your own approval, a separate identity for an AI agent,
+  and the exception in writing. A missing second reviewer is not a finding by itself there.
+- **"No shell script over 100 lines" has an exception for installers** (`sota-shell-scripting`), with its
+  price: no string surgery on structured files, and tests of what the script leaves on disk.
+- **`sota-python` rules/03: `sys.stdin` needs an encoding too**, with a checklist probe. Eight of this
+  library's own scripts had that bug. **`sota-docs-workflow` rules/01**: "delete stale docs" does not
+  apply to dated records such as decisions and measurements.
 - **The docs index is now `docs/README.md`, one line per document**, the form `sota-docs-workflow`
   rules/01 §6 recommends to every repository. It replaces `docs/INDEX.md`, whose 248 lines mostly
   restated what they linked to. Invariant 14 reads the new file for a release's front-door terms.

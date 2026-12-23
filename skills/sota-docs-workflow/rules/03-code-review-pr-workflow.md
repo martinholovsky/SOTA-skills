@@ -70,7 +70,10 @@ Out of scope: unfreezing flow cleanup → #901.
 - **Review SLA: first response within one business day** (same-day for small
   PRs as an aspiration). Review latency is the dominant term in cycle time, and
   slow review is what teaches people to make giant batched PRs. Reviewing
-  others' code outranks writing your own in the daily priority order.
+  others' code outranks writing your own in the daily priority order. With **one
+  maintainer** the deadline applies to other people's pull requests only (say in
+  CONTRIBUTING when to expect a reply); for their own, [`sota-devsecops`
+  rules/12](../../sota-devsecops/rules/12-scm-ci-platform-governance.md) §12.5.1 replaces the reviewer.
 - **WIP limits**: when your review queue is full, finish reviews before
   starting new work. Ten open PRs awaiting review is a team-level incident, not
   ten individual delays.
@@ -399,7 +402,7 @@ claim that turns out to be false still burns the credibility.
 - [ ] **(Medium) Security-critical paths route to a qualified reviewer against a
       written standard** (§3): the team names its secure-coding guideline, and
       CODEOWNERS covers auth, crypto, payment and similar paths with a security or
-      domain owner. Probe:
+      domain owner (one maintainer: `sota-devsecops` rules/12 §12.5.1 instead). Probe:
       `[ -n "$(grep -s -h -i -E '^[^#]*(auth|secur|crypto|payment|billing)' .github/CODEOWNERS CODEOWNERS docs/CODEOWNERS)" ] || echo "no security-path owner"`
       (output, not exit status, so an absent location or `pipefail` cannot false-alarm);
       then confirm code-owner review is required.

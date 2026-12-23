@@ -90,6 +90,8 @@ Which puts several ordinary things inside the boundary:
   accounts. Two silent holes: CODEOWNERS on its own only *requests* review, and a
   CODEOWNERS line with invalid syntax or an unknown owner is skipped rather than
   rejected. CI wiring and the branch-rule check live in [`sota-devsecops` rules/01](../../sota-devsecops/rules/01-pipeline-security.md) §1.8.
+  With **one maintainer** there is no second owner to ask: keep the machine flag, and see
+  [`sota-devsecops` rules/12](../../sota-devsecops/rules/12-scm-ci-platform-governance.md) §12.5.1.
   (OWASP: Secure Coding with AI cheat sheet)
 - **A dependency that ships agent files.** Vendored trees and submodules can carry
   per-directory instruction files that load when you work in that subtree.
@@ -178,7 +180,7 @@ not automatically *quality*: the same library measured a padded context at −0.
       missing: list them with `git ls-files | grep -E '(^|/)(AGENTS|CLAUDE|GEMINI|CLAUDE\.local)\.md$|(^|/)\.(cursorrules|windsurfrules|mcp\.json)$|(^|/)\.(cursor|windsurf|devin)/rules/|(^|/)\.github/(copilot-instructions\.md|instructions/|prompts/|agents/)|(^|/)\.claude/(rules|skills|commands|agents)/|(^|/)\.claude/settings(\.local)?\.json$|(^|/)skills/[^/]+/'`,
       (24/24 agent paths, 0/8 look-alikes on BSD, GNU and ugrep, 2026-09-26),
       match every hit against a CODEOWNERS pattern, confirm required code-owner
-      review is on ([`sota-devsecops` rules/01](../../sota-devsecops/rules/01-pipeline-security.md) §1.8), and confirm the CI or hook step
+      review is on ([`sota-devsecops` rules/01](../../sota-devsecops/rules/01-pipeline-security.md) §1.8; one maintainer: the flag alone), and confirm the CI or hook step
       that flags them has no bot/agent author exemption.
 - [ ] **Skill shell lines and self-grants reviewed before first invocation** (§1),
       High where a skill from an unreviewed source can run shell: list them with
