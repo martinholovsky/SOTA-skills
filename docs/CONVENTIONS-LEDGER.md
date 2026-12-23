@@ -25,7 +25,7 @@ item).
 | Raw entries | 49 |
 | Duplicates (the invariant list appears in both `AGENTS.md` and `CONTRIBUTING.md`) | 8 |
 | **Distinct conventions** | **41** |
-| Already enforced as invariants | **20 as of 2026-09-01**, and a **floor** since: invariants 21–44 landed afterwards and this extraction has **not been recomposed** against them, so some are already covered here and uncounted. Re-derive before quoting it (19 before 2026-09-01, 17 when that row was last corrected, 11 when this ledger was derived). Note the denominator: this counts **20 of the 41 conventions extracted from the five agent-facing docs**, never the total number of invariants, which is 44 (as of 2026-10-27; `check-invariants.sh` prints it) |
+| Already enforced as invariants | **20 as of 2026-09-01**, and a **floor** since: invariants 21–45 landed afterwards and this extraction has **not been recomposed** against them, so some are already covered here and uncounted. Re-derive before quoting it (19 before 2026-09-01, 17 when that row was last corrected, 11 when this ledger was derived). Note the denominator: this counts **20 of the 41 conventions extracted from the five agent-facing docs**, never the total number of invariants, which is 45 (as of 2026-12-23; `check-invariants.sh` prints it) |
 
 An earlier estimate of "~122" came from a loose regex that matched any bold line or
 any line containing *must/never/always*. It was an over-count by ~3×, and is
@@ -71,10 +71,10 @@ A convention earns a gate only if it passes **all three**:
 
 ## The ledger
 
-### Enforced — invariants 1–44
+### Enforced — invariants 1–45
 
 <!-- count-check: · +1 -->
-**40 conventions** are gated, one per invariant, in the order the checks run:
+**42 conventions** are gated, one per invariant, in the order the checks run:
 
 Skill-file line cap · audit-checklist placement **and uniqueness** · internal-name denylist · description cap ·
 version lockstep · count surfaces · router completeness · link resolution ·
@@ -91,7 +91,7 @@ link reference** · **`AGENTS.md` stays under its own 200-line cap and keeps its
 symlinks** · **eval runners are named in `evals/README.md` and undocumented eval flags
 do not grow** · **the roadmap's open set agrees with itself** · **every ADOPTION-LOG
 deferral names its revisit trigger** · **every eval case set declares a SELECTION RULE** ·
-**a release changing a skill description declares a routing check** · **a count stated in prose agrees with the list it counts** · **new rule text ships with a line in the intake ledger** · **the template's universal-concept list equals the pinned floor** · **every language skill is registered for the floor check** · **no grep probe filters out a file it names** · **no claim about what is current carries a version** · **a branch that fires a deferral's edit trigger touches that deferral's row** · **a command that cites a skill's rules file tells the agent to load it** · **the router's §BUILD matches the eval mirror's pin, in CI** · **every rules file is reachable beyond its index row, and every AUDIT section covers all its files** · **every numbered section has a checklist item citing it or a marker, and the debt only shrinks**.
+**a release changing a skill description declares a routing check** · **a count stated in prose agrees with the list it counts** · **new rule text ships with a line in the intake ledger** · **the template's universal-concept list equals the pinned floor** · **every language skill is registered for the floor check** · **no grep probe filters out a file it names** · **no claim about what is current carries a version** · **a branch that fires a deferral's edit trigger touches that deferral's row** · **a command that cites a skill's rules file tells the agent to load it** · **the router's §BUILD matches the eval mirror's pin, in CI** · **every rules file is reachable beyond its index row, and every AUDIT section covers all its files** · **every numbered section has a checklist item citing it or a marker, and the debt only shrinks** · **every runnable checklist probe is proven by fixtures** · **every document in `docs/` has a line in the docs index**.
 Each is in `scripts/check-invariants.sh` and documented in
 [docs/INVARIANTS.md](INVARIANTS.md). (Corrected 2026-08-19: this section read "(14) — invariants 1–14" and named
 only thirteen, while 15 and 16 were already gated and described in the table below —
@@ -349,7 +349,7 @@ under-covered. This will recur.
 | `commands/` | slash commands — instructions an agent executes | 3, 8, 18, 30, 32 | **thin by measurement, not by choice.** No line cap (they load on invocation, not every session) and no audit-checklist rule (they are procedures, not rule files). **The ~200-line half of that trigger fired** when `/sota-audit` reached 214 adding the decision-ledger pass: still no cap, because the skill cap's reason — loaded every session — does not apply to a command. The live half is *carrying rule text*, and the answer to it is that commands cite `rules/NN §X` rather than restate, which invariant 18 already gates |
 | `scripts/` | the gates themselves, plus install/verify | shellcheck `-S style` (CI), 17, 19, and `check-negative-controls.sh` part A/B. **The Python generators were covered by none of these** — shellcheck cannot read `.py`, and 17/19 are about invariant descriptions and known-bads. `gen-concept-matrix.py` runs in the invariants job with a coverage ratchet (2026-09-21), and `gen-skill-map.py` regenerates-and-diffs there too (2026-09-22) — the committed map was found **stale against its own tree**, and no doc anywhere told anyone to regenerate it | — |
 | `evals/` | measurement harness and case sets | `evals/test_scoring.py` (pre-commit + CI), 13, 25, 28, plus 9 conventions inside the runners | Python is unlinted beyond the scorer tests; accepted because the runners are not shipped to users and a wrong number fails 13/25/28 |
-| `docs/` | prose: ledgers, indexes, runbooks | 8, 17, 21, 23, 26, 27, 30, 31 | uncapped deliberately (2026-07-15) — navigability comes from `docs/README.md` |
+| `docs/` | prose: ledgers, indexes, runbooks | 8, 17, 21, 23, 26, 27, 30, 31, 45 | uncapped deliberately (2026-07-15) — navigability comes from `docs/README.md` |
 | `assets/` | rendered PNGs and their HTML sources | 12 (PNG no older than its HTML) | 2 files; a render check is the only failure mode that has occurred |
 | `.github/` | CI workflows | zizmor (offline, default persona; workflows, `dependabot.yml` and the root `.pre-commit-config.yaml`, with a known-bad per input type and a scope check, in the required "Shell lint" job since 2026-11-22, the whole tree since 2026-11-28); shellcheck reaches `*.sh` only, **not `run:` blocks** | **a real gap, stated rather than closed**: an unlinted `run:` block is the same class invariant 32 closes for skills. Not gated yet because extracting `run:` YAML scalars reliably is more machinery than the two blocks justify |
 | `hooks/` | the re-injection hook | shellcheck (tracked `*.sh`) | one file |

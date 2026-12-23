@@ -9943,7 +9943,7 @@
       "~/.codex/AGENTS.md (Codex)",
       "~/.gemini/GEMINI.md (Gemini CLI, Antigravity)"
     ],
-    "invariants": 44,
+    "invariants": 45,
     "ci_jobs": [
       "Repository invariants",
       "Negative controls shard per OS/4",
