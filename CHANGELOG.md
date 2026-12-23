@@ -27,6 +27,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **New: `scripts/uninstall.sh`**, which lists what the installer added and, with `--yes`, takes it
   out and keeps the rest. [docs/INSTALL.md](docs/INSTALL.md) also says how to pin a version and how
   to read an update before taking it, and `update.sh` prints the `git diff` command for what it pulled.
+- **Corrected: what the headline numbers cover.** "~59% to ~98%" now says it is 7 Python build tasks, that
+  the rise held on all six models tried from three labs, and that asking for "production-complete code"
+  without the library reached 86%. The results are unchanged.
+- **Corrected: the beginner guide said there is no program to run and nothing contacts a server.** The
+  library installs hooks, and two scripts contact GitHub when you run them. It now says what runs when.
+- **Corrected: "not for X, use Y" in a skill's description does not always cut mis-routing**
+  (`sota-skill-security` rules/02). Over 20 recorded runs it changed nothing on one model (16 of 16) and
+  helped on another (3 of 4). `evals/results/RESULTS.md` now pools them.
 - **The docs index is now `docs/README.md`, one line per document**, the form `sota-docs-workflow`
   rules/01 §6 recommends to every repository. It replaces `docs/INDEX.md`, whose 248 lines mostly
   restated what they linked to. Invariant 14 reads the new file for a release's front-door terms.

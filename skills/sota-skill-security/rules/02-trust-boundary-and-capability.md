@@ -143,8 +143,10 @@ domain**, and the broader one gains an explicit exception.
 
 **For skill sets you assemble**, prefer descriptions that state their negative
 boundary (*"not for X — use Y"*) over ones that only state what they cover.
-Measured in this library, that one sentence is what cuts mis-routing to a tempting
-sibling.
+Whether it helps depends on the model. In this library's 20 recorded with/without runs
+(2026-07 to 2026-11) it changed nothing in 16 of 16 on one model, and raised correct picks in 3
+of 4 on another (27 against 21 of 36 in the largest). Keep it as cheap insurance, and test a
+real mis-route by re-running the case, not by adding the sentence.
 
 **Over-selection is a real cost even without conflict.** Loading more skills than a
 task needs spends context and increases the chance two of them disagree. Measured

@@ -889,8 +889,8 @@ changed* (re-sync the mirror first) or *only prose moved* (hash alone is correct
 **AUDIT is mirrored in three** — the router's §AUDIT,
 [`rules/01-audit-methodology.md`](skills/sota/rules/01-audit-methodology.md) §5 (which owns
 running the audit) and [`rules/03-audit-findings.md`](skills/sota/rules/03-audit-findings.md)
-(severity, evidence, refutation, reporting). There is **no hash pin over §AUDIT**, so nothing
-catches divergence automatically; a new pass needs a line in the router *and* a section in
+(severity, evidence, refutation, reporting). Invariant 20 pins §AUDIT by hash (`ROUTER_AUDIT_SHA`), so
+an edit there fails until the other two are re-read; it cannot tell whether they still agree. A new pass needs a line in the router *and* a section in
 whichever rules file owns it.
 
 Adding a `skills/sota/rules/NN` file also touches the **library map** in `skills/sota/rules/04` (invariant

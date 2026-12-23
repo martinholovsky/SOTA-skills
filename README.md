@@ -20,8 +20,10 @@ it says it is done.
 <img src="assets/how-it-works.png" alt="How it works: a plain prompt is routed automatically — the sota router maps the task to skills, only the matching rules files load, and the rules are applied in BUILD or AUDIT mode; a return path shows the routing directive re-stated on every prompt so the rules survive a long session" width="100%">
 
 - **Why it matters.** Assistants write code that works and quietly leave things out: tests, rate
-  limits, input validation, logging, TLS settings. From a plain "build X" prompt, best-practice
-  coverage rose from **~59% to ~98%** with the library loaded
+  limits, input validation, logging, TLS settings. On 7 Python build tasks with a plain "build X"
+  prompt, best-practice coverage rose from **~59% to ~98%** with the library loaded, and it rose on
+  all six models tried, from three labs. Asking for "production-complete code" without the
+  library got to 86%; the rest is mostly security controls such as rate limiting and TLS
   ([every measured number](evals/results/RESULTS.md)).
 - **What is in it.** **43 skills (352 files, ~96k lines)** across security, architecture, APIs,
   databases, testing and operations, plus ten language skills (Rust, Go, C/C++, Java/Kotlin,

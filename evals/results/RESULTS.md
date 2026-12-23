@@ -360,6 +360,21 @@ skill and the tempting sibling), 3× temp 0.7, objective name-match scoring.
 | with cross-refs | 0.80 | **0.00** | [desc-routing-3sample.json](2026-07-13/desc-routing-3sample.json) |
 | without cross-refs | 0.80 | **0.00** | |
 
+**Every recorded run, pooled 2026-12-23: the effect depends on the model.** The table above is the
+first run of 20 that carry both arms (every `*.json` under `evals/results/` whose summary has a
+`without-xref` arm).
+
+| model | runs | runs where the arms differ | correct picks, with / without |
+|---|---|---|---|
+| `claude-sonnet-4.6` | 16 | **0** | 285 / 285 of 300 |
+| `claude-sonnet-5` | 4 | **3**, all in favour of the cross-refs | 65 / 55 of 81 |
+
+The three that differ: 3/3 against 1/3 ([2026-08-27](2026-08-27/desc-routing-regressions.json)), and
+27/36 against 21/36, then 29/36 against 27/36 after a description fix
+([2026-09-09](2026-09-09/SKILL-SPLIT-ROUTING.md)). **Do not read the totals as a lift.** The runs
+share cases, several sets were chosen because a model had failed them, and the two models did not
+run the same sets, so the split could be the sets and not the model.
+
 ### 5b. Conflict rate at LEAN loading — the floor (ROADMAP 47)
 
 ROADMAP 39 measured a **ceiling** by handing the judge every `rules/*.md` of both skills.
