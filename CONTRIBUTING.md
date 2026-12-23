@@ -36,7 +36,7 @@ By contributing you agree your contribution is licensed under
    The cap is load-bearing *only* there: README, CHANGELOG and `docs/` are read
    by humans and agents rather than loaded as skills, so they are deliberately
    **uncapped** (decided 2026-07-15, PR #100) — navigability there comes from a
-   table of contents and [docs/README.md](docs/README.md), one line per document: a new `docs/` file gets a line there.
+   table of contents and [docs/README.md](docs/README.md), one line per document (invariant 45).
 
 ## Repository layout
 
@@ -615,7 +615,7 @@ as a FALSE PASS, because a harness that accepts any failure reports full coverag
 testing nothing.
 
 Part A mutates a good tree inside a disposable git worktree (invariants 1, 2, 3, 4, 6,
-7, 8, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44 — 41 of 44; the harness prints the list and why the rest are
+7, 8, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45 — 42 of 45; the harness prints the list and why the rest are
 not covered, so read its output rather than this sentence). A **diff-based** check is not
 unprobeable: 11, 14 and 29 read a merge base, and the probe for them *commits* its
 mutation on the worktree's detached HEAD, then rewinds to the sha it captured first. Part B is the inverse: `verify-setup.sh` audits a *machine*, so the fixture is a
@@ -822,6 +822,9 @@ CI scans the full git history, the pre-commit hook scans each commit.
     that is only filler in a fixture must have no advisories, so it never raises one: check it at
     `gh api '/advisories?ecosystem=rubygems&affects=<name>'` first (32 alerts came from a filler gem
     on 2026-12-22, and changing the gem was the fix, not dismissing them).
+45. **A document in `docs/` missing from [docs/README.md](docs/README.md).** Practical effect: a new
+    Markdown file directly under `docs/` ships with a one-line link in the index, and a new folder is
+    named there once, as `folder/`. Data files and git-ignored files are out of scope.
 
 ## Toolchain
 

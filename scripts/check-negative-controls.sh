@@ -1748,6 +1748,15 @@ probe 44 "a new checklist probe with no fixtures" "F1 03-concurrency#"
     && printf 'y\n' > scripts/probe-fixtures/sota-golang/03-concurrency/0000000000/good/a.go \
     && git add -A ) || { echo "FATAL: probe 44b could not plant an orphaned fixture."; exit 1; }
 probe 44b "a fixture for a probe that no longer exists (an edited probe)" "F4 03-concurrency#0000000000"
+# 45 — the hand-written docs index misses a document (invariant 45, 2026-12-23). 45: a new file that
+# is only MENTIONED in the index, not linked, so a check that searches for the bare name passes it.
+# 45b: a new folder, which the per-file arm never looks at.
+( cd "$WT" && printf '# Probe\n' > docs/PROBE-UNLISTED.md && printf '\nSee PROBE-UNLISTED.md.\n' >> docs/README.md \
+    && git add -A ) || { echo "FATAL: probe 45 could not plant an unlisted document."; exit 1; }
+probe 45 "a document in docs/ with no link in docs/README.md" "NOT IN THE DOCS INDEX: docs/PROBE-UNLISTED.md"
+( cd "$WT" && mkdir -p docs/probe-folder && printf '# Probe\n' > docs/probe-folder/a.md \
+    && git add -A ) || { echo "FATAL: probe 45b could not plant an unlisted folder."; exit 1; }
+probe 45b "a folder in docs/ that docs/README.md does not name" "NOT IN THE DOCS INDEX: the folder docs/probe-folder/"
 
 # =============================================================================
 # Part B — negative controls for scripts/verify-setup.sh
@@ -2421,7 +2430,7 @@ if [ "$derived" -ne "$declared" ]; then
   exit 1
 fi
 printf 'PASS: %d/%d mutations caught by the intended check.\n' "$caught" "$tested"
-echo "      check-invariants.sh COVERED: 1, 2, 3, 4, 6, 7, 8, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44 (41 of 44)."
+echo "      check-invariants.sh COVERED: 1, 2, 3, 4, 6, 7, 8, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45 (42 of 45)."
 echo "      NOT COVERED, and why — every remaining one needs state a worktree lacks:"
 echo "        5, 9        — a version/CHANGELOG-shaped fixture (VERSION vs tag vs top entry)."
 echo "        12          — mtime-based: needs a rendered asset older than its source."

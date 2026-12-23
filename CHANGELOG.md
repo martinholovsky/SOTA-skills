@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **New invariant 45: every document in `docs/` has a line in `docs/README.md`.** A Markdown file
+  directly under `docs/` must be linked there and a folder named there. A missing line failed
+  silently before: the link check proves the links an index has, not the ones it lacks.
+- **`AGENTS.md` is 4.4 KB shorter.** One 4,941-character line listed every past probe total, in a file
+  every session loads. The history moved to `docs/INVARIANTS.md`; the current total and what a lower
+  one means stay.
 - **The docs index is now `docs/README.md`, one line per document**, the form `sota-docs-workflow`
   rules/01 §6 recommends to every repository. It replaces `docs/INDEX.md`, whose 248 lines mostly
   restated what they linked to. Invariant 14 reads the new file for a release's front-door terms.

@@ -104,7 +104,7 @@ or run `/sota-report` at the end of a session. Security-sensitive guidance goes 
 
 See [CONTRIBUTING.md](CONTRIBUTING.md): keep skills generic, verify fast-moving claims against
 primary sources, and keep each **skill** file (`skills/**`) at 500 lines or fewer.
-**44 invariants** enforce this in `scripts/check-invariants.sh` (pre-commit and CI; one line
+**45 invariants** enforce this in `scripts/check-invariants.sh` (pre-commit and CI; one line
 each in [docs/INVARIANTS.md](docs/INVARIANTS.md)). The full list of what they cover:
 [`docs/HOW-IT-IS-BUILT.md`](docs/HOW-IT-IS-BUILT.md#contributing-in-detail).
 
