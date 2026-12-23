@@ -14,8 +14,9 @@
 #
 # Added 2026-08-25 after an external scanner flagged DEPENDABOT_MISSING — the one
 # accurate finding out of eight it reported (the other seven were false positives;
-# see docs/ADOPTION-LOG.md 2026-08-25). — and, since 2026-11-22, the one CI tool installed
-# from PyPI: zizmor, hash-pinned in scripts/ci/zizmor-requirements.txt (the second entry below).
+# see docs/ADOPTION-LOG.md 2026-08-25). — and, since 2026-11-22, the CI tools installed
+# from PyPI: zizmor and (2026-12-23) ruff, hash-pinned in scripts/ci/*-requirements.txt (the second
+# entry below).
 #
 # Both entries carry a 7-day cooldown (sota-devsecops rules/03 §3.7 sets 5 as the floor; zizmor's
 # `dependabot-cooldown` audit flags anything under 7, so 7 satisfies both): a version bumped the day it is

@@ -64,7 +64,7 @@ def git_files(pattern):
 
 def probe_id(rules_file, span):
     stem = os.path.splitext(os.path.basename(rules_file))[0]
-    return "%s#%s" % (stem, hashlib.sha1(span.encode("utf-8")).hexdigest()[:10])
+    return "%s#%s" % (stem, hashlib.sha1(span.encode("utf-8"), usedforsecurity=False).hexdigest()[:10])
 
 
 def runnable_probes(files):

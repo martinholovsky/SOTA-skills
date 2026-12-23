@@ -1,0 +1,27 @@
+# Python lint for this repository's own code: scripts/ and evals/. CI runs it in the "Shell lint
+# (shellcheck)" job, after proving on scripts/ci/ruff-known-bad.py that it can fail.
+# Standard-library-only scripts with a 3.9 floor (CONTRIBUTING, Toolchain), so no import sorting,
+# formatting or type rules: this gate is for bugs (F, E9, B, PLE) and unsafe calls (S).
+target-version = "py39"
+extend-exclude = [
+  "scripts/probe-fixtures",    # defects on purpose: test data for invariant 44
+  "scripts/ci/ruff-known-bad.py",
+  "evals/results",             # recorded model output, kept as produced
+  "evals/cases",
+]
+
+[lint]
+select = ["F", "E9", "B", "PLE", "S"]
+ignore = [
+  "S101",          # assert states an internal invariant here; nothing runs under -O
+  "S110", "S112",  # hooks, timing and cleanup must not raise into the caller
+  "S310",          # every URL is a constant https host, or checked (semantic-dup-scan.py)
+  "S311",          # random is for bootstrap samples and shuffles, never for a secret
+  "S603", "S607",  # argument lists without a shell, tools found on PATH by design
+]
+
+[lint.per-file-ignores]
+"evals/smoke-runners.py" = ["S108"]          # a path handed to --out in a dry run, never opened
+"scripts/code-rules-hook.py" = ["S108"]      # a path inside a self-test case
+"scripts/copilot-hook-check.py" = ["S103"]   # makes its own probe script executable
+"scripts/session-load-audit.py" = ["S105"]   # "secret_path" and "secret_cmd" are column names

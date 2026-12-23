@@ -254,7 +254,7 @@ def test_stats():
 # --------------------------------------------------------------------------
 def test_rawlog():
     print("_rawlog")
-    import ast, glob, io, json as _json, tempfile, urllib.request
+    import ast, glob, json as _json, tempfile, urllib.request
     m = load("_rawlog.py", "evals_rawlog")
     with tempfile.TemporaryDirectory() as tmp:
         os.environ["EVALS_RAWLOG_DIR"] = tmp
@@ -307,6 +307,53 @@ def test_rawlog():
 
 
 # --------------------------------------------------------------------------
+# _http — the API key never follows a redirect
+# --------------------------------------------------------------------------
+def test_http_no_redirect():
+    print("_http.urlopen()")
+    import glob
+    import http.server
+    import threading
+    import urllib.error
+    import urllib.request
+    seen = []
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            seen.append((self.path, self.headers.get("Authorization")))
+            self.send_response(302 if self.path == "/api" else 200)
+            self.send_header("Location", "/elsewhere")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        url = "http://127.0.0.1:%d" % srv.server_port
+        req = urllib.request.Request(url + "/api", headers={"Authorization": "Bearer x"})
+        urllib.request.urlopen(req, timeout=10).close()
+        check("control: plain urllib hands the key to the redirect target", seen[-1], ("/elsewhere", "Bearer x"))
+        del seen[:]
+        try:
+            load("_http.py", "ht").urlopen(req, timeout=10)
+            check("a redirect is refused", "followed", "refused")
+        except urllib.error.HTTPError as e:
+            check("a redirect is refused", e.code, 302)
+            e.close()
+        check("the redirect target was never called", [p for p, _ in seen], ["/api"])
+    finally:
+        srv.shutdown()
+        srv.server_close()
+    bare = [os.path.basename(f) for f in glob.glob(os.path.join(HERE, "*.py"))
+            if os.path.basename(f) not in ("_http.py", "test_scoring.py", "smoke-runners.py")
+            and "urllib.request.urlopen(" in open(f, encoding="utf-8").read()]
+    check("no runner calls urllib.request.urlopen directly", bare, [])
+
+
+# --------------------------------------------------------------------------
 # run-prompt-independence — which rules files the `pre` arm is built from
 # (ROADMAP 108: a rules file split out after the ablation ref has no old text)
 # --------------------------------------------------------------------------
@@ -349,7 +396,7 @@ def test_prompt_independence_bundle():
 if __name__ == "__main__":
     for t in (test_run_clean, test_run_adjudication, test_run_repo_audit,
               test_run_reimplement, test_stats, test_rawlog,
-              test_prompt_independence_bundle):
+              test_prompt_independence_bundle, test_http_no_redirect):
         try:
             t()
         except Exception as e:                       # a scorer that crashes is a failure

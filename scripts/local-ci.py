@@ -325,7 +325,7 @@ class Runner:
             print(f"[{time.strftime('%H:%M:%S')}] {clean(msg)}", flush=True)
 
     def run_job(self, job) -> str:
-        name, slugname = job["name"], re.sub(r"[^a-z0-9]+", "-", job["name"].lower()).strip("-")
+        slugname = re.sub(r"[^a-z0-9]+", "-", job["name"].lower()).strip("-")
         jdir = self.run_dir / slugname
         (jdir / "tmp").mkdir(parents=True)
         log = open(jdir / "log", "w", encoding="utf-8")

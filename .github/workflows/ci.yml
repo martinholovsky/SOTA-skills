@@ -592,6 +592,36 @@ jobs:
           echo "zizmor audited $n inputs, exit $rc"
           exit "$rc"
 
+      - name: ruff (Python lint, bug and unsafe-call rules), its known-bad first
+        # The hooks, the MCP server and the installer's helpers run on users' machines, and no
+        # linter read any of the Python until 2026-12-23 (sota-devsecops rules/05 §5.1). Rules and
+        # the reason for each exclusion are in ruff.toml. In this job because it is REQUIRED.
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/ruff"
+          "$RUNNER_TEMP/ruff/bin/pip" install --quiet --disable-pip-version-check \
+            --require-hashes --only-binary :all: -r scripts/ci/ruff-requirements.txt
+          r="$RUNNER_TEMP/ruff/bin/ruff"
+          "$r" --version
+          # The gate must fail for the RIGHT reason: exit 1 is findings, 2 is a usage or config
+          # error. --no-force-exclude reads a file ruff.toml excludes, named on the command line.
+          rc=0
+          out=$("$r" check --no-cache --no-force-exclude --output-format concise scripts/ci/ruff-known-bad.py) || rc=$?
+          for want in S602 F821 B023; do
+            if [ "$rc" -ne 1 ] || ! grep -qF " $want " <<<"$out"; then
+              printf '%s\n' "$out"
+              echo "ruff did not report $want in the known-bad (exit $rc): the gate cannot fail"
+              exit 1
+            fi
+          done
+          # Denominator: every hook must be in scope, so an over-wide exclude is not a pass.
+          files=$("$r" check --no-cache --show-files .)
+          for f in scripts/*-hook.py scripts/sota-mcp-server.py; do
+            grep -qF "/$f" <<<"$files" || { echo "ruff does not read $f: the gate's scope shrank"; exit 1; }
+          done
+          echo "known-bad caught; linting $(grep -c '\.py$' <<<"$files") Python files"
+          "$r" check --no-cache --output-format github .
+
   secrets:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-latest
@@ -614,6 +644,10 @@ jobs:
           tar -xzf "$TARBALL" gitleaks
           sudo install -m 0755 gitleaks /usr/local/bin/gitleaks
           gitleaks version
+      - name: Prove .gitleaks.toml catches this repository's own key type
+        # The config turns the entropy rule off, and until 2026-12-23 that rule was the only one
+        # that would have caught an OpenRouter key: a real one passed.
+        run: scripts/test-gitleaks-config.sh
       - name: Scan (full git history) + assert the scan's scope
         # gitleaks PRINTS its denominator ("179 commits scanned") and nothing ever
         # read it. Measured 2026-08-02: in a --depth 1 clone of this repo it scans

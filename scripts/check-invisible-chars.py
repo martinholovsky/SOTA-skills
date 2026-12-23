@@ -167,5 +167,7 @@ def self_test():
 if __name__ == "__main__":
     if sys.argv[1:] == ["--self-test"]:
         sys.exit(self_test())
+    if sys.argv[1:]:   # a mistyped --self-test ran the ordinary scan and read as a passed self-test
+        sys.exit("unknown argument: %s (only --self-test)" % sys.argv[1])
     top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip()
     sys.exit(main(top))

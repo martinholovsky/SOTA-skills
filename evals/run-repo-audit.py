@@ -30,6 +30,7 @@ import json
 import os
 import sys
 import urllib.request
+import _http  # noqa: E402
 import _rawlog  # noqa: E402 — raw responses kept beside results
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -122,7 +123,7 @@ def call(model, prompt, k, temp=0.0):
                        "temperature": temp, "max_tokens": 4000}).encode()
     req = urllib.request.Request("https://openrouter.ai/api/v1/chat/completions", data=body,
                                  headers={"Authorization": f"Bearer {k}", "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=240) as r:
+    with _http.urlopen(req, timeout=240) as r:
         d = json.load(r)
         _rawlog.record(__file__, req, d)   # keep the raw response (evals/_rawlog.py)
     ch = d["choices"][0]
@@ -177,7 +178,7 @@ def main():
         arm = "with-library" if with_lib else "without-library"
         prompt = build_prompt(repo, with_lib)
         cat_recalls, strict_recalls, last_detail, last_findings = [], [], {}, []
-        for s in range(a.samples):
+        for _ in range(a.samples):
             findings = call(a.model, prompt, k, temp=a.temp)
             cat_r, strict_r, detail = score(cases, findings)
             cat_recalls.append(cat_r)

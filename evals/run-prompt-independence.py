@@ -58,6 +58,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+import _http  # noqa: E402
 import _rawlog  # noqa: E402 — raw responses kept beside results
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -88,7 +89,7 @@ def call(model, prompt, k, max_tokens=6000, temp=0.0):
             req = urllib.request.Request(
                 "https://openrouter.ai/api/v1/chat/completions", data=body,
                 headers={"Authorization": f"Bearer {k}", "Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=300) as r:
+            with _http.urlopen(req, timeout=300) as r:
                 d = json.load(r)
                 _rawlog.record(__file__, req, d)   # keep the raw response (evals/_rawlog.py)
             content = d["choices"][0]["message"]["content"]

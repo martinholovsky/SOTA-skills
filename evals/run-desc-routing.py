@@ -19,6 +19,7 @@ Run: python3 evals/run-desc-routing.py --samples 3 --temp 0.7 \
 """
 import argparse, glob, json, os, re, statistics, sys
 import urllib.request
+import _http  # noqa: E402
 import _rawlog  # noqa: E402 — raw responses kept beside results
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -121,7 +122,7 @@ def call(model, key, prompt, temp, tries=4):
             req = urllib.request.Request("https://openrouter.ai/api/v1/chat/completions", data=body,
                                          headers={"Authorization": f"Bearer {key}",
                                                   "Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=180) as r:
+            with _http.urlopen(req, timeout=180) as r:
                 d = json.load(r)
                 _rawlog.record(__file__, req, d)   # keep the raw response (evals/_rawlog.py)
             ch = d["choices"][0]
@@ -133,7 +134,7 @@ def call(model, key, prompt, temp, tries=4):
                 raise RuntimeError(f"empty completion from {model}: "
                                    f"finish_reason={ch.get('finish_reason')}")
             return content
-        except Exception as e:  # transient network/5xx — retry with linear backoff
+        except Exception:  # transient network/5xx — retry with linear backoff
             if attempt == tries - 1:
                 raise
             import time

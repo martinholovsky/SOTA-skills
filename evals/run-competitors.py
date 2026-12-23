@@ -27,8 +27,8 @@ Usage: python3 evals/run-competitors.py --competitors-dir DIR [--build-model M]
 """
 import argparse
 import json
-import shlex
 import os
+import subprocess
 import sys
 import importlib.util
 
@@ -74,7 +74,8 @@ def competitor_bundle(comp, cdir):
     # PIN WHAT YOU COMPARE AGAINST (found 2026-08-16): comp["sha"] appeared only
     # inside an error string, so every published competitor number rested on an
     # unverified clone — in a repo that pins ROUTER_BUILD_SHA for exactly this reason.
-    head = os.popen(f'git -C {shlex.quote(base)} rev-parse HEAD 2>/dev/null').read().strip()
+    head = subprocess.run(["git", "-C", base, "rev-parse", "HEAD"], stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL, text=True, check=False).stdout.strip()
     if not head:
         sys.exit(f"{comp['repo']}: {base} is not a git clone — cannot verify it sits at "
                  f"the pinned SHA {comp['sha'][:10]}. Refusing to run.")

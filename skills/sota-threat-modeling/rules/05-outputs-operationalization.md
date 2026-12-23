@@ -202,9 +202,10 @@ calendar backstop).
   path: it reads a `Covers: <sha>` line in the model and a `Threat model:
   <path>` line in the agent file (or `Threat model: declined <date>: <reason>`,
   so the offer is not repeated), and lists every later commit touching a
-  manifest, an interface definition, infrastructure, or an auth, session,
-  route, handler, webhook or upload path. A path match is a lead for a person
-  to read, not a verdict; `/sota-close` runs it at the end of every session.
+  manifest, an interface definition, infrastructure, an auth, session, route,
+  handler, webhook or upload path, a CI pipeline, or code that runs on someone's
+  machine (hooks, installers, updaters). Test and fixture paths are left out. A
+  path match is a lead for a person to read, not a verdict; `/sota-close` runs it at the end of every session.
 - **Threat model as code:** keep the threat register in a structured file
   (YAML, JSON, or a Python model) in the repo, not only in prose, so CI can read
   it. Tooling can then generate DFDs, risk scores, reports and abuse-case test

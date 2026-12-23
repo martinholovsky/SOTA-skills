@@ -168,4 +168,8 @@ self_test() {
   [ "$fails" -eq 0 ]
 }
 
-if [ "${1:-}" = "--self-test" ]; then self_test; else main; fi
+case "${1:-}" in
+  --self-test) self_test ;;
+  '') main ;;
+  *) echo "unknown argument: $1 (only --self-test)" >&2; exit 2 ;;
+esac

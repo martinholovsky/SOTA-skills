@@ -578,7 +578,7 @@ def selftest() -> int:
             print(f"FAIL selftest: the known-good tree fails {rep.failed}; nothing below would mean anything")
             check(base, Report())
             return 1
-        print(f"ok   selftest: the known-good tree passes all checks")
+        print("ok   selftest: the known-good tree passes all checks")
         for i, (want, what, mutate) in enumerate(MUTATIONS):
             d = Path(t) / f"bad{i}"
             shutil.copytree(base, d, symlinks=True)

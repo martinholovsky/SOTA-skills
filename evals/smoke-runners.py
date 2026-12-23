@@ -11,8 +11,8 @@ instrument audit to prevent a fake null instead made the instrument unrunnable
 `--help` would NOT have caught it: the crash was inside `main()`, after argparse. So the
 success signal here is "the runner got as far as trying to talk to the network".
 
-HOW. `urllib.request.urlopen` is the single choke point every runner shares; it is patched
-to raise, and each `main()` is run under an alarm. Outcomes:
+HOW. `OpenerDirector.open` is the single choke point under every urllib request, the shared
+`_http.urlopen` and a plain `urllib.request.urlopen` alike; it is patched to raise, and each `main()` is run under an alarm. Outcomes:
 
   reached the network   -> healthy (the interesting case)
   SystemExit            -> a guard fired or it needs args; alive, so not a failure here.
@@ -70,7 +70,9 @@ def main():
 
     os.chdir(ROOT)
     sys.path.insert(0, os.path.join(ROOT, "evals"))
-    urllib.request.urlopen = lambda *x, **k: (_ for _ in ()).throw(_Reached())
+    # The opener's method, not `urlopen`: runners go through evals/_http.py, which builds its own
+    # opener, so a stub on `urlopen` alone would let them reach the network.
+    urllib.request.OpenerDirector.open = lambda *x, **k: (_ for _ in ()).throw(_Reached())
 
     # Push every runner PAST its credential check (ROADMAP 51, 2026-09-11).
     # Until this line, the gate's reachable depth was bounded by whatever each runner
@@ -85,7 +87,7 @@ def main():
     # A DUMMY is used rather than a real key, and it overrides one deliberately:
     #   - the gate then measures the same depth everywhere, CI and laptop alike;
     #   - every key() reads os.environ first (checked across all 21 runners), so this wins;
-    #   - it is SAFER than a real key, not riskier. urlopen is stubbed above and no runner
+    #   - it is SAFER than a real key, not riskier. every opener is stubbed above and no runner
     #     uses requests/httpx/http.client, but if one ever reaches the wire by a path this
     #     stub misses, a fake credential spends nothing and authenticates nowhere.
     os.environ["OPENROUTER_API_KEY"] = "smoke-runners-dummy-not-a-real-credential"

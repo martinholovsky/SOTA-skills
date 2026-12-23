@@ -1,6 +1,6 @@
 # Threat Model: SOTA-skills, v01
 
-Covers: 8ffb2c2431fc4f4dcb408d87b042a0b9cc7dc446
+Covers: cfafd22ff61a31ac2bcbe6050fc3ddd3a159631b
 Owner: the maintainer · Last full review: 2026-12-15 · Depth: light model (`/sota-audit` step 3),
 reconstructed from code per `sota-threat-modeling` rules/06 · Methodology: STRIDE per boundary
 crossing. No LINDDUN pass: the library collects no personal data. Transcripts and field reports
@@ -100,12 +100,12 @@ project names) · **A5** release integrity (tags, `plugin-dist`).
 |---|---|---|---|---|
 | T2 | A fork contributor gets local CI to run their PR's code, which reads the gh token and the API key (A3) | E, I | mitigated | Fork PRs refused before checkout (`local-ci.py:530`); GitHub CI is dispatch-only with read permissions |
 | T3 | A compromised or retagged action, or a workflow injection, writes to the repository (A1, A5) | T | mitigated | Every action pinned by full SHA; default permissions read or `{}`; one write-scoped job, run only by a tag push; zizmor in pre-commit (`.pre-commit-config.yaml:42`) |
-| T4 | The maintainer commits an API key, and it is public for good (A3) | I | mitigated | gitleaks in pre-commit; CI scans the full history and requires the scanned count to equal `git rev-list --all --count` (`ci.yml:585-602`); `.env` is git-ignored |
+| T4 | The maintainer commits an API key, and it is public for good (A3) | I | mitigated | gitleaks in pre-commit; CI scans the full history and requires the scanned count to equal `git rev-list --all --count` (`ci.yml`, the "Secret scan" job); `.env*` and key files are git-ignored. Until 2026-12-23 the config missed the one key type the eval runners use (OpenRouter); it has its own rule now |
 | T5 | A session's private material (report filename, client name, transcript id) is published in a commit, branch name or message (A4) | I | mitigated | `*.local.*` git-ignored (`.gitignore:17`); the internal-name denylist in invariant 3 and in the pre-push check of what a push publishes (`scripts/check-published-names.sh`) |
 | T6 | A release rewrites `plugin-dist` history or ships a commit other than the tag (A5) | T | mitigated | Fast-forward push only, no `--force` (`scripts/publish-plugin-dist.sh:17,113`); RELEASING.md checks `SOURCE_COMMIT` against the tag commit |
 | T9 | Another local user on a shared host creates a hook's state folder in `/tmp` first, so the hook's guard (the signing and secret-read refusals) silently stops for everyone else (A2) | D, T | mitigated | State moved to the per-user data folder, created 0700 and refused unless owned by the user (`own_dir()` in `action-rules-hook.py` and `code-rules-hook.py`); an unusable folder turns refusals into notes that say why, never a silent pass. Both hooks' self-tests cover it |
 | T8 | The installer overwrites or empties a user's `settings.json` or `CLAUDE.md`, or points a hook at the wrong checkout (A2) | T | mitigated | It asks before repointing a hook. Every config write goes through `write_through()` in `scripts/install.sh`: refuse an empty or unwritable result, stage beside the target, compare, rename, and only then report success; symlinks and hard links are kept. Until 2026-12-23 a failed tool could empty the file. `scripts/test-install-config.sh` runs in CI |
-| T16 | The installer deletes or replaces a skill-named folder or link it did not install, destroying the user's own skill (A2) | T, D | mitigated | A name held by something the library did not install is kept and reported (`scripts/install.sh:1745`); interactively it asks, default no, and moves a folder aside instead of deleting it. `scripts/test-install-ownership.sh` runs in CI (`.github/workflows/ci.yml:400`) and failed 4 of 8 against the earlier installer. `--update` refuses a checkout with staged changes (`install.sh:1482`) |
+| T16 | The installer deletes or replaces a skill-named folder or link it did not install, destroying the user's own skill (A2) | T, D | mitigated | A name held by something the library did not install is kept and reported (`scripts/install.sh`, "was not installed by this library"); interactively it asks, default no, and moves a folder aside instead of deleting it. `scripts/test-install-ownership.sh` runs in CI and failed 4 of 8 against the earlier installer. `--update` refuses a checkout with staged changes (`pull_checkout`). `scripts/uninstall.sh` previews by default and removes only links into its own checkout and folders carrying the installer's `.sota-command` marker; `scripts/test-install-config.sh` checks that a user's own skill, hooks and text survive it |
 
 ## 5. Security requirements
 
@@ -114,7 +114,8 @@ project names) · **A5** release integrity (tags, `plugin-dist`).
 - **SR2** (T3): every `uses:` carries a 40-hex SHA; default permissions stay read or `{}`.
   *Verification: zizmor (offline) in pre-commit.*
 - **SR3** (T4): the CI secret scan covers every commit, counted. *Verification: the count
-  assertion in `ci.yml`.*
+  assertion in `ci.yml`, and `scripts/test-gitleaks-config.sh`, which makes a random OpenRouter key and
+  requires the config to catch it.*
 - **SR4** (T5): no denylisted name in any tracked file, branch name or commit message.
   *Verification: invariant 3 and its negative-control probe; the pre-push check.*
 
@@ -144,3 +145,4 @@ such a surface; `/sota-close` runs it.
 | 2026-12-20 | v01 | Pin moved to v1.69.2 plus the field-report intake (PR #865). Added T16 (installer ownership, from the second external review, PR #862). The code-rules hook now notes test files too, from the same transcript read as before; the session-load audit change is a printed label. Neither changes a boundary. The checker flagged only `session-load-audit.py`; the hook and installer changes were found by reading §7's list |
 | 2026-12-21 | v01 | Pin moved to the post-quantum change (PR #867). The checker listed three commits, all by path: rule text about signing keys and probe fixtures. No hook, installer, script or trust boundary changed, so no row changes. |
 | 2026-12-23 | v01 | Pin moved to the Swift and Rust probes (PR #876). The checker listed two commits, both by path: probe fixtures. Read as well, because the checker does not list them: the zsh hook now also refuses a macOS `sed` word boundary (same input, same refusal path, and it looks for `sed` on `PATH`), and `project-status-check.py` is new (reads the repository and runs git; writes nothing outside its self-test). No boundary changed, so no row changes. |
+| 2026-12-23 | v01 | Pin moved to the self-audit's first three changes (PRs #881 to #883). T8 rewritten (every config write is staged, compared and renamed), T16 gained the uninstaller, T4 the OpenRouter rule. The checker now lists hooks, installers and pipelines, the surfaces this section names, so they no longer have to be found by reading |

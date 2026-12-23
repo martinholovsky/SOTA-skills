@@ -27,7 +27,9 @@ Status, one per run:
 Trigger surfaces are file paths, the CI heuristics rules/05 §4 names: dependency manifests (not
 lockfiles, which churn on every bump), interface definitions (`*.proto`, GraphQL, OpenAPI),
 infrastructure and container files, and paths naming auth, sessions, tokens, crypto, middleware,
-routes, handlers, webhooks or uploads. A path match is a candidate for a person to read, never a
+routes, handlers, webhooks or uploads; pipeline definitions; and code that runs on a user's or
+developer's machine (git, agent and pre-commit hooks, installers and updaters). Test, fixture, example
+and vendored paths are not surfaces. A path match is a candidate for a person to read, never a
 verdict: the output lists the commits and what each touched.
 
 The report goes to stdout. Commit subjects, paths and the agent-file line are repository content,
@@ -74,6 +76,13 @@ SURFACES = (
     ("auth-or-entry", lambda p: re.search(r"(^|[/_.-])(auth\w*|login|session\w*|oauth|oidc|jwt|tokens?|permissions?|"
                                           r"rbac|acl|crypto\w*|middleware|routes?|router|handlers?|webhooks?|uploads?|"
                                           r"api)([/_.-]|$)", p, re.I)),
+    ("pipeline", lambda p: re.search(r"(^|/)\.(github/workflows|circleci|buildkite)/|(^|/)\.gitlab-ci[^/]*\.ya?ml$|"
+                                     r"(^|/)(Jenkinsfile|azure-pipelines|bitbucket-pipelines)[^/]*$|(^|/)action\.ya?ml$", p)),
+    # `hooks/` alone would match every React project, so a folder of that name counts only for
+    # script and config files, never .js/.ts.
+    ("runs-on-machine", lambda p: re.search(r"(^|/)\.pre-commit-config\.yaml$|(^|/)\.(husky|githooks)/|"
+                                            r"(^|/)hooks/[^/]+\.(json|ya?ml|sh|py)$|"
+                                            r"[-_]hooks?\.(py|sh|rb)$|(^|/)(un)?(install|update|upgrade|bootstrap)(er)?\.(sh|ps1|py)$", p)),
 )
 
 
@@ -117,6 +126,8 @@ def agent_line(repo: Path) -> tuple[str | None, str | None]:
 
 
 def surfaces(path: str) -> list[str]:
+    if NOT_OURS.search(path):
+        return []
     return [name for name, test in SURFACES if test(path)]
 
 
@@ -281,7 +292,14 @@ def self_test() -> int:
     for p, want in (("src/api/users.py", ["auth-or-entry"]), ("internal/session_store.go", ["auth-or-entry"]),
                     ("deploy/k8s/app.yaml", ["infrastructure"]), ("proto/v1/svc.proto", ["interface"]),
                     ("requirements-dev.txt", ["dependency"]), ("docs/apiary.md", []), ("tokenizer.py", []),
-                    ("src/rapid.py", []), ("Cargo.lock", []), ("package-lock.json", [])):
+                    ("src/rapid.py", []), ("Cargo.lock", []), ("package-lock.json", []),
+                    (".github/workflows/ci.yml", ["pipeline"]), (".gitlab-ci.yml", ["pipeline"]),
+                    ("Jenkinsfile", ["pipeline"]), ("hooks/hooks.json", ["runs-on-machine"]),
+                    ("scripts/action-rules-hook.py", ["runs-on-machine"]), ("scripts/install.sh", ["runs-on-machine"]),
+                    (".pre-commit-config.yaml", ["runs-on-machine"]), (".githooks/pre-push", ["runs-on-machine"]),
+                    ("src/hooks/useCart.ts", []), ("src/hooks/useCart.jsx", []), ("docs/hook-notes.md", []),
+                    ("scripts/reinstall-notes.md", []), (".github/ISSUE_TEMPLATE/bug.yml", []),
+                    ("tests/auth/test_login.py", []), ("scripts/probe-fixtures/x/good/.github/workflows/a.yml", [])):
         ok(surfaces(p) == want, "surfaces(%r) = %s, want %s" % (p, surfaces(p), want))
     for f in fails:
         print("FAIL:", f)

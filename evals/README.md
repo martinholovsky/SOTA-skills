@@ -874,6 +874,9 @@ trusted.**
 
 ## Measurement conventions
 
+- **The API key never follows a redirect.** Every request goes through `evals/_http.py`, whose
+  `urlopen` refuses a 3xx: Python's `urllib` would re-send the `Authorization` header to wherever it
+  points (measured in `test_scoring.py`, which also fails on a runner that calls `urllib` directly).
 - **Every model response is kept, and lives in the repo, not `/tmp`.** Each runner's API call
   appends one JSON line to `evals/results/raw/<UTC date>/<runner>.jsonl` (`evals/_rawlog.py`):
   the OpenRouter generation ID, model, git commit, a sha256 of the request body, the full
