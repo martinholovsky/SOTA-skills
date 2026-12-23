@@ -13,6 +13,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`AGENTS.md` is 4.4 KB shorter.** One 4,941-character line listed every past probe total, in a file
   every session loads. The history moved to `docs/INVARIANTS.md`; the current total and what a lower
   one means stay.
+- **Fixed: the installer could empty your `CLAUDE.md`, or report a setting it had not written.** If a
+  tool failed halfway (a full disk, a broken `awk`), the file was replaced with the empty result and
+  the run said "refreshed"; a read-only `settings.json` got "added". Every write now goes to a file
+  beside the target, is compared, and is then renamed into place, and the success line prints only
+  after that. A symlinked or hard-linked settings file stays linked. A read-only file is left alone
+  and named in a warning. `scripts/test-install-config.sh` covers this in CI: the previous
+  installer fails 8 of its first 25 cases.
+- **Fixed: the hooks and the MCP server failed where Python's default encoding is not UTF-8**, as on
+  many Windows machines. Under cp1252 all seven hooks and the server failed on input with
+  a character like `→`, and a hook that fails says nothing. They now read UTF-8 whatever the locale.
+  `scripts/test-hook-encoding.py` runs all eight that way in CI.
+- **New: `scripts/uninstall.sh`**, which lists what the installer added and, with `--yes`, takes it
+  out and keeps the rest. [docs/INSTALL.md](docs/INSTALL.md) also says how to pin a version and how
+  to read an update before taking it, and `update.sh` prints the `git diff` command for what it pulled.
 - **The docs index is now `docs/README.md`, one line per document**, the form `sota-docs-workflow`
   rules/01 §6 recommends to every repository. It replaces `docs/INDEX.md`, whose 248 lines mostly
   restated what they linked to. Invariant 14 reads the new file for a release's front-door terms.

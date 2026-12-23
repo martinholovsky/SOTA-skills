@@ -191,7 +191,7 @@ def main():
         sys.stderr.write("usage: completion-gate-hook.py [--self-test]  (reads a hook event on stdin)\n")
         return 2
     try:
-        ev = json.loads(sys.stdin.read() or "{}")
+        ev = json.loads(sys.stdin.buffer.read().decode("utf-8") or "{}")
         out = handle(ev)
         if out:
             sys.stdout.write(json.dumps(out))

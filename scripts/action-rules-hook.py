@@ -1115,7 +1115,7 @@ def main() -> int:
     if os.environ.get("SOTA_ACTION_RULES_HOOK", "").lower() in ("off", "0", "false", "no"):
         return 0
     try:
-        event = json.load(sys.stdin)
+        event = json.loads(sys.stdin.buffer.read().decode("utf-8"))
         out = decide(event)
     except Exception as e:  # noqa: BLE001 — a hook must never break the shell it guards
         sys.stderr.write("sota action-rules: %s: %s — no note this time\n" % (type(e).__name__, e))

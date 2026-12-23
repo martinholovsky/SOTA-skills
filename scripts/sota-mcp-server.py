@@ -24,6 +24,7 @@ prompts/get. Standard library only — no dependency to pin.
 Usage:   python3 scripts/sota-mcp-server.py            (an MCP host starts it)
          python3 scripts/sota-mcp-server.py --check    (print what it serves, exit)
 """
+import io
 import json
 import re
 import sys
@@ -298,7 +299,9 @@ class RpcError(Exception):
 
 
 def reply(obj):
-    sys.stdout.write(json.dumps(obj, ensure_ascii=False) + "\n")
+    # ASCII JSON (\uXXXX escapes): stdout encodes with the machine's encoding, and under cp1252 a
+    # rules file holding an arrow raised UnicodeEncodeError instead of being served.
+    sys.stdout.write(json.dumps(obj) + "\n")
     sys.stdout.flush()
 
 
@@ -376,7 +379,8 @@ def main():
                  ", ".join(MODERN_VERSIONS + SUPPORTED_VERSIONS)))
         return 0
     log("serving %d skills from %s" % (len(server.skills), ROOT))
-    serve(server, sys.stdin)
+    # MCP over stdio is UTF-8 by spec; sys.stdin would decode with the machine's own encoding.
+    serve(server, io.TextIOWrapper(sys.stdin.buffer, encoding="utf-8", errors="replace"))
     return 0
 
 
