@@ -415,4 +415,4 @@ pre-registration: **0.750 correct on a fresh prompt vs 0.500 after two turns of 
 
 - [Always-on routing](INSTALL.md#always-on-routing-recommended) — set up all six layers
 - [WHY-COMPLETENESS-RESIDUAL.md](WHY-COMPLETENESS-RESIDUAL.md) — the why, with experiments
-- [docs/INDEX.md](INDEX.md) — find anything else
+- [docs index](README.md) — find anything else

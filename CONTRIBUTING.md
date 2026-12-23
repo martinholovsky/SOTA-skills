@@ -36,7 +36,7 @@ By contributing you agree your contribution is licensed under
    The cap is load-bearing *only* there: README, CHANGELOG and `docs/` are read
    by humans and agents rather than loaded as skills, so they are deliberately
    **uncapped** (decided 2026-07-15, PR #100) — navigability there comes from a
-   table of contents and [docs/INDEX.md](docs/INDEX.md).
+   table of contents and [docs/README.md](docs/README.md), one line per document: a new `docs/` file gets a line there.
 
 ## Repository layout
 
@@ -334,7 +334,7 @@ the "what it means for your PR" version; that table is the index.
 14. **a release declares its front-door terms**: only fires when `VERSION`
     changes, so an ordinary PR is unaffected. Practical effect: a release PR adds
     `**Front door checked:** term · term` to its CHANGELOG section, and each term
-    must appear in `README.md`, `docs/INDEX.md` or `docs/PRACTICES.md` **and** in that release's own
+    must appear in `README.md`, `docs/README.md` or `docs/PRACTICES.md` **and** in that release's own
     entry. See [RELEASING.md](RELEASING.md) §2b for why.
 15. **the router's library map lists every rules file**, both directions: a
     `skills/<skill>/rules/NN-*.md` that the map in `skills/sota/SKILL.md` does not

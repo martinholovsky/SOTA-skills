@@ -92,7 +92,7 @@ Each in full, with example prompts: [`docs/USING.md`](docs/USING.md).
 | see the standards it applies and the defects its audit hunts | [`docs/PRACTICES.md`](docs/PRACTICES.md) |
 | add gates, other agents, a status line, or plugin extras | [`docs/SETUP-OPTIONAL.md`](docs/SETUP-OPTIONAL.md) |
 | understand how it is built, or contribute | [`docs/HOW-IT-IS-BUILT.md`](docs/HOW-IT-IS-BUILT.md) · [CONTRIBUTING.md](CONTRIBUTING.md) |
-| find any topic fast (also the entry point for AI agents) | [docs index](docs/INDEX.md) · [AGENTS.md](AGENTS.md) |
+| find a document (AI agents start at AGENTS.md) | [docs index](docs/README.md) · [AGENTS.md](AGENTS.md) |
 | see what is planned | [roadmap](docs/ROADMAP.md) |
 
 **Found a gap?** The library has no telemetry, so a wrong or missing rule stays wrong until

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **The docs index is now `docs/README.md`, one line per document**, the form `sota-docs-workflow`
+  rules/01 §6 recommends to every repository. It replaces `docs/INDEX.md`, whose 248 lines mostly
+  restated what they linked to. Invariant 14 reads the new file for a release's front-door terms.
 - **Corrected: how long a webhook receiver keeps processed event IDs** (`sota-api-design` rules/06 §3).
   "At least the tolerance window" could be read as 5 minutes under a ±5 minute tolerance. A
   timestamp 5 minutes ahead stays valid for 10, so an ID dropped after 5 could be replayed.
@@ -6551,7 +6554,7 @@ remedy. It never fired, because nothing loaded the skill.
 
 - **This is the second time a rule of ours was present, correct and unreached**, and both were
   fixed in the classifier rather than the prose. The generalisable part is in
-  [docs/INDEX.md](docs/INDEX.md): *fix the trigger, and pin it with a regression case* — a
+  `docs/INDEX.md`: *fix the trigger, and pin it with a regression case* — a
   description that enumerates artefacts will not fire on an activity, and most of what an
   agent does to *check* something is an activity.
 - **`sota-shell-scripting/rules/01` is now at 498/500.** Roadmap item 13 no longer lists it as

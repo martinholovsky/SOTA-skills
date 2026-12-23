@@ -190,4 +190,4 @@ library improves. See [Found a gap?](USING.md#found-a-gap-tell-us--its-the-only-
 | See more example requests | [Using it](USING.md#using-it) |
 | Understand how a request is routed to skills | [How it works](HOW-IT-IS-BUILT.md#how-it-works) |
 | See the evidence that it works | [Why it works](WHY-IT-WORKS.md) and [Measured results](../evals/results/RESULTS.md) |
-| Find any other topic | [Docs index](INDEX.md) |
+| Find any other topic | [Docs index](README.md) |

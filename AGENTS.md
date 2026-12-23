@@ -45,7 +45,7 @@ means for your PR" version is in [CONTRIBUTING.md](CONTRIBUTING.md#the-invariant
 **Only instruction files are capped** — a file is capped iff an agent loads it *as instructions*:
 `skills/*/SKILL.md` and `skills/*/rules/*.md`, nothing else. README, CHANGELOG, `docs/`, `evals/`
 and every script are **uncapped**, deliberately (2026-07-15) — navigability there comes from
-[docs/INDEX.md](docs/INDEX.md), not a ceiling. **A line-cap claim anywhere that does not say
+[docs/README.md](docs/README.md), not a ceiling. **A line-cap claim anywhere that does not say
 *skill files* is stale — fix it.** The 500 matches the Agent Skills guidance (*"keep `SKILL.md`
 under 500 lines; move detailed reference material to separate files"*) — `rules/*.md` are those.
 **This file is the exception**: `CLAUDE.md`/`GEMINI.md` symlink here, so it loads into **every**
@@ -141,8 +141,7 @@ equal `git rev-list --all --count`. The pre-commit hook scans each commit locall
 - Current status: docs/ROADMAP.md (what is open, what is next, what waits on the operator)
 - Threat model: docs/threat-model.md (public half; open threats in the maintainer's git-ignored `docs/threat-model.local.md`)
 - [CONTRIBUTING.md § Where this repo's data lives](CONTRIBUTING.md#where-this-repos-data-lives) — read it **before creating, moving or deleting** anything git does not hold (field reports, `offline/`, `.denylist.local`, caches, worktrees)
-- [docs/INDEX.md](docs/INDEX.md) — **find-it-fast index**: where every topic is
-  documented, organized by what you're trying to do (start here if lost)
+- [docs/README.md](docs/README.md): the docs index, one line per document. Adding a `docs/` file? Add its line
 - [docs/CONTEXT-MANAGEMENT.md](docs/CONTEXT-MANAGEMENT.md) — how the library keeps
   the model applying rules as context fills (re-injection hook, principle 5,
   terminal re-read, gates) + the decay measurement
