@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Releases are harder to tamper with** (repository settings, 2026-12-26). A `v*` tag can no longer be moved or
+  deleted, `plugin-dist` can only move forward, new GitHub releases are immutable, only GitHub's own
+  actions pinned to a full SHA may run, and publishing to `plugin-dist` waits for the maintainer's approval.
 - **Measured: the rules changed since 1.69.4 do change what a model does**
   ([CHANGED-RULES](evals/results/2026-12-25/CHANGED-RULES.md)). On 11 cases one local model went from 0.852
   to 0.996 (n=6 per arm and case). Unchanged control cases, run on the other model, moved by −0.006. Where the new advice would be

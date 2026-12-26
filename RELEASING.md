@@ -279,6 +279,10 @@ Invariant 5 caught the *result* ("tag ahead of VERSION"), not the act. Cleanup n
 `gh release delete` plus `git push origin --delete vX.Y.Z`, and re-tagging needed
 `git tag -f -a` because **`git tag -d` is denied to the assistant**.
 
+**That cleanup is no longer possible.** Since 2026-12-26 a ruleset refuses to move or delete a pushed `v*`
+tag, administrators included, and releases are immutable once published (title and notes stay editable).
+A wrong tag is therefore spent: fix it on `main` and release the next patch version.
+
 So verify from the REMOTE state, in its own step, before tagging:
 
 ```sh
@@ -310,7 +314,10 @@ archive of 10,000 files and folders or more, and `main` holds about 17,000, almo
 fixtures. Every commit on `plugin-dist` reaches everyone who installed the plugin from the
 directory, so the branch is written by one workflow and nothing else.
 
-Pushing the tag in §4 runs `.github/workflows/plugin-dist.yml`. It refuses a tag that is not
+Pushing the tag in §4 starts `.github/workflows/plugin-dist.yml`, which **waits for the maintainer's
+approval** (environment `plugin-directory`, since 2026-12-26): open the run on GitHub, *Review deployments*,
+*Approve and deploy*. Look at the tag's commit first. An AI agent working under the maintainer's account
+could approve it too, so it must not: the approval is the maintainer's. The workflow refuses a tag that is not
 `vX.Y.Z` or not on `main`, re-runs both selftests, builds the tree from the tag
 (`scripts/build-plugin-dist.sh`, an allowlist read through `git archive`), checks it
 (`scripts/check-plugin-dist.py`), and pushes one fast-forward commit
@@ -339,7 +346,7 @@ commit itself, on its schedule or through the GitHub push webhook, and publishes
 the listing's auto-publish setting. To publish a tag again (a failed run, a portal fix), run the
 workflow from the Actions tab with that tag; an unchanged tree is a no-op.
 
-- **Never push `plugin-dist` by hand**, and never force it. The directory scans every new commit
+- **Never push `plugin-dist` by hand**, and never force it (a ruleset refuses a force-push or deletion). The directory scans every new commit
   and, with auto-publish on, serves it to every user; with it off, a hand edit still waits in the
   portal to be published, and the next release would build on it either way.
 - **The listing icon is taken once**, the first time the plugin is saved or submitted in the
