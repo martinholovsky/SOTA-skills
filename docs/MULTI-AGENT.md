@@ -19,8 +19,8 @@ These paths move. Re-check the linked page before relying on a row.
 | **OpenAI Codex CLI** | `$HOME/.agents/skills` (admin: `/etc/codex/skills`) | `~/.codex/AGENTS.override.md`, else `~/.codex/AGENTS.md` (`CODEX_HOME`) | **no** (not mentioned — undocumented, not tested) |
 | **Cursor** | `~/.agents/skills`, `~/.cursor/skills`, plus `~/.claude/skills` and `~/.codex/skills` for compatibility | *User Rules* in Customize → Rules — a settings screen, **no documented file** | yes |
 | **Gemini CLI** | `~/.gemini/skills`, `~/.agents/skills` | `~/.gemini/GEMINI.md` | **no** (not mentioned — undocumented, not tested) |
-| **Antigravity 2.0 app / IDE** *(fetched 2026-10-06)* | `~/.gemini/config/skills` (legacy `~/.gemini/antigravity/skills`) — **not** `~/.agents/skills` | `~/.gemini/GEMINI.md`, `~/.gemini/AGENTS.md`, `~/.gemini/config/{AGENTS,GEMINI}.md`, `~/.gemini/config/rules/*.md` | **no** |
-| **Antigravity CLI** *(fetched 2026-10-06)* | `~/.gemini/antigravity-cli/skills` — **not** `~/.agents/skills` | `~/.gemini/GEMINI.md`, `~/.gemini/AGENTS.md`, `~/.gemini/config/rules/*.md`, `~/.gemini/antigravity-cli/rules/*.md` | **no** |
+| **Antigravity 2.0 app / IDE** *(fetched 2026-10-06; skills 2026-12-26)* | `~/.gemini/config/skills` (legacy `~/.gemini/antigravity/skills`), then `~/.agents/skills` (documented since, not on the page on 2026-10-06) | `~/.gemini/GEMINI.md`, `~/.gemini/AGENTS.md`, `~/.gemini/config/{AGENTS,GEMINI}.md`, `~/.gemini/config/rules/*.md` | **no** |
+| **Antigravity CLI** *(fetched 2026-10-06; skills 2026-12-26)* | `~/.gemini/antigravity-cli/skills`, then `~/.gemini/config/skills`, then `~/.agents/skills` (documented since, not on the page on 2026-10-06); also `~/.gemini/skills`, rank not tested | `~/.gemini/GEMINI.md`, `~/.gemini/AGENTS.md`, `~/.gemini/config/rules/*.md`, `~/.gemini/antigravity-cli/rules/*.md` | **no** |
 
 Project-level equivalents: `.agents/skills` is read by all six non-Claude agents (Antigravity:
 *"Antigravity defaults to .agents/skills"*; its workspace rules are `AGENTS.md`/`GEMINI.md` and
@@ -48,8 +48,9 @@ default (gemini-cli `docs/cli/gemini-md.md`, fetched 2026-10-06).
 ## What the installer does with it
 
 - **Skills: `~/.agents/skills`, plus Antigravity's own directories.** `~/.agents/skills` is
-  the personal path Copilot, Codex, Cursor and Gemini CLI all document; Antigravity reads its
-  own (`~/.gemini/config/skills`, `~/.gemini/antigravity-cli/skills`) and is linked there only
+  the personal path Copilot, Codex, Cursor and Gemini CLI all document. Antigravity now documents
+  it too, but did not on 2026-10-06, so an older version may not read it: its own folders
+  (`~/.gemini/config/skills`, `~/.gemini/antigravity-cli/skills`) are still linked, only
   when its home exists (`~/.gemini/config` or `~/.gemini/antigravity` for the app/IDE,
   `~/.gemini/antigravity-cli` for the CLI). A `--project` install needs nothing extra:
   Antigravity's workspace path is `.agents/skills`. `~/.copilot/skills` is deliberately *not* also written: VS
@@ -290,10 +291,15 @@ deepcopy does. It has **not** been run on a real Windows machine.
   built-in skill as the control. The 2.0 app and IDE (`~/.gemini/config/skills`) were not run.
   The Copilot, VS Code, Cursor and Gemini pages never mention symlinks, which is an absence,
   not a guarantee.
-- **Duplicate skill names.** An agent that reads both `~/.claude/skills` and
-  `~/.agents/skills` (VS Code, Cursor) sees each skill twice under `--target all`. Only
-  Gemini documents a precedence rule (*"the `.agents/skills/` alias takes precedence"*); for
-  the others the behaviour is undocumented.
+- **Duplicate skill names.** **Antigravity CLI lists each name once**: `agy` 1.5.25, 2026-12-26, with
+  the 51 SOTA entries in all three folders the installer links. Three `agy -p` runs each counted 51,
+  not 153, and temporary skills with a different marker per folder showed which copy wins:
+  `~/.gemini/antigravity-cli/skills`, then `~/.gemini/config/skills`, then `~/.agents/skills`. The
+  2.0 app and IDE were not run. An agent that reads both `~/.claude/skills` and
+  `~/.agents/skills` (VS Code, Cursor) sees each skill twice under `--target all`. Gemini
+  documents a precedence rule (*"the `.agents/skills/` alias takes precedence"*), and Antigravity
+  documents that `~/.gemini/config/skills` "takes precedence over `~/.agents/skills/`"; for the
+  others the behaviour is undocumented.
 - **`COPILOT_HOME` and skills.** The Copilot CLI page says the variable moves *both
   user-level instruction locations*. It does not say whether the skills directory moves
   with it.

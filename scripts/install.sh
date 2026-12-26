@@ -90,10 +90,12 @@ AGENTS_TARGET="$HOME/.agents/skills"
 COPILOT_DIR="${COPILOT_HOME:-$HOME/.copilot}"
 CODEX_DIR="${CODEX_HOME:-$HOME/.codex}"
 GEMINI_DIR="$HOME/.gemini"
-# Antigravity does NOT read ~/.agents/skills (antigravity.google/docs/skills, fetched
-# 2026-10-06): global skills live in ~/.gemini/config/skills (2.0 app + IDE; legacy
-# ~/.gemini/antigravity/skills) and ~/.gemini/antigravity-cli/skills (CLI). Its
-# workspace path IS .agents/skills, so --project already covers it.
+# Antigravity's own global skills live in ~/.gemini/config/skills (app, IDE and CLI; legacy
+# ~/.gemini/antigravity/skills) and ~/.gemini/antigravity-cli/skills (CLI only). It now reads
+# ~/.agents/skills too, last (antigravity.google/docs/skills, fetched 2026-12-26; the same page
+# did not say so on 2026-10-06), so its own folders are still linked for older versions. A skill
+# in several of them is listed once (docs/MULTI-AGENT.md). Its workspace path is .agents/skills,
+# so --project already covers it.
 AG_APP_HOME="$GEMINI_DIR/config"
 AG_CLI_HOME="$GEMINI_DIR/antigravity-cli"
 INSTALL_TARGET=auto   # auto | claude | agents | all  (--target)
@@ -516,7 +518,7 @@ mirror_directives() {
   local ag_dir
   while IFS= read -r ag_dir; do
     [ -n "$ag_dir" ] || continue
-    [ -e "$ag_dir/sota" ] || warn "Antigravity is installed but $ag_dir has no skills — it reads neither ~/.claude/skills nor ~/.agents/skills; re-run with --target all"
+    [ -e "$ag_dir/sota" ] || warn "Antigravity is installed but $ag_dir has no skills — it does not read ~/.claude/skills, and older versions do not read ~/.agents/skills; re-run with --target all"
   done <<EOF_AG
 $(antigravity_skill_dirs)
 EOF_AG
@@ -1934,8 +1936,8 @@ esac
 if [ "$want_agents" -eq 1 ]; then
   install_into "$AGENTS_TARGET"
   install_command_skills "$AGENTS_TARGET"
-  # Antigravity reads neither ~/.claude/skills nor ~/.agents/skills globally. Personal
-  # installs only: a --project install lands in <dir>/.agents/skills, which Antigravity
+  # Antigravity does not read ~/.claude/skills, and older versions do not read
+  # ~/.agents/skills, so its own folders are linked too. Personal installs only: a --project install lands in <dir>/.agents/skills, which Antigravity
   # already reads as its workspace path.
   if [ "$TARGET" = "$HOME/.claude/skills" ]; then
     while IFS= read -r ag_dir; do

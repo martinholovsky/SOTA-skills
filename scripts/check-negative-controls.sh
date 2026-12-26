@@ -1807,8 +1807,8 @@ build_fixture() {  # a machine+repo where every check passes
   for _s in sota sota-testing sota-golang; do
     ln -sfn "$VS/repo/skills/$_s" "$VS/uhome/.agents/skills/$_s"
   done
-  # Antigravity CLI, fully configured: it reads neither ~/.claude/skills nor
-  # ~/.agents/skills, so 1f must find the router under its OWN path to pass.
+  # Antigravity CLI, fully configured: it does not read ~/.claude/skills, and older versions
+  # do not read ~/.agents/skills, so 1f must find the router under its OWN path to pass.
   mkdir -p "$VS/uhome/.gemini/antigravity-cli/skills"
   ln -sfn "$VS/repo/skills/sota" "$VS/uhome/.gemini/antigravity-cli/skills/sota"
   printf 'consult the sota router skill\n' > "$VS/uhome/.gemini/GEMINI.md"

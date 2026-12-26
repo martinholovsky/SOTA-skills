@@ -502,10 +502,11 @@ oa_found=""
 [ -d "$HOME/.gemini" ]                   && oa_found="$oa_found Gemini"
 oa_found="${oa_found# }"
 oa_dir="$HOME/.agents/skills"
-# Antigravity reads neither ~/.claude/skills nor ~/.agents/skills globally: its 2.0 app
-# and IDE read ~/.gemini/config/skills (legacy ~/.gemini/antigravity/skills), its CLI
-# ~/.gemini/antigravity-cli/skills (antigravity.google/docs/skills, fetched 2026-10-06).
-# Each surface whose home exists must reach the router through its OWN path.
+# Antigravity does not read ~/.claude/skills. Its 2.0 app and IDE read ~/.gemini/config/skills
+# (legacy ~/.gemini/antigravity/skills), its CLI also ~/.gemini/antigravity-cli/skills, and both
+# now read ~/.agents/skills last (antigravity.google/docs/skills, fetched 2026-12-26; not on that
+# page on 2026-10-06). An older version may not, and this check cannot see the version, so each
+# surface whose home exists must still reach the router through its OWN path.
 ag_have=""; ag_lack=""
 if [ -d "$HOME/.gemini/config" ] || [ -d "$HOME/.gemini/antigravity" ]; then
   if [ -f "$HOME/.gemini/config/skills/sota/SKILL.md" ] || [ -f "$HOME/.gemini/antigravity/skills/sota/SKILL.md" ]; then
@@ -521,7 +522,7 @@ if [ -z "$oa_found" ]; then
   row "N/A" "1f. other agents reach skills" "no Copilot CLI / Codex / Gemini CLI / Antigravity home found (~/.copilot, ~/.codex, ~/.gemini)"
 elif [ -n "$ag_lack" ]; then
   row "PARTIAL" "1f. other agents reach skills" \
-    "no sota router where $ag_lack looks — Antigravity reads neither ~/.claude/skills nor ~/.agents/skills; run scripts/install.sh --target all"
+    "no sota router where $ag_lack looks first — Antigravity does not read ~/.claude/skills, and older versions do not read ~/.agents/skills; run scripts/install.sh --target all"
 else
   oa_n=0; oa_missing=""
   if [ -n "$LIB_ROOT" ] && [ -d "$LIB_ROOT/skills" ]; then

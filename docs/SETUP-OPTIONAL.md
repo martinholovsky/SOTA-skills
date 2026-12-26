@@ -94,8 +94,8 @@ it's opt-in.
 The skill *content* is plain Markdown — any model reads it. **To make the skills
 themselves discoverable** by Copilot CLI, Copilot in VS Code, Codex, Cursor, Gemini
 CLI or Antigravity, install with `./scripts/install.sh --target all` — it links
-`~/.agents/skills`, which all but Antigravity read, plus Antigravity's own skills
-directories where it is installed, and `--routing` writes the directive into each one's global
+`~/.agents/skills`, which all of them read (Antigravity only in newer versions), plus Antigravity's
+own skills directories where it is installed, and `--routing` writes the directive into each one's global
 instructions file (table and sources: [docs/MULTI-AGENT.md](MULTI-AGENT.md)). To
 route a project's agent through the library, generate an `AGENTS.md` (the cross-tool open standard
 read by Codex, Cursor, Copilot, Antigravity CLI, Windsurf, Zed, and more):
