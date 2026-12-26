@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Corrected: Antigravity does read `~/.agents/skills`.** Its docs say so now; they did not on 2026-10-06. The
+  installer still links Antigravity's own folders for older versions, and `agy` 1.5.25 lists a skill found in
+  several folders once ([MULTI-AGENT](docs/MULTI-AGENT.md)). Only comments, messages and docs changed.
 - **New slash command: `/sota-deep-review` judges the project instead of its defects.** It finds at most seven hard
   questions that only this repository raises, answers them, checks every claim the answers rest on, and has a
   second agent re-check them. Then it explains each proposal and waits for a yes or no, one at a time. A later
