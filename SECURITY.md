@@ -32,7 +32,8 @@ older releases are not patched. `scripts/install.sh --version` prints yours, and
 
 Changes are written and merged by one person, so there is no second reviewer. What stands in for
 one: every change goes through a pull request, required checks must pass and apply to the
-administrator too, a release is built only from a tag on `main`, and workflows, agent files and
+administrator too, a release is built only from a tag on `main` and reaches plugin users only after
+the maintainer approves that run, release tags cannot be moved or deleted, and workflows, agent files and
 hooks are listed as re-review triggers in the [threat model](docs/threat-model.md). A second person
 with write access would bring back required review
 ([`sota-devsecops` rules/12](skills/sota-devsecops/rules/12-scm-ci-platform-governance.md) §12.5.1).

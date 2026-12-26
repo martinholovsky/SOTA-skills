@@ -32,8 +32,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # A release job is environment-gated (sota-devsecops rules/02 §2.6). GitHub creates the
-    # environment on the first run with no protection; its deployment rule (tags v*.*.*) and any
-    # required reviewer are repository settings, set by the operator (RELEASING.md §4b).
+    # environment on the first run with no protection; the required reviewer (the maintainer, since
+    # 2026-12-26) is a repository setting, so this job waits for approval (RELEASING.md §4b).
     environment: plugin-directory
     permissions:
       contents: write  # the one fast-forward push to plugin-dist, in the last step; nothing else writes
