@@ -11085,7 +11085,7 @@ The verdict stands; the first search's scope was narrower than written.
 
 ## 2026-12-26 — field report from a review, a closure pass and a dependency bump on a Rust and Python project (library 1.69.4, 63d05de8 to a8e9aefb)
 
-**Source:** one local field report, 416 lines (`sha256` `a0af0d3eda0bcbe7`), read in full. It names no defect caused by the library. Its claims were checked the same day with git 2.55.0 and Bandit 1.9.4; its scanner (cargo-audit) was not re-run. **Nothing is adopted yet: the operator has been asked.**
+**Source:** one local field report, 415 lines (`sha256` `a0af0d3eda0bcbe7`), read in full. It names no defect caused by the library. Its claims were checked the same day with git 2.55.0 and Bandit 1.9.4; its scanner (cargo-audit) was not re-run. **Nothing is adopted yet: the operator has been asked.**
 
 | Claim / proposal | Verdict | Landed in |
 |---|---|---|
