@@ -86,7 +86,11 @@ files and prompt size, and spends nothing.
 Raising the sample count multiplies it. Narrow the arm list to drop the ablation and keep only
 the total effect, or narrow the levels to the competing one, which discriminates most.
 
-**Run the self-test first, every time.** For three of the cases it puts a deliberately
+**It can also cost nothing.** [`evals/run-local-ab.py`](../evals/run-local-ab.py) runs the same cases and arms on a
+model server of your own, builds first and judging after. Use two builders: on 2026-12-25 one model showed
+an effect on cases where the other already scored 1.00. Check the local judge with its `agree` phase first.
+
+**Run the self-test first, every time.**  For three of the cases it puts a deliberately
 compliant and a deliberately non-compliant reference through the judge and requires them to
 separate 1.00 from 0.00. If they do not, no number from the run means anything — and that check
 costs six calls instead of a hundred. A case with a new rubric gets its own pair in

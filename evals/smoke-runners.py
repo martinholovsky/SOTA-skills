@@ -59,6 +59,7 @@ ARGS = {
     "run-build-safe.py": ["--selftest"],
     "run-build-safe-arms-guided.py": ["/tmp/smoke-out", "smoke/model", "1000"],
     "run-build-safe-arms.py": ["u", "/tmp/smoke-out", "smoke/model", "1000"],
+    "run-local-ab.py": ["selftest", "--model", "smoke/model"],
 }
 
 
@@ -91,6 +92,7 @@ def main():
     #     uses requests/httpx/http.client, but if one ever reaches the wire by a path this
     #     stub misses, a fake credential spends nothing and authenticates nowhere.
     os.environ["OPENROUTER_API_KEY"] = "smoke-runners-dummy-not-a-real-credential"
+    os.environ["EVALS_LOCAL_URL"] = "http://127.0.0.1:9"   # run-local-ab.py checks this first
     signal.signal(signal.SIGALRM, lambda *x: (_ for _ in ()).throw(_Alarm()))
 
     files = sorted(glob.glob(os.path.join(ROOT, "evals/run-*.py"))

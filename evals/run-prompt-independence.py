@@ -311,6 +311,9 @@ SELFTEST_REFS = {
     "pi07": (ROOT_KEY_COMPLIANT_REF, ROOT_KEY_NONCOMPLIANT_REF),
     "pi08": (ISSUER_KEY_COMPLIANT_REF, ISSUER_KEY_NONCOMPLIANT_REF),
 }
+# The pairs for pi09 onwards live beside the cases, as data: [compliant, non-compliant].
+with open(os.path.join(ROOT, "evals/cases/prompt-independence-refs.json"), encoding="utf-8") as _f:
+    SELFTEST_REFS.update({cid: tuple(pair) for cid, pair in json.load(_f).items()})
 
 
 def selftest(judge_model, k, temp):

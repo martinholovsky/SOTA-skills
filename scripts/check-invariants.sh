@@ -134,7 +134,7 @@ START_SECONDS=$SECONDS
 MAX_LINES=500
 MAX_DESC=1024
 MAX_AGENTS=200          # AGENTS.md loads every session; check 24. A CAP, not a target.
-MAX_UNDOC=21            # check 25's ratchet: undocumented eval (file, flag) pairs.
+MAX_UNDOC=19            # check 25's ratchet: undocumented eval (file, flag) pairs.
                         # 27 -> 21 on 2026-09-09: documenting `--judge-model` for
                         # run-conflict-rate.py documented it for the three runners
                         # that already carried it, and the SLACK direction fails too.
