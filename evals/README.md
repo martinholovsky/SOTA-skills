@@ -560,7 +560,7 @@ python3 evals/judge-live-build.py --builds DIR   # same blind opus judge + rubri
 
 Result (2026-07-13, 7 live sub-agent builds): **0.99 mean, 6/7 perfect** —
 matching the 0.99 paste-based simulation (0.987 vs 0.988) and far above the 0.60 unguided base, so the
-simulation is a faithful proxy for the real router flow
+simulation matches the real router flow on that rubric, which a model scores by reading
 ([`results/2026-07-13/LIVE-BUILD.md`](results/2026-07-13/LIVE-BUILD.md)).
 
 ## Harness conventions (learned the hard way, 2026-07-20/21)
