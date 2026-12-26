@@ -4,6 +4,12 @@ Most prompt/skill collections *assert* they make an assistant better. This one
 **measures it**, publishes the harness, and reports the numbers by dimension —
 including the dimensions where the lift is small or zero.
 
+**Read this first.** The lifts on this page come from one response with the rules pasted into the prompt.
+In an agent loop, where hidden tests run the code, the shipped default showed **no measurable gain on fresh
+tasks** (0.667 with and without its routing table and code hook, at 38% more cost per run). Naming the right
+rules files in the prompt did help on an earlier task set (0.698 → 0.868, p = 0.0156). All 18 runs, with the nulls:
+[RESULTS §2a](../evals/results/RESULTS.md#2a-agent-loop-scored-by-hidden-tests-2026-10-02-to-2026-11-19).
+
 **What the comparison is.** The headline numbers below are the library
 **vs. an *unguided model*** — the same model, same task, with the library loaded
 vs. with nothing. Separately, a **fair head-to-head against the most popular
@@ -80,10 +86,10 @@ most for *building* software are the two that are large:
   unlikely to be recoverable by "just verify via web search" (untested — no search
   arm was run; the reasoning is direct): an agent won't search
   *"should I add rate limiting"* — it simply omits it. That makes completeness the
-  library's most defensible, least-redundant value. And it is not a
-  paste-simulation artifact: seven **live** agents driven through the real router
-  BUILD workflow scored **0.99 (6/7 perfect)**, matching the simulation (0.987 vs 0.988)
-  ([live-agent validation](../evals/results/2026-07-13/LIVE-BUILD.md)).
+  library's most defensible, least-redundant value. Seven **live** agents driven through the real router
+  BUILD workflow scored **0.99 (6/7 perfect)** on the same rubric, matching the simulation (0.987 vs 0.988)
+  ([live-agent validation](../evals/results/2026-07-13/LIVE-BUILD.md)). That check used the same kind of
+  judge, a model reading the code; the runs that execute it did not show this lift (see the top of this page).
 - **Defects avoided — a pilot result that did not reproduce.** *Superseded 2026-10-17:
   the same model re-run under the fixed scorer (both arms, temp 0.7, 3× each, builds kept)
   reads Δ avoided **+0.000** as scored (0.857 → 0.857) and **+0.048** after reading the

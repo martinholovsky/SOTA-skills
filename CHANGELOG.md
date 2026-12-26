@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **The scoreboard now includes the agent-loop results, nulls included**
+  ([RESULTS §2a](evals/results/RESULTS.md#2a-agent-loop-scored-by-hidden-tests-2026-10-02-to-2026-11-19)). It promised every
+  measured number and left out 18 runs in which hidden tests execute what an agent built. On fresh tasks the
+  shipped default made no measurable difference at 38% more cost. The README and WHY-IT-WORKS now say so beside the 59% to 98% figure.
 - **Releases are harder to tamper with** (repository settings, 2026-12-26). A `v*` tag can no longer be moved or
   deleted, `plugin-dist` can only move forward, new GitHub releases are immutable, only GitHub's own
   actions pinned to a full SHA may run, and publishing to `plugin-dist` waits for the maintainer's approval.
