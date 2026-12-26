@@ -1,6 +1,6 @@
 # Threat Model: SOTA-skills, v01
 
-Covers: 7d805aad8b0a7cce9d1fd7c53323024f3eb508f2
+Covers: ec451974aa5c153ca7bd5577285fe4c5e60bebff
 Owner: the maintainer · Last full review: 2026-12-15 · Depth: light model (`/sota-audit` step 3),
 reconstructed from code per `sota-threat-modeling` rules/06 · Methodology: STRIDE per boundary
 crossing. No LINDDUN pass: the library collects no personal data. Transcripts and field reports
@@ -65,7 +65,7 @@ flowchart LR
 | `local-ci.py --pr N` | the maintainer, on a PR | fork PRs refused (`scripts/local-ci.py:530`); Linux jobs in a podman container with memory and PID caps (`:58`, `:357`) ; macos-latest jobs run on the host as the maintainer, unsandboxed, so only a commit the maintainer would run is tested (`docs/LOCAL-CI.md`); artifacts are copied as regular files, a symlink is skipped (`:446`, `:461`) | maintainer's user |
 | Tag push → `plugin-dist.yml` | write access only | `permissions: {}` at the top, `contents: write` on one job (`.github/workflows/plugin-dist.yml:18,39`) | GITHUB_TOKEN |
 | `ci.yml`, `freshness.yml` | dispatch, schedule | `contents: read` (`ci.yml:15`); actions pinned by SHA | GITHUB_TOKEN, read |
-| `install.sh` / `update.sh` | the user | `--ff-only` pulls; asks before repointing a hook (`scripts/install.sh:528`) | user |
+| `install.sh` / `update.sh` | the user | `--ff-only` pulls; asks before repointing a hook (`scripts/install.sh:586`) | user |
 | Plugin hooks (`hooks/hooks.json`) | every Claude Code session with the plugin | stdin JSON; Python and shell, no `shell=True`, git invoked by argv | user |
 | `sota-mcp-server.py` (optional) | the MCP client the user configures, over stdio | read-only: serves library files and prompts; a line over 1 MiB is read in bounded pieces and refused, `params`, `arguments` and `id` are type-checked (`scripts/sota-mcp-server.py`, `scripts/test-mcp-server.py`) | user |
 | Skill text | every agent that loads a skill | none at runtime: review before merge is the only check | the agent's tools |
@@ -147,3 +147,4 @@ such a surface; `/sota-close` runs it.
 | 2026-12-23 | v01 | Pin moved to the Swift and Rust probes (PR #876). The checker listed two commits, both by path: probe fixtures. Read as well, because the checker does not list them: the zsh hook now also refuses a macOS `sed` word boundary (same input, same refusal path, and it looks for `sed` on `PATH`), and `project-status-check.py` is new (reads the repository and runs git; writes nothing outside its self-test). No boundary changed, so no row changes. |
 | 2026-12-23 | v01 | Pin moved to the self-audit's first three changes (PRs #881 to #883). T8 rewritten (every config write is staged, compared and renamed), T16 gained the uninstaller, T4 the OpenRouter rule. The checker now lists hooks, installers and pipelines, the surfaces this section names, so they no longer have to be found by reading |
 | 2026-12-26 | v01 | Pin moved to the release settings (PR #886). T3 and T6 gained the repository settings applied that day. The other listed commit (PR #884) is a lint pass, a new CI lint step and the OpenRouter rule already in T4; its hook edits do not change behaviour. Read as well: the local-model eval runner (PR #885) sends its own key only over https or to a private address, refuses redirects and never reads the OpenRouter key, so no row changes |
+| 2026-12-26 | v01 | Pin moved to the Antigravity correction (PR #890). The checker listed two commits, both in `scripts/install.sh`: comments and the text of one warning, so no row changes. Read as well: `/sota-deep-review` (PR #889) is a command file, covered by the skill-text row. The line cited for the hook question is corrected (586, not 528) |
