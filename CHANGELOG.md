@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Measured: the rules changed since 1.69.4 do change what a model does**
+  ([CHANGED-RULES](evals/results/2026-12-25/CHANGED-RULES.md)). On 11 cases one local model went from 0.852
+  to 0.996 (n=6 per arm and case). Unchanged control cases, run on the other model, moved by −0.006. Where the new advice would be
+  wrong, no answer followed it. A project with one maintainer is no longer told to find a second reviewer
+  (0 of 21 answers right before, 21 of 21 after).
+- **Reworded after that measurement: keep dated records, replace a user's file safely, UTF-8 on output.** The
+  first had no effect at all behind a bold "Delete aggressively". It now asks what a page claims, and
+  also works on documents it was not written against.
+- **New: `evals/run-local-ab.py` runs the prompt-independence A/B on a model server of your own**, so repeats
+  cost nothing. It measures how far a local judge agrees with a trusted one before you use its scores.
 - **The secret scan now catches OpenRouter keys**, the one key type this repository's own runners use.
   The scan's config turns the entropy rule off, and no other rule knew the format, so a committed key
   would have passed. `scripts/test-gitleaks-config.sh` proves it in CI with a random key. The history

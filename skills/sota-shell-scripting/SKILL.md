@@ -24,8 +24,9 @@ language) instead, and say so explicitly in BUILD and AUDIT output:
 - Script exceeds ~100 lines of actual logic (not counting boilerplate/usage text). **Length alone
   does not decide it for an installer or bootstrap** that mostly runs other programs and has to
   start before any runtime is known to be there. That exception has a price: edit structured files
-  with `jq` or a real language, never string surgery, and test what the script leaves on disk,
-  including when a tool it calls fails.
+  with `jq` or a real language, never string surgery; build the new version of a user's file beside
+  it and rename it into place only once the step that wrote it succeeded; and test what the script
+  leaves on disk, including when a tool it calls fails.
 - Needs real data structures (nested maps, JSON manipulation beyond a `jq` one-liner, sets).
 - Needs granular error handling (retry *this* step, distinguish error kinds, partial rollback).
 - Does arithmetic beyond integers, date math, or float comparison.

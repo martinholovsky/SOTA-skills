@@ -95,8 +95,8 @@ below 3.15 — before that the default is the locale encoding (cp1252 on many Wi
 the same file reads differently per machine. UTF-8 mode is on by default from 3.15 (PEP 686;
 `sys.flags.utf8_mode` read 1 on 3.15.0b4 and 0 on 3.14.6, measured 2026-09-25), and an
 explicit `encoding=` stays correct on every version. **`sys.stdin` and `sys.stdout` have the same
-default and no `encoding=` to pass**: a filter, hook or stdio server reads `sys.stdin.buffer` and
-decodes, or calls `sys.stdin.reconfigure(encoding="utf-8")` first (measured 2026-12-23: 8 of 8
+default and no `encoding=` to pass**: a filter, hook or stdio server calls `.reconfigure(encoding="utf-8")`
+on **both** before the first read or `print`, or uses `sys.stdin.buffer` and `sys.stdout.buffer` (measured 2026-12-23: 8 of 8
 such scripts failed on `→` under cp1252, and passed after). Security note: `Path` does NOT prevent
 traversal; see [rules/05](05-security.md) §4.
 

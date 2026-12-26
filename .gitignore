@@ -60,3 +60,7 @@ evals/results/durations.tsv
 
 # local embedding cache for scripts/semantic-dup-scan.py (RELEASING.md §2d); hundreds of MB
 .cache/
+
+# Raw replies of a model server you run yourself: the results file of run-local-ab.py already keeps
+# every answer in full, and there is no provider record to match a generation ID against.
+evals/results/raw/*/run-local-ab.jsonl

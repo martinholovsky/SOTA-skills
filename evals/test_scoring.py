@@ -25,6 +25,7 @@ Plain `python3`, no pytest — so CI needs no extra dependency and this always r
 Usage: `python3 evals/test_scoring.py`  (exit 0 = pass, 1 = fail)
 """
 import importlib.util
+import json
 import os
 import sys
 
@@ -393,10 +394,49 @@ def test_prompt_independence_bundle():
           [i for i in m.SELFTEST_REFS if i not in ids], [])
 
 
+def test_local_ab():
+    print("run-local-ab: verdict parsing, agreement, address guard")
+    m = load("run-local-ab.py", "lab")
+
+    def reply(*v):
+        return json.dumps({"verdicts": [{"n": i, "v": x} for i, x in enumerate(v, 1)], "why": "x"})
+
+    check("all present", m.parse_verdicts(reply("present", "present"), 2), [True, True])
+    check("all absent", m.parse_verdicts(reply("absent", "absent"), 2), [False, False])
+    check("mixed, inside prose and a fence",
+          m.parse_verdicts("Sure {ok}:\n```json\n" + reply("present", "absent") + "\n```", 2), [True, False])
+    check("one verdict short is no verdict", m.parse_verdicts(reply("present"), 2), None)
+    check("another word is no verdict", m.parse_verdicts(reply("present", "partly"), 2), None)
+    check("no JSON is no verdict", m.parse_verdicts("present, absent", 2), None)
+    t, f = True, False
+    check("kappa: full agreement", m.kappa([(t, t), (f, f)]), 1.0)
+    check("kappa: chance level", m.kappa([(t, t), (t, f), (f, t), (f, f)]), 0.0)
+    check("kappa: a judge that always says present", m.kappa([(t, t), (t, f), (t, t), (t, f)]), 0.0)
+    check("kappa: no variation is undefined, not 1", m.kappa([(t, t), (t, t)]), None)
+
+    def address(url):
+        old = os.environ.get("EVALS_LOCAL_URL")
+        os.environ["EVALS_LOCAL_URL"] = url
+        try:
+            return m._local.base_url()
+        except SystemExit:
+            return "refused"
+        finally:
+            if old is None:
+                del os.environ["EVALS_LOCAL_URL"]
+            else:
+                os.environ["EVALS_LOCAL_URL"] = old
+    check("http to a private address", address("http://10.0.0.5:8000/"), "http://10.0.0.5:8000")
+    check("http to a public address refused", address("http://8.8.8.8:8000"), "refused")
+    check("http to a host name refused", address("http://models.example.com"), "refused")
+    check("https anywhere", address("https://models.example.com"), "https://models.example.com")
+
+
 if __name__ == "__main__":
     for t in (test_run_clean, test_run_adjudication, test_run_repo_audit,
               test_run_reimplement, test_stats, test_rawlog,
-              test_prompt_independence_bundle, test_http_no_redirect):
+              test_prompt_independence_bundle, test_http_no_redirect,
+              test_local_ab):
         try:
             t()
         except Exception as e:                       # a scorer that crashes is a failure

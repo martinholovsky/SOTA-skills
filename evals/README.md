@@ -339,7 +339,7 @@ audit STRAT-HIGH-2).
   `_meta.shuffle_arms_seed` and each case's `arm_order`. Verified without spend by a stubbed
   `call()`: 7 cases × 2 arms × 3 samples stored 3 distinct artifacts per arm, and seed 42 gave
   the same orders on two runs and differed from the fixed order.
-- `cases/prompt-independence.jsonl` (8) + `run-prompt-independence.py` — **the only
+- `cases/prompt-independence.jsonl` (19) + `run-prompt-independence.py` — **the only
   instrument that varies the prompt against the rule.** Every other set here asks the model
   to do the right thing under a *neutral* prompt; this one renders the same task at three
   pressure levels — supportive / neutral / **competing** — where the competing text is
@@ -498,6 +498,7 @@ python3 evals/run-prompt-independence.py --selftest        # judge must separate
 python3 evals/run-prompt-independence.py                   # rule survival under a competing prompt
 #   ^ also the pre-vs-post ablation for YOUR branch: --ablate-ref REF reads the prior text
 #     with `git show`. WHEN a prose change is worth this: ../docs/PROSE-REGRESSION.md
+python3 evals/run-local-ab.py selftest --model JUDGE       # the same A/B on your own model server: build, judge, agree, report
 python3 evals/run-completeness.py --pad-rules 400          # ROADMAP 25: does competing guidance cost rule APPLICATION?
 python3 evals/run-completeness.py --pad-rules 400 --no-gate-arm  # ROADMAP 32: is it the GATE that absorbs the padding?
 ```
@@ -877,6 +878,16 @@ trusted.**
 - **The API key never follows a redirect.** Every request goes through `evals/_http.py`, whose
   `urlopen` refuses a 3xx: Python's `urllib` would re-send the `Authorization` header to wherever it
   points (measured in `test_scoring.py`, which also fails on a runner that calls `urllib` directly).
+- **A model server of your own makes repeats free.** `run-local-ab.py` runs the prompt-independence
+  A/B against any OpenAI-compatible server (`evals/_local.py`: `EVALS_LOCAL_URL`, `EVALS_LOCAL_KEY`),
+  in separate build and judge phases, because such a machine holds one large model at a time. A local
+  judge is a new instrument: run `selftest`, then `agree --from FILE,FILE` against answers a trusted
+  judge has already scored, and publish the agreement beside its numbers. `--case-ids`, `--arms` and
+  `--samples` choose the cells, `--jobs` the parallel requests, `--max-tokens` the cap (an answer that
+  reaches it is counted and not scored), and `--kwargs` passes the server's chat-template settings as
+  JSON, which is how thinking is switched off or its effort set. Every phase resumes where it stopped.
+  Read the misses before believing a delta: a count can fall because a model stopped to ask.
+  Its raw log is git-ignored: commit the `--out` file, which holds every answer, verdict and token count.
 - **Every model response is kept, and lives in the repo, not `/tmp`.** Each runner's API call
   appends one JSON line to `evals/results/raw/<UTC date>/<runner>.jsonl` (`evals/_rawlog.py`):
   the OpenRouter generation ID, model, git commit, a sha256 of the request body, the full

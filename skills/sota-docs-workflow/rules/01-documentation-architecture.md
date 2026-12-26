@@ -117,10 +117,10 @@ lying. Engineer for decay from day one.
 - **Freshness signals**: last-reviewed date (or rely on git metadata surfaced in
   the docs site) on operational docs; a periodic (quarterly) review sweep for
   high-traffic pages. "Reviewed: 2026-05" tells the reader how much to trust it.
-- **Delete aggressively.** Stale docs are deleted, not archived into an "old-docs"
-  graveyard that search keeps surfacing; git history is the archive. Dated records
-  (ADRs, changelogs, audit and measurement logs) are evidence, not stale docs: keep
-  them. A deleted page with inbound links leaves a redirect or one-line tombstone.
+- **Delete stale pages; keep dated records.** Ask what the page claims. *How things are now*: once false, delete it (git
+  history is the archive, not an "old-docs" folder that search keeps surfacing) and leave a redirect or one-line tombstone
+  where links pointed. *What was decided, measured, found or released on a date*: that stays true after its subject is replaced
+  or retired, so keep it (ADRs, changelogs, postmortems, audits, measurements) and add one line saying what replaced the subject.
 - **Don't document what the code/tooling can assert**: link to the schema, the
   config struct, the generated reference instead of restating values that will
   drift. Docs should carry intent and context; machines carry facts.
@@ -489,7 +489,7 @@ therefore lives longer — and the notes that most need updating are the ones no
 - [ ] Nothing the repo depends on resolves only against one contributor's home directory: gates are repo-resident, and any user-scoped tooling a shared repo assumes is either vendored/project-scoped or documented as an install step (§10).
 - [ ] README: one-sentence what, why, ≤5-minute copy-pasteable quickstart, honest badges (none red, stale or vanity), ownership/support pointer, and links out for everything beyond the quickstart rather than trying to be the whole manual (§3).
 - [ ] Every doc/dir has an owner (CODEOWNERS or equivalent; none needed with one maintainer); operational docs carry a last-reviewed date (or surfaced git metadata) and high-traffic pages get a periodic review sweep (§4).
-- [ ] No known-stale pages kept "for reference"; deletions leave redirects/tombstones; no duplicated facts across pages; docs sit as close to the code as they can (docstring > package README > /docs > wiki) and link to the schema, config struct or generated reference instead of restating the values those own (§4).
+- [ ] No known-stale pages kept "for reference", and no dated record (decision, measurement, audit, release notes) deleted because its subject is gone; deletions leave redirects/tombstones; no duplicated facts across pages; docs sit as close to the code as they can (docstring > package README > /docs > wiki) and link to the schema, config struct or generated reference instead of restating the values those own (§4).
 - [ ] Every page-able alert links to a runbook and each runbook names the alert(s) that fire it; runbooks are command-exact (placeholders marked, with the command that finds them), decision-tree ordered, state each mitigation's blast radius, flag destructive steps with a rollback note, give an escalation path, have been exercised in a game day or drill, and were updated after the last incident that used them (§5).
 - [ ] Onboarding guide exists (§6), and the newest joiner actually filed fixes against it.
 - [ ] Where the canonical dev loop doesn't run on every supported host, a capability report says per target what works here and what each gap blocks — probing capabilities rather than one implementation's name, and reporting rather than gating (§6).
