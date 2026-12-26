@@ -95,6 +95,7 @@ to stop and ask rather than assume (principle 2).
 |---|---|---|
 | An audit of a codebase you finished or inherited | `/sota-audit` ([command](../commands/sota-audit.md)) | Agreed scope, trust boundaries mapped, scanners run, every applicable rules file's checklist walked item by item; findings as `file:line \| rule \| severity \| effort \| fix`, then fixes you agree to |
 | A hostile whole-repo review before a milestone or go/no-go | `/sota-deep-audit` ([command](../commands/sota-deep-audit.md)) | Threat model rebuilt from the code, control-presence matrix, code plus history, decisions, results and plans; every serious finding handed to an independent refuter. Expensive by design |
+| To know whether the project itself is right, at a major release or a change of direction | `/sota-deep-review` ([command](../commands/sota-deep-review.md)) | A few hard questions specific to your repository, answered and then checked claim by claim; proposals you accept or refuse one at a time; a record the next review builds on |
 | A review of a single area | Ask for it ("audit the auth flow", "review this CI workflow") | The matching skills in AUDIT mode |
 
 Beyond what a scanner reports, the audits look for classes no single tool sees: controls that are
