@@ -1,6 +1,6 @@
 # Threat Model: SOTA-skills, v01
 
-Covers: cfafd22ff61a31ac2bcbe6050fc3ddd3a159631b
+Covers: 7d805aad8b0a7cce9d1fd7c53323024f3eb508f2
 Owner: the maintainer · Last full review: 2026-12-15 · Depth: light model (`/sota-audit` step 3),
 reconstructed from code per `sota-threat-modeling` rules/06 · Methodology: STRIDE per boundary
 crossing. No LINDDUN pass: the library collects no personal data. Transcripts and field reports
@@ -146,3 +146,4 @@ such a surface; `/sota-close` runs it.
 | 2026-12-21 | v01 | Pin moved to the post-quantum change (PR #867). The checker listed three commits, all by path: rule text about signing keys and probe fixtures. No hook, installer, script or trust boundary changed, so no row changes. |
 | 2026-12-23 | v01 | Pin moved to the Swift and Rust probes (PR #876). The checker listed two commits, both by path: probe fixtures. Read as well, because the checker does not list them: the zsh hook now also refuses a macOS `sed` word boundary (same input, same refusal path, and it looks for `sed` on `PATH`), and `project-status-check.py` is new (reads the repository and runs git; writes nothing outside its self-test). No boundary changed, so no row changes. |
 | 2026-12-23 | v01 | Pin moved to the self-audit's first three changes (PRs #881 to #883). T8 rewritten (every config write is staged, compared and renamed), T16 gained the uninstaller, T4 the OpenRouter rule. The checker now lists hooks, installers and pipelines, the surfaces this section names, so they no longer have to be found by reading |
+| 2026-12-26 | v01 | Pin moved to the release settings (PR #886). T3 and T6 gained the repository settings applied that day. The other listed commit (PR #884) is a lint pass, a new CI lint step and the OpenRouter rule already in T4; its hook edits do not change behaviour. Read as well: the local-model eval runner (PR #885) sends its own key only over https or to a private address, refuses redirects and never reads the OpenRouter key, so no row changes |
