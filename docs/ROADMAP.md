@@ -10,7 +10,7 @@ release. The 2026-07-01 cycle is fully executed and kept below as history.
 
 ### Actionable next-session priorities
 
-Status checked: 2026-12-26 at b10d4444, field report of 2026-12-25 included (this section only; `scripts/project-status-check.py` lists later commits that touch what it names)
+Status checked: 2026-12-26 at ec451974, field report of 2026-12-25 included (this section only; `scripts/project-status-check.py` lists later commits that touch what it names)
 
 Ordered by what a session can actually move. **Two items closed 2026-09-01 and both taught the
 same lesson**: a claim nobody re-tests stops being true quietly. **It happened three more times on 2026-09-06**, in one
@@ -34,8 +34,9 @@ one drifted three times in a single session (items 12, 32's follow-up, and 38).
 | **2** | **Item 104** — Anthropic's plugin directory | Nothing until the organisation's directory verification is decided; then the six steps in its row | a session | the operator's organisation |
 | **3** | **Item 103** — CWE-mapped secure coding, validated per language | Phase 2 continues: 126 of 250 Top 25 cells are proven by a probe. Take the next cells from "Manual checks" in [cwe-crosswalk.md](cwe-crosswalk.md): object-level authorization (CWE-639) outside Rust and Swift first, then missing authentication and authorization in Python, Go and Ruby, then a verdict on memory-safety cells in managed languages | a session per phase | nothing (the operator allowed edits under `skills/` for this item on 2026-12-22); phase 3 (user projects): nothing |
 | **4** | **Item 107** — READMEs layered by audience, with diagrams, kept current | Nothing until the operator has reviewed the four READMEs rewritten to the draft, one of them this repository's `README.md`; then a non-engineer reader test, then the guidance | a session, then a measurement | the operator's review and a reader |
-| **5** | **Field report of 2026-12-25** (not a roadmap row) | Ask the operator, then make the four changes. Verdicts, test results and target files are in the last section of [ADOPTION-LOG.md](ADOPTION-LOG.md); two of the report's own fixes are corrected there | one PR | the operator's yes |
+| **5** | **Field report of 2026-12-25** (not a roadmap row) | Ask the operator, then make the four changes. Verdicts, test results and target files are in the section "2026-12-26 — field report from a review, a closure pass and a dependency bump" of [ADOPTION-LOG.md](ADOPTION-LOG.md); two of the report's own fixes are corrected there | one PR | the operator's yes |
 | — | **Publishing approval can still be bypassed by an administrator** (not a roadmap row) | Nothing: the switch is in the browser only (Settings, Environments, `plugin-directory`). Then check that `can_admins_bypass` reads `false` and update T6 in [threat-model.md](threat-model.md). The first release after 2026-12-26 is also the first test of the new settings ([RELEASING.md](../RELEASING.md) §4b) | a minute | the operator |
+| — | **Library hooks for Antigravity** (deferred row in [ADOPTION-LOG.md](ADOPTION-LOG.md), "Port the code-rules hook to Antigravity"; trigger fired 2026-12-26) | Ask the operator whether to port them. If yes, first run one `PostToolUse` hook in `agy` and see what it receives: the published page and the documentation shipped with the CLI disagree on that | a session | the operator's yes |
 | — | **Routing baseline refresh** (`scripts/routing-baseline.sh`) | Nothing before 2027-01-01: the operator chose on 2026-12-22 to wait for the planned date, when the monthly freshness job goes red on it | one paid run | the date, then a budget |
 | — | **The deferred rows in [ADOPTION-LOG.md](ADOPTION-LOG.md)** | Nothing: read their own trigger ledgers rather than re-searching | — | a second implementation |
 
