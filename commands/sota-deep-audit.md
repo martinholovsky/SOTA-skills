@@ -188,7 +188,8 @@ lenses 2 and 3; a scanner that could not run is reported as not reached.
    are exhausted or dead ends, and is the plan still chasing them? Which promising directions
    were never explored? Where do the stated priorities diverge from where the real risk and
    value sit? Test each deferral's revisit trigger against the current state: one whose
-   condition is already true schedules nothing (`/sota-resume`, DELIBERATELY DEFERRED).
+   condition is already true schedules nothing (`/sota-resume`, DELIBERATELY DEFERRED). Whether the
+   project is the right thing to build at all is [`/sota-deep-review`](sota-deep-review.md)'s question.
 
 ## Orchestration
 

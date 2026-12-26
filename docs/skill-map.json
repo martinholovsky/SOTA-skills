@@ -9865,6 +9865,7 @@
       "sota-auto",
       "sota-close",
       "sota-deep-audit",
+      "sota-deep-review",
       "sota-init",
       "sota-report",
       "sota-resume"
@@ -9908,11 +9909,23 @@
       ],
       [
         "sota-deep-audit",
+        "sota-deep-review"
+      ],
+      [
+        "sota-deep-audit",
         "sota-report"
       ],
       [
         "sota-deep-audit",
         "sota-resume"
+      ],
+      [
+        "sota-deep-review",
+        "sota-audit"
+      ],
+      [
+        "sota-deep-review",
+        "sota-deep-audit"
       ],
       [
         "sota-init",

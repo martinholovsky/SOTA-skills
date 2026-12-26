@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **New slash command: `/sota-deep-review` judges the project instead of its defects.** It finds at most seven hard
+  questions that only this repository raises, answers them, checks every claim the answers rest on, and has a
+  second agent re-check them. Then it explains each proposal and waits for a yes or no, one at a time. A later
+  run looks at what was decided last time, whether it worked, and asks new questions. `/sota-deep-audit`'s
+  strategy lens now points to it.
 - **The scoreboard now includes the agent-loop results, nulls included**
   ([RESULTS §2a](evals/results/RESULTS.md#2a-agent-loop-scored-by-hidden-tests-2026-10-02-to-2026-11-19)). It promised every
   measured number and left out 18 runs in which hidden tests execute what an agent built. On fresh tasks the

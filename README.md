@@ -71,7 +71,7 @@ Every install option, updating, and the always-on routing hook: [`docs/INSTALL.m
 
 ## Slash commands
 
-Seven commands, available in any project once installed:
+Eight commands, available in any project once installed:
 
 | Command | When | What it does |
 |---|---|---|
@@ -81,6 +81,7 @@ Seven commands, available in any project once installed:
 | `/sota-close` | end of a session | corrects what proved wrong, records open items, re-derives every number, commits the evidence |
 | `/sota-audit` | finished work, or code you did not write | audits it against the library, item by item, then fixes what you agree to |
 | `/sota-deep-audit` | a milestone or go/no-go | the heavy audit: threat model, independent agents, every serious finding challenged by a second one |
+| `/sota-deep-review` | a major release or a change of direction | asks the hard questions only this project raises, checks its own answers, then proposes changes one at a time for your yes or no |
 | `/sota-report` | end of a session | writes a private report on where the guidance failed, for this library to fix |
 
 Each in full, with example prompts: [`docs/USING.md`](docs/USING.md).

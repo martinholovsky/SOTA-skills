@@ -151,9 +151,9 @@ Your profile stays on your machine. Git ignores it, so it is never committed. Th
 then uses your choices as defaults when it builds, and flags code that departs from them
 when it audits.
 
-## The seven slash commands
+## The eight slash commands
 
-Slash commands are shortcuts you type into Claude Code. The library ships seven. You do not
+Slash commands are shortcuts you type into Claude Code. The library ships eight. You do not
 need any of them to get value from the library, but they help as your sessions get longer:
 
 | Type this | When | What happens |
@@ -165,8 +165,9 @@ need any of them to get value from the library, but they help as your sessions g
 | `/sota-close` | Ending a session | Corrects anything that turned out wrong, records what is unfinished, and updates the docs |
 | `/sota-report` | Ending a session | Writes a report, kept out of git, on where the library's guidance helped or fell short |
 | `/sota-deep-audit` | Big moments: a release, inheriting a codebase | A thorough, multi-agent review. It costs much more to run, so it is not for routine use |
+| `/sota-deep-review` | Big moments: a major release, a change of direction | Thinks about whether the project is the right thing, built the right way. It asks a few hard questions, checks its own claims, then explains each proposal and waits for your answer. Run it again later and it compares itself with the last time |
 
-All seven accept extra words, for example `/sota-close focus on the login changes`.
+All eight accept extra words, for example `/sota-close focus on the login changes`.
 
 ## Common questions
 
