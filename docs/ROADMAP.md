@@ -10,7 +10,7 @@ release. The 2026-07-01 cycle is fully executed and kept below as history.
 
 ### Actionable next-session priorities
 
-Status checked: 2026-12-26 at 7d805aad, field report of 2026-12-25 included (this section only; `scripts/project-status-check.py` lists later commits that touch what it names)
+Status checked: 2026-12-26 at b10d4444, field report of 2026-12-25 included (this section only; `scripts/project-status-check.py` lists later commits that touch what it names)
 
 Ordered by what a session can actually move. **Two items closed 2026-09-01 and both taught the
 same lesson**: a claim nobody re-tests stops being true quietly. **It happened three more times on 2026-09-06**, in one
