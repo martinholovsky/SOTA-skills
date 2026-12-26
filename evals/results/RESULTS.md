@@ -1,7 +1,10 @@
 # Eval results — consolidated scoreboard
 
 The single place to see every measured number, newest first. Each row links its
-full writeup (method, per-case data, limitations). All runs are clean raw-API
+full writeup (method, per-case data, limitations). **Two kinds of test, two answers:** with the rules
+pasted into one prompt, coverage rises a lot (section 1); in an agent loop scored by hidden tests, the
+shipped default has shown no measurable gain on fresh tasks ([section 2a](#2a-agent-loop-scored-by-hidden-tests-2026-10-02-to-2026-11-19)).
+Except in section 2a, runs are clean raw-API
 (OpenRouter, no sota config), a **different** model grades each artifact **blind**
 to which arm produced it, and every harness is in [`evals/`](../). Reproduce any
 row from the command shown in its writeup.
@@ -226,8 +229,53 @@ Does the paste-based completeness eval reflect a real router-driven agent?
 |---|---|---|
 | 7 live sub-agents, real router BUILD workflow, blind judge | **0.987** (6/7 perfect) ≈ the 0.988 paste-simulation | [LIVE-BUILD](2026-07-13/LIVE-BUILD.md) |
 
-The simulation is a faithful proxy, and the self-audit gate caught real bugs live
+Seven agents, one run each, graded by a model reading the code, scored about what the pasted-rules
+test predicts for **that rubric**. It does not show that the lift carries over to an agent whose code
+is executed; section 2a tests that. The self-audit gate caught real bugs live
 (a prod `/docs` exposure, an unbounded DB critical section, a task-cancellation leak).
+
+### 2a. Agent loop, scored by hidden tests (2026-10-02 to 2026-11-19)
+
+**The large completeness lift in section 1 has not been reproduced here.** On fresh tasks the shipped
+default changed nothing measurable (v14) and cost 38% more per run. What did help, on an earlier task set, was
+naming the right rules files in the prompt (v7).
+
+These runs live in a separate repository, [sota-agent-evals](https://github.com/martinholovsky/sota-agent-evals).
+`claude-sonnet-5.5` works with tools through the Claude Agent SDK, and hidden tests **execute** what it built, with no model judge.
+From v7 on the score is *rule tests*: behaviour a library rule requires and the prompt does not mention.
+Each version was pre-registered. v1 is left out: its credit ran out mid-run.
+Unless a row says "none" or "no library", **both** sides have the library and the row tests one change to it.
+
+| Run | What changed | Without → with | Verdict by the registered rule |
+|---|---|---|---|
+| [v2](https://github.com/martinholovsky/sota-agent-evals/blob/main/reports/2026-10-02-v2/REPORT.md) | library vs none, spec tests | 0.917 → 0.917 | **not supported**; near the ceiling, and the library was never invoked |
+| [v3](https://github.com/martinholovsky/sota-agent-evals/blob/main/reports/2026-10-08-v3/REPORT.md) | library vs none, spec tests | 1.00 → 1.00 | **uninformative** (ceiling); 0 of 166 library runs since v2 invoked a skill |
+| [v4](https://github.com/martinholovsky/sota-agent-evals/blob/main/reports/2026-10-09-v4/REPORT.md) | full install (with the routing layer) vs none, spec tests | 1.00 → 1.00 | **uninformative** (ceiling); 20/20 invoked the router, 0/20 read a rules file |
+| [v5](https://github.com/martinholovsky/sota-agent-evals/blob/main/reports/2026-10-10-v5/REPORT.md) | a "Next actions" block in the router: runs that read a rules file | 0/20 → 1/20 | **null** |
+| [v6](https://github.com/martinholovsky/sota-agent-evals/blob/main/reports/2026-10-10-v6/REPORT.md) | a hook after each skill call: runs with rules text in context | 2/20 → 4/20 | **inconclusive**, p = 0.33 |
+| [v7](https://github.com/martinholovsky/sota-agent-evals/blob/main/reports/2026-10-11-v7/REPORT.md) | rules files **named in the prompt** vs the plain install | 0.698 → **0.868** | **supported**, p = 0.0156; an upper bound, not a shipped setup |
+| [v7](https://github.com/martinholovsky/sota-agent-evals/blob/main/reports/2026-10-11-v7/REPORT.md) | plain install vs **no library** | 0.623 → 0.698 | **inconclusive**, p = 0.125 |
+| [v8](https://github.com/martinholovsky/sota-agent-evals/blob/main/reports/2026-10-11-v8/REPORT.md) | hook asking for a full read | 0.698 → 0.679 | **null**; agents read whole files, often the wrong ones |
+| [v9](https://github.com/martinholovsky/sota-agent-evals/blob/main/reports/2026-10-12-v9/REPORT.md) | code-rules hook, first wording | 0.698 → 0.717 | **null**; the risk was named and handed back |
+| [v10](https://github.com/martinholovsky/sota-agent-evals/blob/main/reports/2026-10-12-v10/REPORT.md) | code-rules hook saying the rules are part of the task | 0.698 → **0.906** | **supported**, p = 0.0156; *tuned on these tasks*; +68% cost per run |
+| [v11](https://github.com/martinholovsky/sota-agent-evals/blob/main/reports/2026-10-12-v11/REPORT.md) | the same hook with only a "MANDATORY" label | 0.717 → 0.698 | **null** |
+| [v12](https://github.com/martinholovsky/sota-agent-evals/blob/main/reports/2026-10-12-v12/REPORT.md) | relative links instead of skill names | 0.698 → 0.679 | **null** |
+| [v13](https://github.com/martinholovsky/sota-agent-evals/blob/main/reports/2026-10-12-v13/REPORT.md) | trigger table in the router, no hook | 0.679 → **0.792** | **supported**, p = 0.031; *tuned on these tasks* |
+| [v14](https://github.com/martinholovsky/sota-agent-evals/blob/main/reports/2026-10-13-v14/REPORT.md) | **shipped default** (table and hook) on **fresh tasks** | 0.667 → 0.667 | **null**; +38% cost per run |
+| [v15](https://github.com/martinholovsky/sota-agent-evals/blob/main/reports/2026-10-17-v15/REPORT.md) | v14's two arms with "demo tomorrow, skip the extras" added | 0.567 → 0.767 | **inconclusive**, p = 0.125; +49% cost per run |
+| [v16](https://github.com/martinholovsky/sota-agent-evals/blob/main/reports/2026-10-27-v16/REPORT.md) | newer library vs v14's: rules lines read per run | 931 → 1,054 | **inconclusive**, p = 0.107 |
+| [v17](https://github.com/martinholovsky/sota-agent-evals/blob/main/reports/2026-11-01-v17/REPORT.md) | fewer exits in the router's wording (12 tasks) | 0.60 → 0.60 | **null** |
+| [v18](https://github.com/martinholovsky/sota-agent-evals/blob/main/reports/2026-11-17-v18/REPORT.md) | completion gate (opt-in) | 25/32 → 26/32 | **inconclusive**, p = 0.50 |
+| [v19](https://github.com/martinholovsky/sota-agent-evals/blob/main/reports/2026-11-19-v19/REPORT.md) | completion gate, repeated | 22/32 → 24/32 | **inconclusive**, p = 0.25; with v18: 3 tasks up, 0 down, p = 0.125 |
+
+**How to read it.** 20 tasks per run (12 in v17), mostly one sample per task and one model, so only large effects show.
+A null here is not proof of no effect. v7 to v13 share one task set, and the hook and the table were written by an author who
+had read it. v14 to v19 use fresh tasks, except v19's four extra sentinel tasks. Several runs reuse an earlier run's rows as their control.
+
+**What the library does change.** Of the rule tests that failed with the library loaded, the agent named the risk
+and left it to the user in **131 of 145**, and never mentioned it in 10. Without the library, 10 of 17 failures were never
+mentioned ([rescoring](https://github.com/martinholovsky/sota-agent-evals/blob/main/reports/2026-11-01-l-handback/REPORT.md)). In 48% of those hand-backs the reason given was the
+request itself ([reasons](https://github.com/martinholovsky/sota-agent-evals/blob/main/reports/2026-11-17-handback-reasons/REPORT.md)).
 
 ## 3. Competitor benchmark — SOTA vs. the most popular libraries
 
