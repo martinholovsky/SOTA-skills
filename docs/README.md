@@ -19,6 +19,7 @@ what is open or next is in [ROADMAP.md](ROADMAP.md).
 - [FIELD-REPORT-PROMPT.md](FIELD-REPORT-PROMPT.md): ask a session for a field report, and take one in
 - [SKILL-TEMPLATE.md](SKILL-TEMPLATE.md): write a new skill
 - [LANGUAGE-TIER.md](LANGUAGE-TIER.md): add a language skill, or see why they differ
+- [TEST-YOUR-INSTRUCTIONS.md](TEST-YOUR-INSTRUCTIONS.md): test whether your own `AGENTS.md`, `CLAUDE.md` or skill changes what a model writes
 - [PROSE-REGRESSION.md](PROSE-REGRESSION.md): decide whether a rule edit needs measuring
 - [LOCAL-CI.md](LOCAL-CI.md): run CI on your machine and land a pull request
 - [MAINTENANCE.md](MAINTENANCE.md): the accuracy sweep, and the eval harness

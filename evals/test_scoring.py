@@ -24,17 +24,21 @@ a swapped-metric mutation.
 Plain `python3`, no pytest — so CI needs no extra dependency and this always runs.
 Usage: `python3 evals/test_scoring.py`  (exit 0 = pass, 1 = fail)
 """
+import contextlib
 import importlib.util
+import io
 import json
 import os
+import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FAILURES = []
 CHECKS = 0
 # Floor for the number of assertions that must actually execute. Raise it when
 # you add checks; a drop means a test stopped running, not that nothing broke.
-MIN_CHECKS = 72
+MIN_CHECKS = 110
 
 
 def load(fname, modname):
@@ -432,11 +436,113 @@ def test_local_ab():
     check("https anywhere", address("https://models.example.com"), "https://models.example.com")
 
 
+def test_instruction_ab():
+    print("run-instruction-ab: whole run on fake models, and what it must refuse")
+    m = load("run-instruction-ab.py", "iab")
+    task = {"id": "t1", "task": "Do it.", "criteria": ["one", "two"], "good": "GOOD", "bad": "BAD"}
+    calls = []
+
+    def chat(runner, model, prompt, max_tokens, temp, kwargs=None, **_):
+        """The builder writes GOOD only when it was given the new rule; the judge reads GOOD or HALF."""
+        calls.append((model, prompt))
+        if model.startswith("judge"):
+            answer = prompt.split("THE ANSWER:\n")[1].split("\n\nRUBRIC")[0]
+            good = {"GOOD": 2, "HALF": 1}.get(answer.replace("```\n", "").split("\n")[0], 0)
+            if model == "judge-yes":
+                good = 2
+            text = json.dumps({"verdicts": [{"n": i, "v": "present" if i <= good else "absent"} for i in (1, 2)]})
+        else:
+            text = "GOOD" if "NEW RULE" in prompt else "```\nHALF\n```" if "OLD RULE" in prompt else "nothing"
+        return {"text": text, "finish": "stop", "usage": None, "secs": 0.0}
+    m._local.chat = chat
+
+    with tempfile.TemporaryDirectory() as d:
+        def path(name, text=None):
+            p = os.path.join(d, name)
+            if text is not None:
+                with open(p, "w", encoding="utf-8") as f:
+                    f.write(text)
+            return p
+
+        def go(*args):
+            """(exit message or None, stdout)"""
+            out, old = io.StringIO(), sys.argv
+            sys.argv = ["x", *args]
+            try:
+                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                    m.main()
+                return None, out.getvalue()
+            except SystemExit as e:
+                return str(e.code), out.getvalue()
+            finally:
+                sys.argv = old
+
+        # A git hook runs this file with GIT_DIR and GIT_INDEX_FILE naming the real repository, and
+        # both beat `git -C`: without this the commit below would land there.
+        env = {k: os.environ.pop(k, None) for k in
+               [x for x in os.environ if x.startswith("GIT_")] + ["EVALS_LOCAL_URL", "EVALS_RAWLOG_DIR"]}
+
+        def git(*args):
+            subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@localhost", *args],
+                           check=True, capture_output=True)
+        rules, tasks = path("RULES.md", "OLD RULE"), path("t.jsonl", "# note\n" + json.dumps(task) + "\n")
+        git("init", "-q")
+        git("add", "RULES.md")
+        git("commit", "-q", "-m", "one", "--no-verify")
+        same = go("plan", "--file", rules, "--old", "HEAD", "--tasks", tasks)[0]
+        check("old equal to new is refused", "the same at HEAD" in same, True)
+        path("RULES.md", "NEW RULE")
+        os.environ["EVALS_LOCAL_URL"] = "http://127.0.0.1:9"
+        try:
+            def run(out, *extra, judge="judge-a", model="b"):
+                return go("run", "--file", rules, "--old", "HEAD", "--tasks", tasks, "--model", model,
+                          "--judge", judge, "--samples", "2", "--out", path(out), *extra)
+            err, text = run("r.jsonl")
+            check("a full run finishes", err, None)
+            check("none, old and new are scored apart",
+                  [w in text for w in ("none  0.00", "old   0.50", "new   1.00")], [True] * 3)
+            check("counts per criterion", "none 0/2  old 0/2  new 2/2  two" in text, True)
+            check("old to new difference", "old -> new: delta +0.500" in text, True)
+            check("answers without code are counted", "none 2/2, old 0/2, new 2/2" in text, True)
+            check("two models: no warning", "WARNING" in text, False)
+            judged = [p for model, p in calls if model == "judge-a"]
+            check("the judge is never shown the instructions", any("RULE" in p for p in judged), False)
+            n = len(calls)
+            check("a finished run asks for nothing again", (run("r.jsonl")[0], len(calls) - n), (None, 0))
+            check("report alone prints the same", go("report", "--out", path("r.jsonl"))[1] == text, True)
+            check("another judge needs a new file", "other settings (judge)" in run("r.jsonl", judge="judge-b")[0], True)
+            path("RULES.md", "NEW RULE, edited")
+            check("an edited file needs a new results file", "other settings (versions)" in run("r.jsonl")[0], True)
+            n = len(calls)
+            check("a judge that says yes to everything is refused",
+                  "cannot tell your good and bad answers apart" in run("y.jsonl", judge="judge-yes")[0], True)
+            check("and nothing was built", [c for c in calls[n:] if c[0] == "b"], [])
+            m._local.chat = lambda *a, **k: {**chat("", "judge-a", a[2], 1, 0), "finish": "stop"} \
+                if "RUBRIC" in a[2] else chat(*a, **k)
+            check("one model for both jobs: warned",
+                  "WARNING: the same model" in run("s.jsonl", model="both", judge="both")[1], True)
+        finally:
+            for k, v in env.items():
+                os.environ.pop(k, None)
+                if v is not None:
+                    os.environ[k] = v
+        for label, bad in (("no criteria", {**task, "criteria": []}), ("no bad answer", {**task, "bad": " "}),
+                           ("a list, not an object", [1])):
+            err = go("plan", "--file", rules, "--tasks", path("bad.jsonl", json.dumps(bad) + "\n"))[0]
+            check(f"tasks refused: {label}", (err or "").startswith("FAIL"), True)
+        err = go("plan", "--file", rules, "--tasks", path("empty.jsonl", "# only a note\n"))[0]
+        check("tasks refused: none at all", "no tasks" in err, True)
+        err = go("plan", "--file", rules, "--old", "no-such", "--tasks", tasks)[0]
+        check("an unknown --old is refused", "is not a commit" in err, True)
+    check("code estimate: three code lines", m.looks_like_code("x = 1;\nfoo();\nif (a) {"), True)
+    check("code estimate: prose", m.looks_like_code("I need to know more.\nWhich database is it?"), False)
+
+
 if __name__ == "__main__":
     for t in (test_run_clean, test_run_adjudication, test_run_repo_audit,
               test_run_reimplement, test_stats, test_rawlog,
               test_prompt_independence_bundle, test_http_no_redirect,
-              test_local_ab):
+              test_local_ab, test_instruction_ab):
         try:
             t()
         except Exception as e:                       # a scorer that crashes is a failure

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **New: test your own instruction file** ([guide](docs/TEST-YOUR-INSTRUCTIONS.md)). `evals/run-instruction-ab.py` gives a
+  model the same tasks with no instructions, the old version of any `AGENTS.md`, `CLAUDE.md` or skill, and the new one,
+  and a judge that is not told which is which marks the answers. It checks the judge first, shows the spread, and
+  warns when one model did both jobs. It reads answers and does not run code.
 - **An update now shows what it will change before it changes it.** `install.sh --update` (and `update.sh`) prints the
   number of new commits, the versions and the changed files, with the command that shows the full difference. If hooks or
   scripts changed, it names them and asks "Take this update?" (the default is yes); with `--yes` or without a terminal it
