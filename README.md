@@ -14,8 +14,8 @@
 
 **Make your AI coding assistant build and audit like your most senior engineer.** SOTA-skills is
 a library of engineering rules that your assistant (Claude Code, Codex, Gemini CLI and others)
-reads while it works: only the rules a task needs, re-stated every turn, and checked again before
-it says it is done.
+reads while it works: only the rules a task needs, checked again before it says it is done. In Claude
+Code a short reminder to use them is repeated on every prompt.
 
 <img src="assets/how-it-works.png" alt="How it works: a plain prompt is routed automatically — the sota router maps the task to skills, only the matching rules files load, and the rules are applied in BUILD or AUDIT mode; a return path shows the routing directive re-stated on every prompt so the rules survive a long session" width="100%">
 

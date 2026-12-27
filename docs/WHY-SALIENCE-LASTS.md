@@ -23,6 +23,9 @@ in and which to expect to expire.
 | **Freshness** — current 2026 facts | +0.53 `sonnet-4.6` | **+0.30** on `sonnet-5`, same set | **eroded — but see below** |
 | **Prompt independence** — the same tasks under a prompt arguing *against* the rule | — | **+0.509** on `sonnet-4.6` | new, 2026-08-31 |
 
+*The completeness row was measured with the rules pasted into one prompt. That gain has not been reproduced in a
+working agent scored by hidden tests (0.667 → 0.667 on 20 fresh tasks, [RESULTS §2a](../evals/results/RESULTS.md)).*
+
 The first row is the one that should worry a library author. In four months, model progress
 delivered exactly what the library had been delivering. The sharpest form of it:
 **`sonnet-5` unguided scores 0.619 on the strict defect measure — precisely what

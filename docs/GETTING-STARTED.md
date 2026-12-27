@@ -43,8 +43,10 @@ on your machine: the installer, and the hooks described below.
 measurements, on 7 Python tasks with a plain "build X" prompt, the share of best practices that
 made it into the code rose from about 59% without the library to about 98% with it. Simply asking
 for "production-complete code", with no library, reached 86%; what was still missing was mostly
-security controls. The numbers and their method are in
-[Measured results](../evals/results/RESULTS.md).
+security controls. **That gain was measured by pasting the rules into one prompt and having a model read
+the code. It is not proven for an assistant working on its own:** on 20 new tasks checked by running hidden
+tests, the score was the same with and without the library's routing table and code hook. The numbers and
+their method are in [Measured results](../evals/results/RESULTS.md).
 
 **2. It works for building *and* for reviewing.** Every skill has two modes:
 
