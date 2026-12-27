@@ -416,6 +416,12 @@ jobs:
         # to fail first: 8 of 25 against the previous install.sh.
         run: scripts/test-install-config.sh
 
+      - name: Prove an update shows its changes and asks before new hooks or scripts
+        # Until 2026-12-27 `--update` pulled first and printed a `git diff` command afterwards. The
+        # cases cover both answers on a real terminal, --yes, no terminal, and a commit published
+        # after the preview. Watched to fail first against the previous install.sh.
+        run: scripts/test-install-update.sh
+
       - name: Prove the hooks and the MCP server speak UTF-8 on a machine that does not
         # On a cp1252 machine one curly quote made every Python hook fail to read its event, and the
         # guards then allowed the command. Watched to fail first: 7 of 7 hooks, and the MCP server.

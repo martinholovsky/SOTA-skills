@@ -65,7 +65,7 @@ flowchart LR
 | `local-ci.py --pr N` | the maintainer, on a PR | fork PRs refused (`scripts/local-ci.py:530`); Linux jobs in a podman container with memory and PID caps (`:58`, `:357`) ; macos-latest jobs run on the host as the maintainer, unsandboxed, so only a commit the maintainer would run is tested (`docs/LOCAL-CI.md`); artifacts are copied as regular files, a symlink is skipped (`:446`, `:461`) | maintainer's user |
 | Tag push → `plugin-dist.yml` | write access only | `permissions: {}` at the top, `contents: write` on one job (`.github/workflows/plugin-dist.yml:18,39`) | GITHUB_TOKEN |
 | `ci.yml`, `freshness.yml` | dispatch, schedule | `contents: read` (`ci.yml:15`); actions pinned by SHA | GITHUB_TOKEN, read |
-| `install.sh` / `update.sh` | the user | `--ff-only` pulls; asks before repointing a hook (`scripts/install.sh:586`) | user |
+| `install.sh` / `update.sh` | the user | shows what an update changes and asks before taking changed hooks or scripts (`preview_update`; `--yes` or no terminal skips the question); fast-forward only; asks before repointing a hook (`refresh_hook`) | user |
 | Plugin hooks (`hooks/hooks.json`) | every Claude Code session with the plugin | stdin JSON; Python and shell, no `shell=True`, git invoked by argv | user |
 | `sota-mcp-server.py` (optional) | the MCP client the user configures, over stdio | read-only: serves library files and prompts; a line over 1 MiB is read in bounded pieces and refused, `params`, `arguments` and `id` are type-checked (`scripts/sota-mcp-server.py`, `scripts/test-mcp-server.py`) | user |
 | Skill text | every agent that loads a skill | none at runtime: review before merge is the only check | the agent's tools |
