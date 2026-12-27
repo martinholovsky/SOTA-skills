@@ -931,6 +931,22 @@ def self_test() -> int:
               c.count("01-input-injection") == 1 and "Zip Slip" in c and "09-untrusted" in c)
         rc, c, _ = run(ev("s4", "/w/shop/api.py", "    def search(self, q):\n        return 200, {}\n", "Edit"))
         check("handler: names the rate-limiting files", "07-security-operations" in c and "06-memory" in c)
+        # 2026-12-27: removing any of these five rows, with the router table regenerated to match, left
+        # every check green. Each sample fires no other row that names the same file and section.
+        for i, (path, src, what, ref, section) in enumerate((
+                ("/w/shop/avatar.py", "img = Image.open(request.files['avatar'])\n",
+                 "accepts a file or image from outside", "sota-code-security/rules/21-", "§1 file upload handling"),
+                ("/w/shop/feed.py", "from lxml import etree\ndoc = etree.parse(src)\n",
+                 "parses or builds XML", "sota-code-security/rules/01-", "§6 XXE and XML"),
+                ("/w/shop/cache.py", "import pickle\nobj = pickle.loads(blob)\n",
+                 "deserialises data", "sota-code-security/rules/01-", "§8 unsafe deserialization"),
+                ("/w/shop/page.js", "el.innerHTML = comment;\n",
+                 "renders HTML or a template", "sota-code-security/rules/05-", "XSS and web security"),
+                ("/w/shop/hooks.py", "sig = headers['X-Signature']\n",
+                 "sends or receives a webhook or callback", "sota-api-design/rules/06-", "webhooks"))):
+            rc, c, _ = run(ev("row-%d" % i, path, src))
+            check("row fires, naming its file and section: %s" % what,
+                  rc == 0 and "- %s (matched: " % what in c and ref in c and section in c)
         rc, c, _ = run({"tool_name": "MultiEdit", "session_id": "s5",
                         "tool_input": {"file_path": "/w/a.py", "edits": [{"old_string": "x", "new_string": "import tarfile"}]}})
         check("MultiEdit edits are read", "Zip Slip" in c)
@@ -1304,6 +1320,49 @@ def self_test() -> int:
     check("the router's table is the generated one (python3 scripts/code-rules-hook.py --router-table)",
           router_section(ROUTER.read_text(encoding="utf-8")) == router_table())
     names = {what for what, _, _ in TRIGGERS}
+    # A row dropped by accident takes its line in the regenerated router table with it, so the table
+    # check cannot see it. Adding, renaming or removing a row means editing this list on purpose.
+    expected = {
+        "fetches a URL, which is an SSRF surface whenever any part of the destination comes from a caller",
+        "writes CSV or spreadsheet output",
+        "reads or extracts an archive",
+        "accepts a file or image from outside",
+        "builds an email or a message header",
+        "runs a process",
+        "runs or configures a container or sandbox (seccomp, capabilities, namespaces)",
+        "opens network access in infrastructure code (Terraform)",
+        "grants wildcard IAM permissions in infrastructure code (Terraform)",
+        "makes storage public or unencrypted in infrastructure code (Terraform)",
+        "renders raw HTML in a component (v-html, {@html})",
+        "turns template escaping off",
+        "writes unescaped output in an EJS template",
+        "evaluates a string as code or bypasses execution policy (PowerShell)",
+        "changes a schema in a way that locks or rewrites a table (SQL DDL)",
+        "configures a dependency-update bot (Dependabot)",
+        "writes a CI workflow (GitHub Actions)",
+        "writes a container image (Dockerfile)",
+        "sets or disables an LSM profile (AppArmor, SELinux)",
+        "builds a command-line interface",
+        "reads from a process substitution, whose exit status is unreachable",
+        "calls a model API: output cap, stop reason and spend",
+        "configures PAM, a login stack",
+        "builds a database query",
+        "writes SurrealQL",
+        "parses or builds XML",
+        "deserialises data",
+        "renders HTML or a template",
+        "checks a password or handles a login",
+        "issues or checks a session or token",
+        "decides who may do what",
+        "sends or receives a webhook or callback",
+        "returns a list that can grow",
+        "moves money or must not run twice",
+        "calls something that can fail or hang",
+        "logs, returns errors, or returns records about people",
+        "adds a request handler or endpoint, which needs abuse control keyed to the caller",
+    }
+    check("the trigger rows are exactly the expected ones: missing %s, unexpected %s"
+          % (sorted(expected - names), sorted(names - expected)), expected == names and len(TRIGGERS) == len(names))
     check("every HOOK_ONLY name is a trigger row: %s" % sorted(HOOK_ONLY - names), HOOK_ONLY <= names)
     check("every CONFIG_ROWS name is a trigger row: %s" % sorted(CONFIG_ROWS - names), CONFIG_ROWS <= names)
     check("config and code extensions do not overlap", not (CONFIG_EXT & CODE_EXT))

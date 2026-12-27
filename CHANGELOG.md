@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Every trigger of the code-rules hook now has a test that fails without it.** Five of the 37 (file or image upload,
+  XML, deserialisation, HTML or templates, webhooks) could be deleted, with the router table regenerated to match, and
+  the hook's self-test stayed green. A fixed list of trigger names now also fails on any row added, renamed or removed.
 - **Docs: claims now carry their limits on every page, not only in the README.** The 59% to 98% completeness gain is
   marked as not proven in a working agent wherever it leads, the competitor chart says who wrote the rubric and that no
   code was run, and "retrieval is saturated" and "faithful proxy" are corrected beside the original text. The README no
