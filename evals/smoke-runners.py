@@ -28,7 +28,7 @@ what the per-runner selftests and the negative-control harness are for.
 Usage: python3 evals/smoke-runners.py [--timeout N]
 Exit 1 if any runner is dead.
 """
-import argparse, contextlib, glob, importlib.util, io, os, signal, sys, urllib.request
+import argparse, contextlib, glob, importlib.util, io, os, shutil, signal, sys, tempfile, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -60,6 +60,9 @@ ARGS = {
     "run-build-safe-arms-guided.py": ["/tmp/smoke-out", "smoke/model", "1000"],
     "run-build-safe-arms.py": ["u", "/tmp/smoke-out", "smoke/model", "1000"],
     "run-local-ab.py": ["selftest", "--model", "smoke/model"],
+    "run-instruction-ab.py": ["run", "--file", "AGENTS.md", "--model", "smoke/a", "--judge", "smoke/b",
+                              "--tasks", "evals/cases/instruction-ab-example.jsonl",
+                              "--out", os.path.join(tempfile.gettempdir(), f"smoke-{os.getpid()}", "r.jsonl")],
 }
 
 
@@ -203,6 +206,7 @@ def main():
             sys.argv = saved_argv
         print(f"  {base:32s} {verdict}")
 
+    shutil.rmtree(os.path.join(tempfile.gettempdir(), f"smoke-{os.getpid()}"), ignore_errors=True)
     print(f"\n{len(files)} runners checked, {len(dead)} dead.")
     if dead:
         sys.exit("FAIL: dead runner(s): " + ", ".join(dead))

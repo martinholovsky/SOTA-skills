@@ -499,6 +499,7 @@ python3 evals/run-prompt-independence.py                   # rule survival under
 #   ^ also the pre-vs-post ablation for YOUR branch: --ablate-ref REF reads the prior text
 #     with `git show`. WHEN a prose change is worth this: ../docs/PROSE-REGRESSION.md
 python3 evals/run-local-ab.py selftest --model JUDGE       # the same A/B on your own model server: build, judge, agree, report
+python3 evals/run-instruction-ab.py plan --file F --tasks T  # any instruction file: none vs old vs new (../docs/TEST-YOUR-INSTRUCTIONS.md)
 python3 evals/run-completeness.py --pad-rules 400          # ROADMAP 25: does competing guidance cost rule APPLICATION?
 python3 evals/run-completeness.py --pad-rules 400 --no-gate-arm  # ROADMAP 32: is it the GATE that absorbs the padding?
 ```
@@ -888,6 +889,10 @@ trusted.**
   JSON, which is how thinking is switched off or its effort set. Every phase resumes where it stopped.
   Read the misses before believing a delta: a count can fall because a model stopped to ask.
   Its raw log is git-ignored: commit the `--out` file, which holds every answer, verdict and token count.
+- **Any instruction file can be tested the same way.** `run-instruction-ab.py` compares no instructions, the
+  version at `--old REF` and the current `--file`, over your own `--tasks`; `--model` writes and `--judge` marks.
+  `--kwargs` and `--judge-kwargs` are each one's chat-template settings. Its raw replies go beside `--out`,
+  not into this checkout, because they hold text from the user's project ([guide](../docs/TEST-YOUR-INSTRUCTIONS.md)).
 - **Every model response is kept, and lives in the repo, not `/tmp`.** Each runner's API call
   appends one JSON line to `evals/results/raw/<UTC date>/<runner>.jsonl` (`evals/_rawlog.py`):
   the OpenRouter generation ID, model, git commit, a sha256 of the request body, the full
