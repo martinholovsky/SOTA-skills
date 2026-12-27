@@ -40,7 +40,7 @@ def run(hook, encoding, home):
     # The same session id in a separate state directory per run: some hooks speak once per session.
     payload = json.dumps({"session_id": "enc", "hook_event_name": event, "tool_name": tool, "cwd": home,
                           "tool_input": tool_input, "last_assistant_message": CURLY}, ensure_ascii=False)
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("SOTA_", "CLAUDE", "PYTHON"))}
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("SOTA_", "CLAUDE", "PYTHON", "AI_AGENT"))}
     env.update(HOME=home, TMPDIR=home, CLAUDE_CONFIG_DIR=home, SHELL="/bin/zsh",
                PYTHONIOENCODING=encoding, PYTHONUTF8="0")
     p = subprocess.run([sys.executable, hook], input=payload.encode("utf-8"), env=env, cwd=home,

@@ -351,6 +351,7 @@ jobs:
         # letters; the self-test checks each against real zsh and, for git grep, this runner's git.
         # Since 2026-11-15, a `for` list `$v` that the same command assigned from $(…) (zsh loops once),
         # and an unquoted glob with `=` before it (`--include=*.rs`), which NOMATCH aborts.
+        # Since 2026-12-27 it skips `=word` under Claude Code 2.1.328 or later, which fixed that itself.
         run: |
           command -v zsh >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends zsh; }
           python3 scripts/zsh-equals-hook.py --self-test --require-zsh

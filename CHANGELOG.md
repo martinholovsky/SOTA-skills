@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **The zsh hook no longer refuses two kinds of correct command.** It misread the usual way to put an apostrophe inside
+  single quotes (`'\''`) and could then refuse text that was safely quoted: 3 of its 46 refusals on Macs in a replay of
+  118,298 public agent commands. It also still refused `echo ===`, which Claude Code itself made harmless in 2.1.328; on
+  that version or later the hook now skips that one check and keeps the others. `SOTA_ZSH_EQUALS_HOOK=on` forces all.
 - **New: test your own instruction file** ([guide](docs/TEST-YOUR-INSTRUCTIONS.md)). `evals/run-instruction-ab.py` gives a
   model the same tasks with no instructions, the old version of any `AGENTS.md`, `CLAUDE.md` or skill, and the new one,
   and a judge that is not told which is which marks the answers. It checks the judge first, shows the spread, and
