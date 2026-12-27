@@ -11120,3 +11120,33 @@ The verdict stands; the first search's scope was narrower than written.
 | Antigravity reads neither `~/.claude/skills` nor `~/.agents/skills` | **corrected**: it reads `~/.agents/skills`, after its own folders. A skill placed only there was listed by `agy` in four of four runs | `scripts/install.sh`, `scripts/verify-setup.sh` 1f, `docs/MULTI-AGENT.md`, `docs/SETUP-OPTIONAL.md` |
 | the same skill in three folders is listed three times | **refuted for the CLI**: 51 entries, not 153, in three of three `agy -p` runs; the CLI's own folder wins, then `config`, then `~/.agents`. The 2.0 app and IDE were not run | `docs/MULTI-AGENT.md`, Duplicate skill names |
 | stop linking Antigravity's own folders | **rejected for now**: the version that began reading `~/.agents/skills` is not known, and the extra links cost nothing measured | — |
+
+## 2026-12-27 — two deep reviews of this repository, every proposal answered by the operator
+
+**Source:** two reviews of the whole repository written by models from different vendors in December 2026, checked against the repository before any proposal was put to the operator. The reviews and the checks are private. Approved work lands in its own changes; this entry holds what was refused or put off. "The pilot" is a local comparison of ways to give an agent the rules, approved the same day and not run yet.
+
+| Claim / proposal | Verdict | Landed in |
+|---|---|---|
+| keyword lists at the end of skill descriptions: remove them | **rejected**: the 2026-09-12 decision stands (ROADMAP 53), with one new fact about VS Code Copilot recorded there | `docs/ROADMAP.md` item 53 |
+| test on 40 cases whether those lists help | **DEFERRED — revisit trigger: a user on a host without a budget setting reports a missed skill, or a new skill is planned.** | — |
+| keep every number (hash costs, limits) in one registry | **DEFERRED — revisit trigger: model reviewers miss weakened numbers in a planted-error exercise, or a wrong number ships** | — |
+| deliver rules as the user's own words by default | **DEFERRED — revisit trigger: in a local pilot, naming the needed controls in the task clearly beats today's default without much unasked-for building** | — |
+| retire rules a newer model no longer needs; cap loaded text | **DEFERRED — revisit trigger: a questions-only setup matches today's default in that pilot, or a new top model passes the build tests without the library** | — |
+| ship ready-made security tests an agent adds before coding | **DEFERRED — revisit trigger: the named-controls setup clearly beats today's default in that pilot.** First check whether such templates exist | — |
+| rank rules by how often, how much and how badly they matter | **DEFERRED — revisit trigger: a list of about ten rules does as well as today's default, or usage counts show some rules cause many more fixes** | — |
+| publish a list of instructions that do harm | **DEFERRED — revisit trigger: the pilot finds an instruction that clearly does harm** | — |
+| shorten the router | **DEFERRED — revisit trigger: the next line the router needs (it is at 500 of 500), or a short setup does as well as today's in the pilot** | `docs/CONTEXT-MANAGEMENT.md` |
+| install releases instead of main by default | **DEFERRED — revisit trigger: a bad change on main reaches someone, or users ask** | — |
+| sign release tags | **DEFERRED — revisit trigger: a second maintainer joins, or someone wants to verify a release** | — |
+| "when in doubt, refuted" drops real findings | **DEFERRED — revisit trigger: a local model is shown to judge code well, or a real finding is known to have been dropped.** The rule already keeps reproduced findings and those about hostile code. Test before changing it | — |
+| a model from another vendor re-checks accepted proposals | **DEFERRED — revisit trigger: a local model catches most planted errors with few false alarms** | — |
+| an outside check that the rules are true | **DEFERRED — revisit trigger: the next full source sweep, due by 2027-03-26, or another wrong rule in a release** | — |
+| make the shell guards and session commands their own plugin; present the library as a method | **DEFERRED — revisit trigger: the pilot and a replay of the zsh hook over other people's sessions are read** | — |
+| hooks that add context in Copilot CLI | **the check is to be run** on a machine with Copilot CLI (`scripts/copilot-hook-check.py`, dual-format rows). Nothing is registered for Copilot before that | — |
+| delete the competitor benchmark | **rejected**: the re-run held. Its limits now stand beside the chart | `docs/PRACTICES.md` |
+| cut checklist items without a recorded failure | **rejected**: no per-rule measurement supports it | — |
+| a trial stage, a counter and an expiry date for every check | **rejected as a general rule**; replaying a new refusing hook over past sessions is now written down | `CONTRIBUTING.md` |
+| turn the signing refusal off by default | **rejected**: it refuses once per session and the same command then runs. Revisit on a user complaint | — |
+| replace the grep probes with an ast-grep or Opengrep rule pack | **rejected: already decided** (2026-10-15 entry, a second source of truth). The cited 2% recall of the JVM probe was fixed on 2026-11-20 (ROADMAP 102) | — |
+| label every agent but Claude Code experimental | **rejected**: the README states what they lack. Its opening sentence was wrong and is corrected | `README.md` |
+| train a small model on the eval pairs; freeze all rule text | **rejected, both**: hosted models take no user adapter and trained facts go stale; a freeze would block corrections | — |

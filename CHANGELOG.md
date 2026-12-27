@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Docs: claims now carry their limits on every page, not only in the README.** The 59% to 98% completeness gain is
+  marked as not proven in a working agent wherever it leads, the competitor chart says who wrote the rubric and that no
+  code was run, and "retrieval is saturated" and "faithful proxy" are corrected beside the original text. The README no
+  longer says that every agent gets the reminder on each prompt: only Claude Code does.
+
 - **Corrected: Antigravity does read `~/.agents/skills`.** Its docs say so now; they did not on 2026-10-06. The
   installer still links Antigravity's own folders for older versions, and `agy` 1.5.25 lists a skill found in
   several folders once ([MULTI-AGENT](docs/MULTI-AGENT.md)). Only comments, messages and docs changed.

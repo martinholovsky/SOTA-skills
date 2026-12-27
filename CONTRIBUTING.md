@@ -2,8 +2,8 @@
 
 Thanks for helping improve the library. SOTA-skills is a collection of Markdown
 skills that an AI assistant reads to build and audit software using
-state-of-the-art practices. There is no code to run — contributions are edits to
-Markdown, held to a few hard invariants.
+state-of-the-art practices, plus the hooks, installer and test scripts around them.
+Most contributions are edits to Markdown. All of them are held to a few hard invariants.
 
 By contributing you agree your contribution is licensed under
 [CC BY 4.0](LICENSE), the same as the rest of the library.
@@ -228,6 +228,13 @@ So, when writing guidance here:
   you are about to open) instead of restating the rule.
 - **Count the recurrences before adding words.** A third statement of a rule that has already
   failed twice is evidence the format is wrong, not that the reader was careless.
+
+## Before a new hook may refuse a command
+
+Replay it over recorded sessions first (`scripts/action-rules-hook.py --replay` shows how), read
+every call it would have refused, and write in the change how many calls you replayed and how
+many of the refused ones were good commands. A hook that stops good work gets switched off, and
+its useful checks go with it. This is a habit, not a gate (decided 2026-12-27).
 
 ## The invariants (enforced)
 

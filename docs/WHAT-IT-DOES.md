@@ -10,7 +10,7 @@ It works in three ways, and the difference matters:
 | | What it means | How sure you can be |
 |---|---|---|
 | **Enforced** | A hook or a git/CI gate refuses the action, stops it once so it is checked first, or asks. | Prevented or forced through a check, within the hook's stated scope. Rows are marked **🛑**. |
-| **Guided** | Your assistant reads the rules for the task while it writes the code, then checks its work against each rules file's audit checklist. | Much more likely, not guaranteed. Measured: with a plain "build X" prompt, best-practice completeness rose from **0.59 to 0.98** on 7 Python build tasks ([RESULTS](../evals/results/RESULTS.md)). |
+| **Guided** | Your assistant reads the rules for the task while it writes the code, then checks its work against each rules file's audit checklist. | Much more likely, not guaranteed. Measured: with a plain "build X" prompt, best-practice completeness rose from **0.59 to 0.98** on 7 Python build tasks, with the rules pasted into the prompt and a model reading the code. **Not proven in a working agent**: with hidden tests run on 20 fresh tasks, the shipped default changed nothing measurable ([RESULTS](../evals/results/RESULTS.md) §2a). |
 | **Found** | An audit reads existing code against the same rules and reports each problem with its location, severity, effort and fix. | As good as the audit's coverage; every finding must cite `file:line`. |
 
 Counts on this page were taken from the tree on 2026-12-03: 43 skills (42 domain skills and the

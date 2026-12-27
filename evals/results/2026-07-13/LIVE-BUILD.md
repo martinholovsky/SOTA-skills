@@ -113,3 +113,7 @@ confirms `run-completeness.py`'s pasted-content arm is a faithful proxy for what
 real router-driven agent produces, so the 0.60→0.99 completeness lift is not an
 artifact of the simulation. Roadmap item 2 is fully closed: the live flow both
 carries the cross-cutting concerns and reaches the simulated recall.
+
+**Corrected 2026-12-27:** "faithful proxy" holds only for this measure, 7 builds read by a model judge. Later runs of a
+working agent, scored by hidden tests that execute the code, did not reproduce the lift: 0.667 → 0.667 on 20 fresh tasks
+([RESULTS §2a](../RESULTS.md), v14).

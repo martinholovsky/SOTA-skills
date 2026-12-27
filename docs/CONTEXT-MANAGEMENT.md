@@ -70,8 +70,8 @@ decision for each. **Nothing here is a guess; where a number is a heuristic it s
 | no XML tags in `name`/`description` | **hard** | fixed 2026-08-02 | nothing — gated (inv. 4) |
 | no reserved words (`anthropic`, `claude`) in `name` | **hard** | fine | nothing — gated (inv. 4) |
 | `description` + `when_to_use` ≤ 1,536 in the listing | **hard** truncation | 1024, no `when_to_use` | nothing — 512 spare |
-| `SKILL.md` < 500 lines | recommendation | router at **410/500** (re-counted 2026-09-10; this cell read 399 until then) | nothing — gated (inv. 1); **90 lines of slack** since BUILD/AUDIT detail *and* the library map moved to `rules/` |
-| `SKILL.md` body < 5,000 tokens | recommendation | **STALE — do not quote.** Last real measurement **13,415** (**2.7×**) with `count_tokens` on 2026-09-02, when the router was 399 lines; it is **410** now, so the true figure is higher and unknown | **accept, don't restructure** — but see the correction below. Re-measure with `count_tokens` before citing: no estimate is admissible here (chars/4 under-reads Claude by ~54%) |
+| `SKILL.md` < 500 lines | recommendation | router at **500/500** (re-counted 2026-12-27; 410 on 2026-09-10) | gated (inv. 1), **no slack**. Lines hide growth: the file went from 36,801 bytes on 2026-09-10 to 56,433 on 2026-12-27. Shortening it waits for a trigger ([ADOPTION-LOG](ADOPTION-LOG.md), 2026-12-27) |
+| `SKILL.md` body < 5,000 tokens | recommendation | **STALE — do not quote.** Last real measurement **13,415** (**2.7×**) with `count_tokens` on 2026-09-02, when the router was 399 lines; it is **500** now, so the true figure is higher and unknown | **accept, don't restructure** — but see the correction below. Re-measure with `count_tokens` before citing: no estimate is admissible here (chars/4 under-reads Claude by ~54%) |
 | `rules/*.md` length | **no budget** — stage-3 resources | 162 over 200 lines | nothing — **long is correct by design**; the spec says move detail *into* these |
 | TOC for reference files > 100 lines | recommendation | 242 without one | **skip** — tested, no retrieval benefit at 4× our longest file |
 | first 5,000 tokens kept on compaction re-attach | **hard** truncation | router loses ~half | **accept** — a later invocation reloads it in full |
@@ -92,6 +92,7 @@ guide with references" pattern. Three reasons not to, in order of weight:
 
 Revisit only when the router must **grow**. *(Superseded 2026-08-26: growth no longer
 forces a trim — the router is at 399/500 and detail now goes to `skills/sota/rules/`.)*
+*(Superseded 2026-12-27: it is at 500/500, so the next line it needs forces a trim again.)*
 
 ## Do long rules files need a table of contents? Tested — no (pilot, 2026-08-02)
 
@@ -345,8 +346,9 @@ the row above as *"the router is the one to watch"*, not as a census.
 So after a compaction, a re-attached router keeps roughly its first half. **This is
 unverified in practice** — it is read off the documentation and a byte-count
 heuristic, not observed in a session, and the ordering inside each file decides what
-actually survives. It is recorded rather than acted on: the router is at **399/500**
-lines as of 2026-09-07 (re-count with `grep -c ''`; this sentence has read "500/500 with
+actually survives. (One observation, 2026-12-27: after a compaction in a Claude Code session the re-attached router
+ran to its last section. The cause was not checked, so it does not settle the question.) It is recorded rather
+than acted on: the router is at **500/500** lines as of 2026-12-27; it was 399 on 2026-09-07 (re-count with `grep -c ''`; this sentence has read "500/500 with
 no slack", then 491, 494, 500 and 484, so it has been wrong far more often than right — see
 [ROADMAP.md](ROADMAP.md) item 4), and the honest next step is to
 *watch* a compaction and see what is retained before reshaping anything around a
