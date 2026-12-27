@@ -144,9 +144,15 @@ To also pick up **newly added** skills (a pull alone won't link a brand-new
 skill directory) and prune links to removed ones — pull and re-link at once:
 
 ```sh
-./scripts/update.sh                  # git pull --ff-only (local edits set aside, never a conflict to resolve), then re-link
+./scripts/update.sh                  # show what would change, fast-forward (local edits set aside, never a conflict to resolve), then re-link
 ./scripts/install.sh --update        # the same thing — update.sh is a thin alias
 ```
+
+Before anything moves, it prints how many commits are coming, both versions, how many skill, command,
+hook and script files change, and the `git diff` command that shows them. When hooks or scripts change
+it names each file and **asks first**, because those run on your machine; answering no leaves the
+checkout as it was. `--yes`, or a run with no terminal, prints the same lines and carries on. It then
+moves to exactly the commit it showed, even if a newer one was published meanwhile.
 
 It's idempotent: re-running only links what's new and prunes what's gone, and
 never replaces a skill-named entry it did not install (`--copy` snapshots don't auto-update —
@@ -197,8 +203,7 @@ git checkout <commit>                                          # pin: linked ski
 
 Pin the **commit** (`git rev-parse '<release-tag>^{commit}'`): a tag can be moved, and this
 repository's tags and commits are not signed. A pinned checkout is on no branch, so `update.sh`
-cannot pull it: repeat the steps above, or `git switch main` to follow `main` again.
-`./scripts/update.sh` prints the `git diff` command for what it just pulled, after the fact.
+refuses it: repeat the steps above, or `git switch main` to follow `main` again.
 
 For the plugin, pin the marketplace to a release tag:
 `/plugin marketplace add martinholovsky/SOTA-skills#<release-tag>`

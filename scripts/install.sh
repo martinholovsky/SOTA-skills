@@ -31,7 +31,9 @@
 # Usage:
 #   scripts/install.sh                 # link skills into ~/.claude/skills (all projects)
 #   scripts/install.sh --project DIR   # link into DIR/.claude/skills (one project)
-#   scripts/install.sh --update        # git pull --ff-only first, then re-link; local edits to
+#   scripts/install.sh --update        # fetch, show what would change, ask first when hooks or
+#                                      #   scripts change (--yes, or no terminal: just print),
+#                                      #   fast-forward, then re-link; local edits to
 #                                      #   tracked files are stashed and restored (pull_checkout)
 #                                      #   (scripts/update.sh is an alias for it)
 #   scripts/install.sh --version       # report which release is installed, and where
@@ -1514,7 +1516,40 @@ fi
 check_tools || true
 
 # --- optional self-update ----------------------------------------------------
-# pull_checkout REPO — `git pull --ff-only` that never hands the user a conflict to resolve.
+# preview_update REPO — fetch, say what the update would change, and ask first when it changes
+# code that runs on this machine. Sets UPDATE_TO to the exact commit shown, and the caller moves to
+# that commit: a `git pull` here would fetch again and could take one nobody was shown. Returns 1
+# when the user declines. --yes and a run with no terminal print the same lines and carry on
+# (ask_yn), so unattended updates keep working. Before 2026-12-27 the first word about a changed
+# hook was a `git diff` command printed after the pull.
+UPDATE_TO=""
+preview_update() {
+  local repo="$1" was now commits area n code run=()
+  git -C "$repo" fetch -q || die "could not fetch the new version — the checkout is unchanged"
+  UPDATE_TO="$(git -C "$repo" rev-parse -q --verify '@{upstream}^{commit}' 2>/dev/null)" \
+    || die "the checkout at $repo follows no remote branch (pinned?), so there is nothing to update to — git -C \"$repo\" switch main, then re-run"
+  if git -C "$repo" merge-base --is-ancestor "$UPDATE_TO" HEAD; then return 0; fi
+  git -C "$repo" merge-base --is-ancestor HEAD "$UPDATE_TO" \
+    || die "the checkout at $repo has commits of its own, so it cannot move forward to the new version — resolve manually, then re-run; nothing was changed"
+  was="$(read_version "$repo")"
+  now="$(git -C "$repo" show "$UPDATE_TO:VERSION" 2>/dev/null | tr -cd '[:alnum:].+-' || true)"
+  commits="$(git -C "$repo" rev-list --count "HEAD..$UPDATE_TO")"
+  log "incoming: $commits commit(s), version $was → ${now:-unknown}"
+  for area in skills commands hooks scripts; do
+    n="$(git -C "$repo" diff --name-only HEAD "$UPDATE_TO" -- "$area" | wc -l | tr -d '[:space:]')"
+    if [ "$n" -gt 0 ]; then log "  $area: $n file(s) changed"; fi
+  done
+  log "read it:  git -C \"$repo\" diff HEAD ${UPDATE_TO:0:12} -- skills commands hooks scripts"
+  code="$(git -C "$repo" diff --name-only HEAD "$UPDATE_TO" -- hooks scripts)"
+  [ -n "$code" ] || return 0
+  while IFS= read -r n; do run+=("$n"); done <<<"$code"
+  warn "this update changes ${#run[@]} hook or script file(s), which run on this machine:"
+  for n in "${run[@]}"; do log "  $n"; done
+  ask_yn "Take this update?" y
+}
+
+# pull_checkout REPO COMMIT — move forward to COMMIT (fetched and shown by preview_update) without
+# ever handing the user a conflict to resolve.
 # A library checkout carries no edits of its own: the one personal file, profiles/<you>.md,
 # is git-ignored and never blocks a pull. Yet on a second machine (2026-12-09) the pull
 # refused with 22 tracked files "modified" and told the user to resolve it by hand. So a dirty
@@ -1526,10 +1561,10 @@ check_tools || true
 # overwrite one still fails, and says so). Staged changes are refused before the stash (below):
 # the restore brings back file contents, not what was staged.
 pull_checkout() {
-  local repo="$1" before after tmp p n names
+  local repo="$1" to="$2" before after tmp p n names
   local ident=() changed=() differ=()
   if git -C "$repo" diff --quiet HEAD --; then
-    git -C "$repo" pull --ff-only || die "pull failed — resolve manually, then re-run"
+    git -C "$repo" merge --ff-only "$to" || die "update failed — resolve manually, then re-run"
     return 0
   fi
   # Staged changes are refused before anything moves. The restore below re-applies the working
@@ -1550,15 +1585,15 @@ pull_checkout() {
   after="$(git -C "$repo" rev-parse -q --verify refs/stash 2>/dev/null || true)"
   if [ -z "$after" ] || [ "$after" = "$before" ]; then
     # Nothing was stashed after all (a stat-only difference): an ordinary pull.
-    git -C "$repo" pull --ff-only || die "pull failed — resolve manually, then re-run"
+    git -C "$repo" merge --ff-only "$to" || die "update failed — resolve manually, then re-run"
     return 0
   fi
   chg "set aside local edits to tracked files (git stash) for the pull"
-  if ! git -C "$repo" pull --ff-only; then
+  if ! git -C "$repo" merge --ff-only "$to"; then
     # HEAD did not move, so popping onto it is clean: the user is left exactly as before.
     git -C "$repo" stash pop -q \
       || warn "your edits are still in the stash: git -C \"$repo\" stash pop"
-    die "pull failed — resolve manually, then re-run"
+    die "update failed — resolve manually, then re-run"
   fi
   # Captured, not `< <(…)`: a failed listing yields zero lines, which would read as "every file
   # matches" and drop the stash. Every failure below keeps the stash instead.
@@ -1600,8 +1635,12 @@ if [ "$DO_UPDATE" -eq 1 ]; then
   if git -C "$REPO" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     was="$(read_version "$REPO")"
     head_was="$(git -C "$REPO" rev-parse HEAD)"
-    chg "updating $(basename "$REPO") (git pull --ff-only)…"
-    pull_checkout "$REPO"
+    chg "updating $(basename "$REPO") (fetch, then fast-forward)…"
+    if ! preview_update "$REPO"; then
+      ok "update declined — still at $was, nothing was changed"
+      exit 0
+    fi
+    pull_checkout "$REPO" "$UPDATE_TO"
     now="$(read_version "$REPO")"
     head_now="$(git -C "$REPO" rev-parse HEAD)"
     # Report the delta explicitly: symlinked skills change under you on a pull,

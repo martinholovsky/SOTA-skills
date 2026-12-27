@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **An update now shows what it will change before it changes it.** `install.sh --update` (and `update.sh`) prints the
+  number of new commits, the versions and the changed files, with the command that shows the full difference. If hooks or
+  scripts changed, it names them and asks "Take this update?" (the default is yes); with `--yes` or without a terminal it
+  prints the same and carries on. It then moves to exactly the commit it showed, not to whatever arrived since.
 - **Every trigger of the code-rules hook now has a test that fails without it.** Five of the 37 (file or image upload,
   XML, deserialisation, HTML or templates, webhooks) could be deleted, with the router table regenerated to match, and
   the hook's self-test stayed green. A fixed list of trigger names now also fails on any row added, renamed or removed.
