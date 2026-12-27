@@ -132,7 +132,8 @@ check for `docker` misses podman, `LICENSE` misses `LICENSE-MPL`,
    zsh, else `$SHELL`, else the first zsh then bash on PATH. On a bash agent the hook is not
    needed (INFO). On a zsh agent a missing hook is PARTIAL, because a `git pull` on a symlink
    install brings the script and registers nothing. Since 2026-10-25 the same hook also refuses
-   `set -- $scalar`, which zsh does not word-split.
+   `set -- $scalar`, which zsh does not word-split. Under Claude Code 2.1.328 or later it no longer refuses
+   an unquoted `=word`, which that release made harmless; its other checks still apply.
    2e. Managed block current: for each global instruction file holding the block `install.sh`
    writes between its markers (`~/.claude/CLAUDE.md`, and the Copilot, Codex and Gemini files it
    mirrors to), is the text the same as `scripts/install.sh --print-routing-block` from this

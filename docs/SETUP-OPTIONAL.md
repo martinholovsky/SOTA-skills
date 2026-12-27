@@ -281,7 +281,9 @@ and aborts the rest of the line on one that names no command, so `cat a; echo ==
 refuses that command before it runs and tells the agent how to quote it (`sota-shell-scripting`
 rules/06 §1). A written rule did not stop the habit: a field report records the rule read and
 broken 60 seconds later. Over one operator's 43,875 agent Bash calls, it refused the 344 that zsh
-had cut and nothing else (in-sample: the lexer was corrected on that corpus). It adds nothing to
+had cut and nothing else (in-sample: the lexer was corrected on that corpus). **Claude Code fixed this one itself in
+2.1.328**, so since 2026-12-27 the hook leaves `=word` alone on that version or later and keeps the checks
+below, which still apply. It adds nothing to
 the context unless it fires, does nothing unless the agent's shell is zsh (`CLAUDE_CODE_SHELL`, else `$SHELL`), costs about 85 ms per Bash call
 and needs `python3` 3.9+. Turn it off with `SOTA_ZSH_EQUALS_HOOK=off`; `install.sh --routing` offers it
 to clone installs. Since 2026-10-25 it also refuses `set -- $p` on a scalar, which zsh does not

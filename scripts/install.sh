@@ -720,7 +720,8 @@ setup_code_rules_hook() {
 # `[ a == b ]`), which zsh rewrites to a command path or aborts the list on, so the half after it
 # never runs (sota-shell-scripting rules/06 §1). It adds nothing to the context unless it fires:
 # over 43,875 transcript Bash calls it refused 344, all real, and nothing else (2026-10-21, one
-# operator's corpus). It costs ~85 ms per Bash call, and it does nothing unless the agent's shell (CLAUDE_CODE_SHELL, else $SHELL) is zsh.
+# operator's corpus). Claude Code 2.1.328 fixed the `=word` case itself, so there the hook skips it and
+# keeps the others (`set -- $p`, `--include=*.rs`, a variable named `path`). It costs ~85 ms per Bash call, and it does nothing unless the agent's shell (CLAUDE_CODE_SHELL, else $SHELL) is zsh.
 setup_zsh_equals_hook() {
   local s="$HOME/.claude/settings.json" tmp cmd
   cmd="python3 \"$REPO/scripts/zsh-equals-hook.py\""
@@ -737,7 +738,7 @@ setup_zsh_equals_hook() {
     current) ok "sota zsh EQUALS hook — set up and current"; return ;;
     stale)   refresh_hook PreToolUse "zsh-equals-hook.py" "$cmd" "sota zsh EQUALS hook"; return ;;
   esac
-  ask_yn "Add a hook that refuses a zsh command with an unquoted =word (echo ===) before it runs (~85 ms per command, zsh only)?" y || return
+  ask_yn "Add a hook that refuses a command zsh would silently cut or misread (set -- \$p, --include=*.md) before it runs (~85 ms per command, zsh only)?" y || return
   tmp="$(mktemp)"; track "$tmp"
   if [ -e "$s" ]; then
     backup "$s"

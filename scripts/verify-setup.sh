@@ -895,7 +895,7 @@ elif [ "$eq_off" -eq 1 ]; then
   row "INFO" "2d. zsh EQUALS hook" "not installed, and turned off by SOTA_ZSH_EQUALS_HOOK=${SOTA_ZSH_EQUALS_HOOK} — a deliberate opt-out"
 else
   row "PARTIAL" "2d. zsh EQUALS hook" \
-    "not installed, and the agent's shell is zsh. Without it an unquoted =word in a command (echo =====, grep -c =x) expands to a path or aborts the rest of the command list, and the output reads as a short, plausible result. Add it: scripts/install.sh --routing"
+    "not installed, and the agent's shell is zsh. Without it a command zsh cuts or misreads (set -- \$p, --include=*.md, and echo ===== on Claude Code before 2.1.328) still runs, and the output reads as a short, plausible result. Add it: scripts/install.sh --routing"
 fi
 
 # --- 2b. the same directive in the other agents' global instruction files ---

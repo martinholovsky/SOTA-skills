@@ -103,8 +103,16 @@ dropped mount option) and 1 a deliberate reproduction of this trap.
 ONLY UNDER zsh: it works out the shell Claude Code runs Bash commands in the way Claude Code does
 (CLAUDE_CODE_SHELL, then $SHELL, then the first zsh or bash on PATH; see agent_shell) and acts only
 when that is zsh. Under bash `echo ===` is harmless and the hook allows everything.
+NOT THE `=word` CHECK UNDER CLAUDE CODE 2.1.328 OR LATER (2026-12-27). That release turned zsh's
+EQUALS option off for its Bash tool ("Fixed Bash commands in zsh stopping with a "not found" error at
+a word that starts with `=`", its CHANGELOG), so `echo ===` prints `===` there. The other checks still
+hold: with 2.1.358, NOMATCH is still on and an unquoted scalar is still not split. The version is read from AI_AGENT
+(`claude-code_2-1-358_harness` in a hook's environment, seen in 2.1.286 and 2.1.358); when it is
+absent, unreadable or older, the check stays. On one machine 126 of the hook's 298 refusals since that release came from
+this check. `--check` keeps it: a script may run in any zsh.
 To reproduce one of these traps on purpose, run it inside `zsh -fc '…'`: quoted text is not lexed.
-SOTA_ZSH_EQUALS_HOOK=off (or 0 / false / no) disables it, and =on forces it whatever the shell.
+SOTA_ZSH_EQUALS_HOOK=off (or 0 / false / no) disables it, and =on forces every check whatever the
+shell and the version.
 
 ON A HIT it exits 2 with the reason on stderr. Claude Code blocks the call and shows Claude that
 text as the tool's error (code.claude.com/docs/en/hooks, "Exit code 2", verified 2026-10-21). It
@@ -762,6 +770,9 @@ def _lex(cmd, darwin=None):
         if c in " \t":
             i, at_start = i + 1, True
             continue
+        if at_start and s.startswith("\\\n", i):   # a line continuation: the next line starts the word
+            i += 2
+            continue
         if s.startswith("<<<", i):              # a here-string; its operand is an ordinary word
             i, at_start = i + 3, True
             continue
@@ -786,7 +797,10 @@ def _lex(cmd, darwin=None):
         if at_start:
             end, subs = i, []
             while end < len(s) and s[end] not in " \t" and s[end] not in OPERATORS:
-                end = _skip_quoted(s, end + 1, s[end], subs) if s[end] in "'\"" else end + 1
+                if s[end] == "\\":                 # an escaped character opens no quote: 'a'\\''b'
+                    end = min(end + 2, len(s))
+                else:
+                    end = _skip_quoted(s, end + 1, s[end], subs) if s[end] in "'\"" else end + 1
             word = s[i:end]
             # `name=(…)`: the `(` is an operator to this lexer, so mark the assignment as an array one;
             # `name=$(…)` and ``name=`…` `` also end at an operator, so keep a marker for _analyze
@@ -951,13 +965,28 @@ REASONS = {"equals": reason, "split": split_reason, "special": special_reason, "
            "nomatch": nomatch_reason, "modifier": modifier_reason, "sed": sed_reason}
 
 
+FORCED_ON = {"on", "1", "true", "yes"}
+
+
 def active():
     mode = os.environ.get("SOTA_ZSH_EQUALS_HOOK", "").lower()
     if mode in {"off", "0", "false", "no"}:
         return False
-    if mode in {"on", "1", "true", "yes"}:
+    if mode in FORCED_ON:
         return True
     return agent_shell() == "zsh"
+
+
+EQUALS_OFF_SINCE = (2, 1, 328)
+
+
+def live_checks():
+    """The checks that hold in this agent: `=word` is harmless under Claude Code 2.1.328 or later."""
+    m = re.match(r"claude-code_(\d+)-(\d+)-(\d+)(?:_|$)", os.environ.get("AI_AGENT", ""))
+    fixed = m is not None and tuple(map(int, m.groups())) >= EQUALS_OFF_SINCE
+    if fixed and os.environ.get("SOTA_ZSH_EQUALS_HOOK", "").lower() not in FORCED_ON:
+        return [k for k in CHECKS if k != "equals"]
+    return list(CHECKS)
 
 
 def agent_shell():
@@ -989,7 +1018,7 @@ def main():
         if not isinstance(cmd, str):
             return 0
         h = _lex(cmd)
-        msg = [REASONS[k](h[k]) for k in CHECKS if h[k]]
+        msg = [REASONS[k](h[k]) for k in live_checks() if h[k]]
         if msg:
             print("\n".join(msg), file=sys.stderr)
             return 2
@@ -1017,6 +1046,11 @@ CASES = [
     ("echo ---; echo AFTER", [], False),
     ("echo '==='; echo AFTER", [], False),
     ('echo "==="; echo AFTER', [], False),
+    ("echo 'a'\\''s b === c'; echo AFTER", [], False),
+    ("bash -c 'true '\\''x == y'\\'' '; echo AFTER", [], False),
+    ("\\\n# === note\necho AFTER", [], False),
+    ("echo 'a'\\''s'; echo ===; echo AFTER", ["==="], True),
+    ("echo \\\n===; echo AFTER", ["==="], True),
     ("echo \\===; echo AFTER", [], False),
     ("[[ a == a ]] && echo AFTER", [], False),
     ("[[ a = a ]] && [[ ab =~ b ]] && echo AFTER", [], False),
@@ -1348,7 +1382,7 @@ def self_test(require_zsh):
     real_bash = shutil.which("bash") or "/bin/bash"
     def run(cmd, env_extra, tool="Bash"):
         env = {k: v for k, v in os.environ.items()
-               if k not in {"SOTA_ZSH_EQUALS_HOOK", "CLAUDE_CODE_SHELL"}}
+               if k not in {"SOTA_ZSH_EQUALS_HOOK", "CLAUDE_CODE_SHELL", "AI_AGENT"}}
         env.update(env_extra)
         ev = json.dumps({"hook_event_name": "PreToolUse", "tool_name": tool,
                          "tool_input": {"command": cmd}})
@@ -1368,6 +1402,13 @@ def self_test(require_zsh):
         ("invalid override falls back to $SHELL", run("echo ===", {"SHELL": "/bin/zsh", "CLAUDE_CODE_SHELL": "/nonexistent/bash"}), 2, "EQUALS"),
         ("forced on", run("echo ===", {"SHELL": "/bin/bash", "SOTA_ZSH_EQUALS_HOOK": "on"}), 2, "EQUALS"),
         ("opt-out", run("echo ===", {"SHELL": "/bin/zsh", "SOTA_ZSH_EQUALS_HOOK": "off"}), 0, ""),
+        *[(f"=word, AI_AGENT={v!r}", run("echo ===; ls", {"SHELL": "/bin/zsh", "AI_AGENT": v}), rc, "EQUALS" if rc else "")
+          for v, rc in (("claude-code_2-1-328_harness", 0), ("claude-code_2-1-358_agent", 0), ("claude-code_2-2-0_harness", 0),
+                        ("claude-code_3-0-1", 0), ("claude-code_2-1-327_harness", 2), ("claude-code_2-0-400_harness", 2),
+                        ("claude-code_harness", 2), ("other-agent_9-9-999", 2), ("", 2))],
+        ("newer Claude Code, the other checks stay", run("echo ===; rg --glob=*.md x", {"SHELL": "/bin/zsh", "AI_AGENT": "claude-code_2-1-358_harness"}), 2, "no matches found"),
+        ("newer Claude Code, forced on", run("echo ===", {"SHELL": "/bin/zsh", "AI_AGENT": "claude-code_2-1-358_harness", "SOTA_ZSH_EQUALS_HOOK": "on"}), 2, "EQUALS"),
+        ("quote written as '\\'' under zsh", run("echo 'a'\\''s b === c'", {"SHELL": "/bin/zsh"}), 0, ""),
         ("other tool", run("echo ===", {"SHELL": "/bin/zsh"}, tool="Read"), 0, ""),
         ("deny path under zsh", run("for path in a; do ls; done", {"SHELL": "/bin/zsh"}), 2, "special parameter"),
         ("deny joined argv under zsh", run('C="--a x"; cmd $C', {"SHELL": "/bin/zsh"}), 2, "ONE argument"),
