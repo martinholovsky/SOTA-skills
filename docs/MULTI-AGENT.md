@@ -74,7 +74,7 @@ default (gemini-cli `docs/cli/gemini-md.md`, fetched 2026-10-06).
     hooks, no `settings.json`. Each skipped step prints one line. `SOTA_CLAUDE_CODE=1`,
     `--target claude|all` or `--project` write them anyway; no agent found at all keeps the old
     default. `verify-setup.sh` makes the same decision and reads Claude Code's rows (1, 1b, 1c, 1g,
-    1i, 2, 2c–2g) as N/A with the reason. Measured 2026-12-09 in throwaway homes under bash 3.2 and
+    1i, 1j, 2, 2c–2g) as N/A with the reason. Measured 2026-12-09 in throwaway homes under bash 3.2 and
     5.3: Copilot only, Claude Code and Copilot, no agent, and the override.
 - **Commands: written as skills for the other agents.** Claude Code runs the commands from
   `~/.claude/commands`, which no other agent reads. Copilot CLI runs a skill as `/skill-name`

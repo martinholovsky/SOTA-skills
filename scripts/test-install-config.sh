@@ -5,7 +5,8 @@
 # failed awk emptied CLAUDE.md and reported "refreshed": every setup step runs as `setup_x || true`,
 # which switches `set -e` off inside it, and nothing tested what the installer wrote.
 #
-# Each case runs the whole installer with --yes in a throwaway HOME, never the caller's.
+# Each case runs the whole installer in a throwaway HOME, never the caller's: with --yes, and in case
+# 10 with no terminal and no --yes, where it must end with what it skipped and what it changed.
 #
 # Usage: scripts/test-install-config.sh [--installer PATH]
 #   --installer  the install.sh to test (default: the one beside this script). It must sit in a
@@ -19,7 +20,7 @@ INSTALLER="$HERE/install.sh"
 while [ $# -gt 0 ]; do
   case "$1" in
     --installer) [ $# -ge 2 ] || { echo "usage: $0 [--installer PATH]" >&2; exit 2; }; INSTALLER="$2"; shift 2 ;;
-    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
     *) echo "usage: $0 [--installer PATH]" >&2; exit 2 ;;
   esac
 done
@@ -145,6 +146,44 @@ check "the user's instructions are kept" [ "$(head -1 "$h9/.claude/CLAUDE.md")$(
 check "the user's own skill and MCP server are kept" [ "$(jq -r '.mcpServers|keys[]' "$h9/.cursor/mcp.json")" = other -a -d "$h9/.claude/skills/mine" ]
 un --yes
 check "a second uninstall finds nothing" said "$h9" '^nothing from '
+
+# 10. No terminal and no --yes, as when an agent runs it: nobody can answer, so the run must END with
+#     what it skipped, each with its command, and what it changed unasked. On 2026-12-29 the missing
+#     status line was line 23 of 72 and the skipped routing was not named at all.
+unasked() {  # $1 home, then installer flags; no --yes, no terminal
+  local h="$1"; shift
+  env -i PATH="$PATH" HOME="$h" TMPDIR="$WORK" SOTA_CLAUDE_CODE=1 bash "$INSTALLER" "$@" </dev/null >"$h.log" 2>&1 \
+    && echo 0 >"$h.rc" || echo "$?" >"$h.rc"
+}
+block() { sed -n '/^Needs your decision$/,$p' "$1.log"; }
+in_block() { block "$1" | grep -F -- "$2" >/dev/null; }
+sl_of() { jq -r '.statusLine.command // "none"' "$1/.claude/settings.json"; }
+REPO_DIR="$(cd -- "$(dirname -- "$INSTALLER")/.." && pwd -P)"
+a1="$(home)"; a2="$(home)"; a3="$(home)"; a4="$(home)"; a5="$(home)"
+mkdir "$a1/.codex"; printf '%s\n' "$MINE" >"$a1/.claude/settings.json"; cp "$a1/.claude/settings.json" "$WORK/a1"
+printf '%s\n' "$MINE" >"$a2/.claude/settings.json"
+printf '{"statusLine":{"type":"command","command":"mine.sh"}}\n' | tee "$a4/.claude/settings.json" >"$a5/.claude/settings.json"
+unasked "$a1" & unasked "$a2" --no-verify --statusline & unasked "$a3" --no-verify --no-statusline --no-routing --no-mcp &
+unasked "$a4" --no-verify --statusline & unasked "$a5" --no-verify & wait
+check "no terminal: the run still exits 0" [ "$(cat "$a1.rc")" = 0 ]
+check "no terminal: the status line is not set" [ "$(sl_of "$a1")" = none ]
+check "no terminal: the block names it with its exact command" in_block "$a1" "\"$REPO_DIR/scripts/install.sh\" --statusline"
+check "no terminal: routing is named with its command" in_block "$a1" "\"$REPO_DIR/scripts/install.sh\" --routing"
+check "no terminal: routing says which hooks it would add" in_block "$a1" "code-rules hook"
+check "no terminal: MCP and the other agents are named" [ "$(block "$a1" | grep -cE -- '" --(mcp|target all)$')" = 2 ]
+check "no terminal: the settings it wrote are listed with an undo" [ "$(block "$a1" | grep -cE 'skillListingBudgetFraction=|SOTA_FIELD_REPORTS|undo: remove that key')" = 4 ]
+check "no terminal: an agent is told to ask its user" in_block "$a1" "show this list to your user"
+check "no terminal: the block comes last" [ "$(tail -1 "$a1.log" | grep -c 'AI agent')" = 1 ]
+check "no terminal: the user's settings survive, with a backup of the original" mine_kept "$a1/.claude/settings.json"
+check "the backup is the original" cmp -s "$WORK/a1" "$a1/.claude/settings.json.bak"
+check "--statusline sets it without a terminal" [ "$(sl_of "$a2")" = "\"$REPO_DIR/scripts/statusline.sh\"" ]
+check "--statusline keeps the user's settings" mine_kept "$a2/.claude/settings.json"
+check "--statusline: the block does not offer it again" not in_block "$a2" "--statusline"
+check "--no-statusline leaves it unset" [ "$(sl_of "$a3")" = none ]
+check "the --no-... flags are answers: none of the three is offered" not grep -qE -- '" --(statusline|routing|mcp)$' "$a3.log"
+check "a custom status line survives --statusline" [ "$(sl_of "$a4")" = mine.sh ]
+check "a custom status line survives a plain run and is not offered ours" [ "$(sl_of "$a5")" = mine.sh -a -z "$(block "$a5" | grep -- '--statusline')" ]
+check "--yes is an answer: no block" not said "$h1" 'Needs your decision'
 
 printf '%s of %s cases passed\n' "$pass" "$n"
 [ "$n" -gt 0 ] && [ "$fail" -eq 0 ]

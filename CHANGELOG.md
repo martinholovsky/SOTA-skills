@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **An install or update that nobody could answer now ends with what it left open.** Run by an AI agent, the installer has
+  no terminal to ask in. It skipped always-on routing without a word and the status line with one note among 70 lines,
+  and exited 0. It now ends with "Needs your decision": every skipped offer with its exact command, what it changed
+  unasked (the listing budget, the report folder, this checkout's pre-commit hooks, pinned copies turned into links) with
+  how to undo it, and a line telling an agent to show the list to its user. `--yes` and the `--no-...` flags count as
+  answers. What gets installed is unchanged. `verify-setup.sh` has a new optional row 1j for the status line.
 - **The zsh hook no longer refuses two kinds of correct command.** It misread the usual way to put an apostrophe inside
   single quotes (`'\''`) and could then refuse text that was safely quoted: 3 of its 46 refusals on Macs in a replay of
   118,298 public agent commands. It also still refused `echo ===`, which Claude Code itself made harmless in 2.1.328; on

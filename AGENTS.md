@@ -77,10 +77,10 @@ complain; any other non-zero exit is a **FALSE PASS**. **Part A reads the COMMIT
 (`git worktree add HEAD`) — commit first, or you test a new script against old docs; part B copies
 `verify-setup.sh` from the WORKING tree, so its green covers uncommitted edits too. Part A mutates
 a good tree in a disposable worktree; part B is inverted, building a fully-configured fake machine
-(`CLAUDE_CONFIG_DIR` + throwaway repo + stub `gh`) and removing one thing per probe. **155 probes, 153 live**: 43e/43f skip on every branch, so a normal branch reads `153/153`; the harness's own total is the authority. A branch that skips invariant 11 (sweep-shaped, 3 probes) or prints `[39d] SKIPPED` reads lower, and that is not a regression: it says so. What each past total was, and what moved it: [docs/INVARIANTS.md](docs/INVARIANTS.md#how-many-probes-and-what-moved-the-count)
+(`CLAUDE_CONFIG_DIR` + throwaway repo + stub `gh`) and removing one thing per probe. **158 probes, 156 live**: 43e/43f skip on every branch, so a normal branch reads `156/156`; the harness's own total is the authority. A branch that skips invariant 11 (sweep-shaped, 3 probes) or prints `[39d] SKIPPED` reads lower, and that is not a regression: it says so. What each past total was, and what moved it: [docs/INVARIANTS.md](docs/INVARIANTS.md#how-many-probes-and-what-moved-the-count)
 (deliberately **not** gated — a static count of call sites under-reads, so only running it is
 authoritative): invariants **1, 2, 3, 4, 6, 7, 8, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
-24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45** — 42 of 45 — and verify-setup checks 1, 1b, 1c, 1d, 1e, 1f, 1g, 1h, 1i, 2, 2b, 2c, 2d, 2e, 2f, 2g, 2h, 3, 4, 6a, 6b, 7, 8, 9, 9a, 10a, 13.
+24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45** — 42 of 45 — and verify-setup checks 1, 1b, 1c, 1d, 1e, 1f, 1g, 1h, 1i, 1j, 2, 2b, 2c, 2d, 2e, 2f, 2g, 2h, 3, 4, 6a, 6b, 7, 8, 9, 9a, 10a, 13.
 Only **5, 9, 12** are unprobed, needing a tag or an mtime, and the harness prints that reason. *A
 diff-based check is not unprobeable*: 11 and 14 were exempt on that false ground until a probe
 **committed** its mutation (2026-09-09). **A probe asserts its own mutation landed** (a stale

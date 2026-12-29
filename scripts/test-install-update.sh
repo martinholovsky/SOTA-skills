@@ -48,7 +48,7 @@ git clone -q --bare "$seed" "$WORK/text.git"
 git clone -q --bare "$seed" "$WORK/code.git"
 
 fixture() { git clone -q "$WORK/$2.git" "$WORK/$1"; mkdir -p "$WORK/$1.home/.claude"; }
-for c in yes notty decline accept moved dirty ahead pinned; do fixture "$c" code; done
+for c in yes notty agent decline accept moved dirty ahead pinned; do fixture "$c" code; done
 for c in quiet level; do fixture "$c" text; done
 git -C "$WORK/pinned" checkout -q --detach
 printf 'mine\n' >"$WORK/dirty/notes.txt"
@@ -123,10 +123,18 @@ with open(rcfile, "w", encoding="utf-8") as f:
 PY
 }
 
+by_agent() {  # $1 case; what an agent runs: update.sh, no terminal, no --yes, no --no-statusline
+  local c="$1" rc=0
+  env HOME="$WORK/$c.home" CLAUDE_CONFIG_DIR="$WORK/$c.home/.claude" SOTA_CLAUDE_CODE=1 \
+    bash "$WORK/$c/scripts/update.sh" --no-color --no-mcp </dev/null >"$WORK/$c.log" 2>&1 || rc=$?
+  printf '%s' "$rc" >"$WORK/$c.rc"
+}
+
 # The clones share only read-only origins, so the cases run at the same time.
 plain yes "" --yes &
 plain notty "" &
 plain moved "$WORK/shim" --yes &
+by_agent agent &
 plain dirty "" --yes &
 plain ahead "" --yes &
 plain pinned "" --yes &
@@ -179,9 +187,16 @@ check "pinned: refuses"                                        rc pinned 1
 check "pinned: the checkout did not move"                      at pinned "$START"
 check "nothing new: exits 0 and lists nothing"                 rc level 0
 check "nothing new: lists nothing"                             not said level "incoming:"
+# An agent's update ends with what it could not ask, so the agent can pass it on (2026-12-29).
+if command -v jq >/dev/null 2>&1; then
+  check "an agent runs update.sh: takes the update"              at agent "$SHOWN"
+  check "an agent runs update.sh: exits 0"                       rc agent 0
+  check "an agent runs update.sh: the status line and its command are named" said agent '/scripts/install.sh" --statusline'
+  check "an agent runs update.sh: they come after the last check" before agent "Reachability" "Needs your decision"
+fi
 
 if [ "$fail" -gt 0 ]; then
-  for c in yes notty decline accept quiet moved dirty ahead pinned level; do
+  for c in yes notty agent decline accept quiet moved dirty ahead pinned level; do
     printf '\n--- %s (exit %s)\n' "$c" "$(cat "$WORK/$c.rc" 2>/dev/null || echo none)"; head -40 "$WORK/$c.log" 2>/dev/null || true
   done
 fi

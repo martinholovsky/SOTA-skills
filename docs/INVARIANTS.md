@@ -64,6 +64,8 @@ Moved here from `AGENTS.md` on 2026-12-23: it was one line of 4,941 characters, 
 session loads, and the harness prints the current total itself. Newest first; the paragraph below the
 first entry is the old line as it stood.
 
+- `156/156`, 158 probes with 43e/43f skipped (measured 2026-12-29 locally over four shards, 39 each),
+  after verify-setup row 1j (status line) added three part-B probes.
 - `153/153`, 155 probes with 43e/43f skipped (measured 2026-12-23 locally over four shards,
   39+38+38+38), after invariant 45 added probes 45 and 45b.
 

@@ -2176,6 +2176,16 @@ vs_probe_info "an agent config that exists but registers no MCP server" "1h. MCP
 printf '[mcp_servers.sota-skills]\ncommand = "python3"\nargs = ["/gone/scripts/sota-mcp-server.py"]\n' \
   > "$VS/uhome/.codex/config.toml"
 vs_probe_partial "an MCP registration whose server file is gone" "1h. MCP server (optional)"
+# 1j: the status line. Optional, so unset is INFO with the command; a script that is gone is PARTIAL.
+# The fixture has none set, so the INFO probe first proves the row can read PASS (else it is inert).
+: > "$VS/repo/scripts/statusline.sh"
+_sl() { jq --arg c "$1" '.statusLine = {type:"command",command:$c}' "$VS/home/settings.json" > "$VS/sl.json" \
+  && mv "$VS/sl.json" "$VS/home/settings.json"; }
+_sl "\"$VS/repo/scripts/statusline.sh\""
+vs_probe_info "the status line set (its row must read PASS)" "1j. status line (optional)" "is set" PASS
+vs_probe_info "no status line" "1j. status line (optional)" "scripts/install.sh --statusline"
+_sl "/gone/scripts/statusline.sh"
+vs_probe_partial "a status line whose script is gone" "1j. status line (optional)"
 # a DIFFERENT library's plugin: only the budget may move, never 1g
 # The fixture budget is 160 chars at the assumed 200K window and 800 at 1M (fraction 0.0002). Over
 # at BOTH windows stays INFO; over at 200K but within 1M, with the window unknown, is UNVERIFIED:
@@ -2434,5 +2444,5 @@ echo "      check-invariants.sh COVERED: 1, 2, 3, 4, 6, 7, 8, 10, 11, 13, 14, 15
 echo "      NOT COVERED, and why — every remaining one needs state a worktree lacks:"
 echo "        5, 9        — a version/CHANGELOG-shaped fixture (VERSION vs tag vs top entry)."
 echo "        12          — mtime-based: needs a rendered asset older than its source."
-echo "      verify-setup.sh: checks 1, 1b, 1c, 1d, 1e, 1f, 1g, 1h, 1i, 2, 2b, 2c, 2d, 2e, 2f, 2g, 2h, 3, 4, 6a, 6b, 7, 8, 9, 9a, 10a, 13. Checks 5"
+echo "      verify-setup.sh: checks 1, 1b, 1c, 1d, 1e, 1f, 1g, 1h, 1i, 1j, 2, 2b, 2c, 2d, 2e, 2f, 2g, 2h, 3, 4, 6a, 6b, 7, 8, 9, 9a, 10a, 13. Checks 5"
 echo "      and 11 are judgement (N/A by design) and 10b/12 need a different fixture."
