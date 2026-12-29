@@ -334,8 +334,10 @@ or symlinked `~/.claude/CLAUDE.md` / `settings.json`, **asks before touching
 anything** (recommended answer pre-filled), backs up first, writes *through* a
 symlink so dotfiles stay in charge, and uses managed markers so re-runs refresh
 the managed block in place and never duplicate it. Use `--routing` to force,
-`--no-routing` to skip, `--yes` for non-interactive. Or wire the three layers
-by hand:
+`--no-routing` to skip, `--yes` for non-interactive. With no terminal and no
+`--yes` (an AI agent running the installer) routing is **not** set up; the run
+ends with a "Needs your decision" list that names it and every other skipped
+offer with its command. Or wire the three layers by hand:
 
 Three layers, strongest last:
 

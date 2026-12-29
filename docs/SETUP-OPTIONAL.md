@@ -201,7 +201,12 @@ found, so a render reads only what was appended (on a 33 MB transcript, 441 ms â
 render, measured 2026-11-20). `scripts/install.sh` offers to set it (since 2026-12-13): it asks
 when you run it in a terminal, sets it under `--yes` or `--statusline`, skips it with
 `--no-statusline`, and never replaces a `statusLine` you already have (it names yours and leaves
-it). Without the status line the listing-budget checks assume a 200K window. To wire it by hand in
+it). Without a terminal and without `--yes`, as when an AI agent runs the update, it cannot ask, so it
+sets nothing and ends with a **"Needs your decision"** list: every offer it skipped (the status line,
+always-on routing, other agents, the MCP server, the Copilot check) with the exact command, and every
+setting it changed unasked with how to undo it. `verify-setup.sh` row **1j** says whether a status line is
+set; a missing one is information, not a failure. Without the status line the listing-budget checks assume
+a 200K window. To wire it by hand in
 `settings.json` (requires `jq`):
 
 ```json

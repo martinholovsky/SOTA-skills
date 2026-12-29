@@ -125,7 +125,7 @@ row() {  # <status> <check> <evidence>
   # ~/.agents/skills, which the other agents use).
   if [ "$CLAUDE_CODE" -eq 0 ]; then
     case "$2" in
-      "1. "*|"1b. "*|"1c. "*|"1g. "*|"1i. "*|"2. "*|"2c. "*|"2d. "*|"2e. "*|"2f. "*|"2g. "*)
+      "1. "*|"1b. "*|"1c. "*|"1g. "*|"1i. "*|"1j. "*|"2. "*|"2c. "*|"2d. "*|"2e. "*|"2f. "*|"2g. "*)
         set -- "N/A" "$2" "Claude Code is not on this machine — ${CLAUDE_EVIDENCE#Claude Code not found: }; this row checks Claude Code only" ;;
     esac
   fi
@@ -585,6 +585,27 @@ elif [ -n "$mcp_lack" ]; then
     "not registered for: $mcp_lack${mcp_have:+ (registered: $mcp_have)}. Optional — these agents load the skills directly. To add the read-only tool path: scripts/install.sh --mcp"
 else
   row "PASS" "1h. MCP server (optional)" "registered for: $mcp_have"
+fi
+
+# --- 1j. status line (optional) ----------------------------------------------------------
+# Optional, so a missing one is INFO with the command, and somebody's own is INFO too: install.sh
+# never replaces it. Until 2026-12-29 nothing here named it, so an update run by an agent read
+# FAIL 0 while its user wondered where the status line was. One whose script is gone is PARTIAL:
+# it is set up and shows nothing.
+sl_cmd="$(jq -r '.statusLine.command // empty' "$CLAUDE_HOME/settings.json" 2>/dev/null || true)"
+sl_path="$sl_cmd"
+case "$sl_path" in \"*\") sl_path="${sl_path#\"}"; sl_path="${sl_path%\"}" ;; esac
+if ! command -v jq >/dev/null 2>&1; then
+  row "INFO" "1j. status line (optional)" "jq not found, so settings.json cannot be read, and the SOTA status line needs jq to run"
+elif [ -z "$sl_cmd" ]; then
+  row "INFO" "1j. status line (optional)" \
+    "not set. It shows which skills a session used and records the real context window. To set it: scripts/install.sh --statusline"
+elif [ -n "$LIB_ROOT" ] && [ "$sl_path" -ef "$LIB_ROOT/scripts/statusline.sh" ]; then
+  row "PASS" "1j. status line (optional)" "the SOTA status line is set"
+elif case "$sl_path" in /*/statusline.sh) [ ! -e "$sl_path" ] ;; *) false ;; esac; then
+  row "PARTIAL" "1j. status line (optional)" "statusLine runs $sl_path, which is gone, so nothing is shown — point it at this checkout's scripts/statusline.sh"
+else
+  row "INFO" "1j. status line (optional)" "you have your own; install.sh leaves it as is. It does not record the context window unless it calls scripts/statusline.sh"
 fi
 
 # --- 1i. Windows: what breaks the hooks there while every other row reads PASS -----------

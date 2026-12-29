@@ -62,6 +62,9 @@
 #   scripts/install.sh --no-statusline # skip the status-line offer
 #   scripts/install.sh --no-verify     # skip the reachability check that ends every run
 #   scripts/install.sh --yes           # assume the recommended answer to prompts
+#                                      #   (with no terminal and no --yes, the run ends with a
+#                                      #   "Needs your decision" list: what was skipped, with
+#                                      #   the command for each, and what changed unasked)
 #   scripts/install.sh --field-reports DIR  # where /sota-report writes field reports (default
 #                                      #   ~/.local/share/sota-skills/field-reports); recorded as
 #                                      #   env SOTA_FIELD_REPORTS in ~/.claude/settings.json
@@ -188,6 +191,53 @@ section() {  # $1 = emoji, $2 = title
   local mark=""
   if [ "$EMOJI" -eq 1 ]; then mark="$1  "; fi
   printf '\n%s%s%s%s\n' "$C_BOLD" "$mark" "$2" "$C_RESET"
+}
+
+# --- what a run nobody could answer left open -----------------------------------
+# Without a terminal the installer cannot ask. Some offers are then skipped and some take their
+# recommended answer (ask_yn), and either was one line among 70: on 2026-12-29 an agent ran
+# update.sh, exited 0 with FAIL 0, and its user had to ask why there was no status line. So such a
+# run ends with both lists, as the last thing printed. --yes is an answer, so it lists nothing.
+# One record per line; no field may hold a `|` or a newline.
+OFFERS_SKIPPED=""
+CHANGED_UNASKED=""
+readonly NL='
+'
+unattended() { [ "$INTERACTIVE" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; }
+skipped_offer() {  # $1 what, $2 what it does, $3 the exact command
+  unattended || return 0
+  OFFERS_SKIPPED="$OFFERS_SKIPPED$1|$2|$3$NL"
+}
+changed_unasked() {  # $1 what, $2 how to undo it
+  unattended || return 0
+  CHANGED_UNASKED="$CHANGED_UNASKED$1|$2$NL"
+}
+report_decisions() {
+  local what why cmd undo
+  [ -n "$OFFERS_SKIPPED$CHANGED_UNASKED" ] || return 0
+  section '❓' 'Needs your decision'
+  log "nobody could be asked: this run had no terminal"
+  if [ -n "$OFFERS_SKIPPED" ]; then
+    printf '  Not set up. To accept one, run its command:\n'
+    while IFS='|' read -r what why cmd; do
+      [ -n "$what" ] || continue
+      chg "$what: $why"
+      printf '      %s\n' "$cmd"
+    done <<EOF_SKIPPED
+$OFFERS_SKIPPED
+EOF_SKIPPED
+  fi
+  if [ -n "$CHANGED_UNASKED" ]; then
+    printf '  Changed without asking (the recommended answer was used):\n'
+    while IFS='|' read -r what undo; do
+      [ -n "$what" ] || continue
+      chg "$what"
+      printf '      undo: %s\n' "$undo"
+    done <<EOF_CHANGED
+$CHANGED_UNASKED
+EOF_CHANGED
+  fi
+  printf '  If you are an AI agent: show this list to your user and let them decide. Do not choose for them.\n'
 }
 
 usage() { sed -n '2,/^set -euo/p' "$0" | sed 's/^# \{0,1\}//; /^set -euo/d'; exit "${1:-0}"; }
@@ -920,14 +970,17 @@ setup_listing_budget() {
     backup "$s"
     if jq --argjson f "$frac" '.skillListingBudgetFraction = $f' "$s" >"$tmp" 2>/dev/null; then
       write_through "$s" "$tmp" \
-        && ok "set skillListingBudgetFraction=$frac in ~/.claude/settings.json"
+        && ok "set skillListingBudgetFraction=$frac in ~/.claude/settings.json" \
+        && changed_unasked "skillListingBudgetFraction=$frac in ~/.claude/settings.json (reserves that share of each context window for skill descriptions)" \
+             "$([ -n "$cur" ] && printf 'set it back to %s' "$cur" || printf 'remove that key')"
     else
       warn "could not parse $s as JSON — left unchanged"
     fi
   else
     jq -n --argjson f "$frac" '{skillListingBudgetFraction: $f}' >"$tmp" \
       && write_through "$s" "$tmp" \
-      && ok "created ~/.claude/settings.json with skillListingBudgetFraction=$frac"
+      && ok "created ~/.claude/settings.json with skillListingBudgetFraction=$frac" \
+      && changed_unasked "skillListingBudgetFraction=$frac in ~/.claude/settings.json (reserves that share of each context window for skill descriptions)" "remove that key"
   fi
   rm -f "$tmp"
 }
@@ -962,7 +1015,10 @@ setup_statusline() {
     return 0
   fi
   if [ "$DO_STATUSLINE" -eq -1 ] && [ "$INTERACTIVE" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
-    log "no status line set — not asking without a terminal (pass --statusline to set it)"; return 0
+    log "no status line set — not asking without a terminal (pass --statusline to set it)"
+    skipped_offer "Status line" "shows which skills a session used and records the real context window" \
+      "\"$REPO/scripts/install.sh\" --statusline"
+    return 0
   fi
   if [ "$DO_STATUSLINE" -eq -1 ]; then
     ask_yn "Set the SOTA status line? It shows which skills this session used, and it is the only thing that records your real context window, which the skill-listing budget is sized against" y || {
@@ -1027,14 +1083,16 @@ setup_field_reports() {
     backup "$s"
     if jq --arg d "$want" '.env = ((.env // {}) + {SOTA_FIELD_REPORTS: $d})' "$s" >"$tmp" 2>/dev/null; then
       write_through "$s" "$tmp" \
-        && ok "field reports go to $want (SOTA_FIELD_REPORTS set in ~/.claude/settings.json; new sessions see it)"
+        && ok "field reports go to $want (SOTA_FIELD_REPORTS set in ~/.claude/settings.json; new sessions see it)" \
+        && { [ -n "$FIELD_REPORTS" ] || changed_unasked "SOTA_FIELD_REPORTS in ~/.claude/settings.json (where /sota-report writes)" "remove that key under env"; }
     else
       warn "could not parse $s as JSON — left unchanged"
     fi
   else
     jq -n --arg d "$want" '{env: {SOTA_FIELD_REPORTS: $d}}' >"$tmp" \
       && write_through "$s" "$tmp" \
-      && ok "created ~/.claude/settings.json with SOTA_FIELD_REPORTS=$want"
+      && ok "created ~/.claude/settings.json with SOTA_FIELD_REPORTS=$want" \
+      && { [ -n "$FIELD_REPORTS" ] || changed_unasked "SOTA_FIELD_REPORTS in ~/.claude/settings.json (where /sota-report writes)" "remove that key under env"; }
   fi
   rm -f "$tmp"
 }
@@ -1128,6 +1186,8 @@ maybe_setup_precommit() {
   ask_yn "Install the repo's pre-commit hook (gitleaks + invariants on every commit)?" y || return 0
   if (cd "$REPO" && pre-commit install >/dev/null); then
     ok "pre-commit hook installed in this checkout"
+    changed_unasked "the pre-commit hooks of the checkout $REPO (they check commits made there, nothing else)" \
+      "cd \"$REPO\" && pre-commit uninstall"
   else
     warn "pre-commit install failed — run 'pre-commit install' in $REPO manually"
   fi
@@ -1251,6 +1311,7 @@ maybe_check_copilot_hooks() {
   log "the library's hooks are written for Claude Code; whether Copilot CLI honours them is not measured on this machine"
   if [ "$INTERACTIVE" -eq 0 ] || [ "$ASSUME_YES" -eq 1 ]; then
     log "to measure it (one Copilot request): python3 \"$chk\""
+    skipped_offer "Copilot hook check" "measures whether the hooks work under Copilot CLI; it uses one Copilot request" "python3 \"$chk\""
     return 0
   fi
   py_at_least "$PY_MIN" || { log "python3 older than $PY_MIN — cannot run the measurement"; return 0; }
@@ -1316,7 +1377,10 @@ EOF_T
     if [ "$INTERACTIVE" -eq 1 ] || [ "$ASSUME_YES" -eq 1 ]; then
       ask_yn "Register (or re-point) the read-only SOTA MCP server for $n agent(s) not set up for this checkout ($(printf '%s' "$todo" | cut -d'|' -f1 | paste -sd, - | sed 's/,/, /g'))? Optional: they already load the skills directly." n || return 0
     else
-      chg "the read-only MCP server is not registered for $n agent(s) — re-run with --mcp to add it (optional)"; return 0
+      chg "the read-only MCP server is not registered for $n agent(s) — re-run with --mcp to add it (optional)"
+      skipped_offer "MCP server" "read-only access to the rules for $n other agent(s); optional, they already load the skills" \
+        "\"$REPO/scripts/install.sh\" --mcp"
+      return 0
     fi
   fi
   while IFS= read -r line; do
@@ -1358,6 +1422,15 @@ EOF_RS
            ask_yn "Set up always-on routing (global directive + prompt hook) so skills apply without trigger words?" y && go=1
          else
            ask_yn "Set up always-on routing (the directive in each agent's global instruction file) so skills apply without trigger words?" y && go=1
+         fi
+       else
+         # This was skipped without a word until 2026-12-29. Name the pieces: they include hooks.
+         local missing
+         if ! missing="$(routing_status)"; then
+           missing="$(printf '%s\n' "$missing" | sed -n -e '/ — current$/d' -e '/ — your own wording/d' -e 's/ — .*//' -e 'p' | paste -sd, - | sed 's/,/, /g')"
+           case "$missing" in *code-rules*) missing="$missing. The code-rules hook adds about 68% to the cost of an agent task" ;; esac
+          skipped_offer "Always-on routing" "makes the skills apply without trigger words. It would set up: $missing" \
+             "\"$REPO/scripts/install.sh\" --routing"
          fi
        fi ;;
   esac
@@ -1753,7 +1826,7 @@ set_aside() {
 # directory and, with --target agents|all (or a yes to the offer below), once more
 # for the cross-agent one — the same links fanned out, never a second source.
 install_into() {
-  local dir="$1" src name dest tgt linked=0 created=0 pruned=0 kept=0 copy_note="" stage old to
+  local dir="$1" src name dest tgt linked=0 relinked=0 created=0 pruned=0 kept=0 copy_note="" stage old to
   mkdir -p "$dir"
   # Leftovers of an interrupted copy (below): a staged or retired copy holds a SKILL.md, so it
   # would load as a duplicate skill if it stayed.
@@ -1805,7 +1878,7 @@ install_into() {
         # real directory — it would nest the link INSIDE it and leave the stale copy in place
         # while we report success. Ask, then replace for real.
         if ask_yn "$name at $dest is a copy from an earlier --copy install — replace it with a symlink?" y; then
-          rm -rf "$dest"
+          rm -rf "$dest"; relinked=$((relinked + 1))
         else
           warn "kept $dest as-is — it is a snapshot and will NOT update; re-run with --copy to refresh it"
           continue
@@ -1815,6 +1888,11 @@ install_into() {
     fi
     linked=$((linked + 1))
   done
+
+  if [ "$relinked" -gt 0 ]; then
+    changed_unasked "$relinked skill(s) in $dir were pinned copies and are now links that follow this checkout" \
+      "\"$REPO/scripts/install.sh\" --copy pins this checkout's version (not the older one)"
+  fi
 
   # prune stale links: ours (point into this repo) but source now gone. Only OUR
   # links — ~/.agents/skills is shared by every agent on the machine.
@@ -1970,6 +2048,7 @@ case "$INSTALL_TARGET" in
       else
         # shellcheck disable=SC2088  # ~ is display text in the hint, not a path
         chg "found $found, which do not document reading ~/.claude/skills — re-run with --target all to link $AGENTS_TARGET too"
+        skipped_offer "Skills for other agents" "links the skills where $found can read them" "\"$REPO/scripts/install.sh\" --target all"
       fi
     fi ;;
 esac
@@ -2110,3 +2189,6 @@ if [ "$DO_VERIFY" -eq 1 ] && [ -x "$REPO/scripts/verify-setup.sh" ]; then
     warn "verify-setup reported a problem above — the link step succeeded, the reach did not"
   fi
 fi
+
+# Last on purpose: whoever reads only the end of the output, an agent above all, must meet it.
+report_decisions
