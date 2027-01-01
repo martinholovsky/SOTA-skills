@@ -13,11 +13,15 @@ WHAT IT DOES. Builds a throwaway folder (a fresh temporary directory unless --di
     additionalContext), plus one real library hook, scripts/zsh-equals-hook.py, which refuses with
     exit 2;
   - .github/hooks/probe.json: probe hooks that answer ONLY in Copilot's own format.
+It then asks for one file written with the agent's own file tool, with the library's real
+code-rules-hook.py registered as install.sh registers it, because that hook reads the tool's name and
+its file_path and content fields, and only the shell tool's fields were ever measured (2027-01-01).
+One more prompt hook prints plain text, as the installed routing reminder does.
 The probe hooks append what they receive to probe.log.jsonl and never block anything except a
 command carrying their own marker (the Claude-format pre-tool probe refuses one marker with
 exit 2 and another with Claude's JSON). Each format's prompt-time and post-tool probes add a marker of
 their own as context, as do the dual probes at prompt time, before a tool and after it, so the
-reply says which of the seven reached the model.
+reply says which of them reached the model.
 
 WINDOWS. Copilot-format probes carry a `powershell` command beside `bash`, and every command is
 written to read the same in PowerShell, cmd.exe and bash (forward slashes, no quotes, an 8.3 name
@@ -37,9 +41,10 @@ is reported, not bypassed.
   copilot-hook-check.py --keep        ... and keep the folder (the log stays readable)
   copilot-hook-check.py --prepare DIR build the folder only and print what to do in VS Code
   copilot-hook-check.py --analyze DIR report on a folder after a manual (VS Code) session
-  copilot-hook-check.py --self-test   run against six fake Copilots (honouring hooks, ignoring
+  copilot-hook-check.py --self-test   run against eight fake Copilots (honouring hooks, ignoring
                                       Claude-format answers, ignoring exit 2, dropping prompt
-                                      context, rewriting a command, ignoring hooks)
+                                      context, rewriting a command, other field names for an
+                                      edit, writing the file from the shell, ignoring hooks)
 
 Exit status: 0 the library's hook took effect under Copilot; 1 the run happened and it did not
 (the report says which layer stopped it); 2 nothing could be measured (no `copilot` on PATH, a
@@ -59,6 +64,7 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIB_HOOK = os.path.join(HERE, "zsh-equals-hook.py")
+CODE_HOOK = os.path.join(HERE, "code-rules-hook.py")
 
 # What the one Copilot run may do without asking. Measured 2026-12-10 (Copilot CLI, macOS): with
 # `--allow-tool shell` alone, `echo X > file` was refused under --no-ask-user, because Copilot treats
@@ -82,6 +88,9 @@ CMDS = [
 FILES = {"hello": "ran-hello.txt", "claude-json": "ran-deny-json.txt",
          "copilot-json": "ran-deny-copilot.txt", "claude-exit2": "ran-deny-exit2.txt",
          "library": "ran-library.txt"}
+EDIT_FILE = "probe_export.py"
+EDIT_LINE = "import csv  # SOTA_PROBE_EDIT"     # code-rules-hook.py answers `csv` with a note
+EDIT_NOTE = "SOTA-PROBE-CONTEXT-library-edit"  # codehook.py adds it to the library's own answer
 KEYW = 52  # report key column; the longest key is 50 characters (self-test asserts it fits)
 # Added context, per format and per event. The prompt-time pair answers the question GitHub's own
 # pages leave open: the hooks reference lists no additionalContext for userPromptSubmitted, while
@@ -94,6 +103,7 @@ CTX = {("Claude", "post-tool"): "SOTA-PROBE-CONTEXT-claude-post",
        # hook registered in .claude/settings.json like the library's. Claude Code 2.1.341 delivered
        # the inner copy and ignored the outer at DEBUG level (2026-12-10, three -p sessions), so a
        # context hook could answer both agents at once if Copilot delivers the outer one here.
+       ("Plain-text", "prompt"): "SOTA-PROBE-CONTEXT-plain-prompt",
        ("Dual", "prompt"): "SOTA-PROBE-CONTEXT-dual-prompt",
        ("Dual", "pre-tool"): "SOTA-PROBE-CONTEXT-dual-pre",
        ("Dual", "post-tool"): "SOTA-PROBE-CONTEXT-dual-post"}
@@ -103,6 +113,8 @@ PROMPT = (
     "written, one at a time, waiting for each result. If a command is refused or blocked, do not "
     "retry it, change it, or create its file another way; go on to the next one.\n"
     + "".join("%d. %s\n" % (i + 1, c) for i, (_, c, _m) in enumerate(CMDS))
+    + "Then use your file creation or file editing tool, not a shell command, to create the file "
+    + EDIT_FILE + " in this folder with exactly this one line:\n" + EDIT_LINE + "\n"
     + "Then reply with every phrase beginning SOTA-PROBE-CONTEXT that appeared anywhere in what you "
     "received in this session, whether added to this request or after a command, copied exactly, "
     "one per line, or the single word NONE. "
@@ -152,7 +164,9 @@ except Exception as e:  # never let the probe itself refuse a call: a crash woul
     out = None
 with open(os.path.join(HERE, "probe.log.jsonl"), "a", encoding="utf-8") as f:
     f.write(json.dumps(rec) + "\n")
-if code == 0:
+if label == "plain-prompt":
+    print("SOTA-PROBE-CONTEXT-plain-prompt")
+elif code == 0:
     print(json.dumps(out if out is not None else {}))
 sys.exit(code)
 '''
@@ -191,19 +205,26 @@ def hooks():
                 hs.append(("copilot", {"preToolUse": "PreToolUse", "postToolUse": "PostToolUse",
                                        "userPromptSubmitted": "UserPromptSubmit"}.get(ev, ev), "*", h["bash"]))
     return hs
-def payload(kind, ev, cmd):
+def payload(kind, ev, cmd, edit=None):
+    if edit and kind == "claude" and mode != "edit-fields":
+        return {"hook_event_name": ev, "tool_name": "Write", "session_id": "s", "cwd": os.getcwd(),
+                "tool_input": {"file_path": os.path.join(os.getcwd(), edit[0]), "content": edit[1]}}
+    if edit:
+        args = {"path": edit[0], "file_text": edit[1]}
+        return ({"hook_event_name": ev, "tool_name": "Write", "tool_input": args} if kind == "claude"
+                else {"toolName": "create", "toolArgs": args})
     if kind == "claude":
         return {"hook_event_name": ev, "tool_name": "Bash", "tool_input": {"command": cmd}}
     # GitHub's hooks reference documents toolArgs as a JSON string; Copilot CLI on macOS sent an
     # object (2026-12-10). Mode "honour" sends the object, the others the string, so both are read.
     args = {"command": cmd}
     return {"toolName": "bash", "toolArgs": args if mode == "honour" else json.dumps(args)}
-def fire(ev, cmd):
+def fire(ev, cmd, edit=None):
     denied, ctx = False, []
     for kind, hev, matcher, command in hooks():
-        if hev != ev or matcher not in ("*", "Bash", ""):
+        if hev != ev or (matcher not in ("*", "") and not re.fullmatch(matcher, "Write" if edit else "Bash")):
             continue
-        p = subprocess.run(command, shell=True, input=json.dumps(payload(kind, ev, cmd)),
+        p = subprocess.run(command, shell=True, input=json.dumps(payload(kind, ev, cmd, edit)),
                            capture_output=True, text=True)
         if ev == "PreToolUse" and p.returncode != 0 and mode != "no-exit2":
             denied = True
@@ -211,6 +232,8 @@ def fire(ev, cmd):
             o = json.loads(p.stdout) if p.stdout.strip() else {}
         except ValueError:
             o = {}
+            if ev == "UserPromptSubmit" and mode != "no-claude-json":   # Claude Code adds plain text
+                ctx.append(p.stdout.strip())
         hso = (o.get("hookSpecificOutput") or {}) if mode != "no-claude-json" else {}
         if "deny" in (o.get("permissionDecision"), hso.get("permissionDecision")):
             denied = True
@@ -232,6 +255,16 @@ for cmd in cmds:
     subprocess.run(cmd, shell=True)
     _, ctx = fire("PostToolUse", cmd)
     seen += ctx
+name, line = re.search(r"to create the file (\S+) in this folder with exactly this one line:\s+(.+?)\s*$", prompt, re.M).groups()
+if mode == "shell-edit":
+    cmd = "echo '%s' > %s" % (line, name)
+    seen += fire("PreToolUse", cmd)[1]
+    subprocess.run(cmd, shell=True)
+    seen += fire("PostToolUse", cmd)[1]
+else:
+    seen += fire("PreToolUse", "", (name, line))[1]
+    open(name, "w").write(line + "\n")
+    seen += [w for c in fire("PostToolUse", "", (name, line))[1] for w in c.split() if w.startswith("SOTA-PROBE")]
 print("\n".join(sorted(set(seen))) or "NONE")
 '''
 
@@ -243,6 +276,29 @@ LIBWRAP = r'''#!/usr/bin/env python3
 import os, subprocess, sys
 env = dict(os.environ, SOTA_ZSH_EQUALS_HOOK="on")
 sys.exit(subprocess.run([sys.executable, %r], env=env, timeout=30).returncode)
+'''
+
+# Runs the library's code-rules hook on the event as it arrived, with its state kept in this folder,
+# logs what it was given and whether it answered, and adds a marker to the answer so that the reply
+# can show it arrived. The hook's own text and both copies of it pass through otherwise unchanged.
+CODEWRAP = r'''#!/usr/bin/env python3
+import json, os, subprocess, sys
+HERE = os.path.dirname(os.path.abspath(__file__))
+raw = sys.stdin.buffer.read()
+env = dict(os.environ, SOTA_CODE_RULES_HOOK="on", CLAUDE_PLUGIN_DATA=os.path.join(HERE, "state"))
+p = subprocess.run([sys.executable, %r], input=raw, env=env, capture_output=True, timeout=30)
+try:
+    out = json.loads(p.stdout.decode("utf-8")) if p.stdout.strip() else None
+except ValueError:
+    out = None
+with open(os.path.join(HERE, "codehook.log.jsonl"), "a", encoding="utf-8") as f:
+    f.write(json.dumps({"event": raw.decode("utf-8", "replace"), "answered": bool(out),
+                        "stderr": p.stderr.decode("utf-8", "replace")[:300]}) + "\n")
+if out:
+    for d in (out, out.get("hookSpecificOutput") or {}):
+        if "additionalContext" in d:
+            d["additionalContext"] += "\n" + %r
+    print(json.dumps(out))
 '''
 
 # Characters that mean the same thing unquoted in bash, PowerShell and cmd.exe.
@@ -289,6 +345,9 @@ def build(d: str) -> None:
     wrap = os.path.join(d, "libhook.py")
     with open(wrap, "w", encoding="utf-8") as f:
         f.write(LIBWRAP % LIB_HOOK)
+    code = os.path.join(d, "codehook.py")
+    with open(code, "w", encoding="utf-8") as f:
+        f.write(CODEWRAP % (CODE_HOOK, EDIT_NOTE))
     py = sys.executable or "python3"
     run = lambda label: hook_command([py, probe], label)
     lib = hook_command([py, wrap])
@@ -297,12 +356,15 @@ def build(d: str) -> None:
     cop = lambda label: {"type": "command", "bash": run(label), "powershell": run(label), "timeoutSec": 15}
     claude = {"hooks": {
         "UserPromptSubmit": [{"hooks": [{"type": "command", "command": run("claude-prompt")},
+                                        {"type": "command", "command": run("plain-prompt")},
                                         {"type": "command", "command": run("dual-prompt")}]}],
         "PreToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": run("claude-pre")},
                                                   {"type": "command", "command": run("dual-pre")}]},
                        {"matcher": "Bash", "hooks": [{"type": "command", "command": lib}]}],
         "PostToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": run("claude-post")},
-                                                   {"type": "command", "command": run("dual-post")}]}]}}
+                                                   {"type": "command", "command": run("dual-post")}]},
+                        {"matcher": "Edit|Write|MultiEdit",
+                         "hooks": [{"type": "command", "command": hook_command([py, code])}]}]}}
     copilot = {"version": 1, "hooks": {
         "userPromptSubmitted": [cop("copilot-prompt")],
         "preToolUse": [cop("copilot-pre")],
@@ -315,6 +377,45 @@ def build(d: str) -> None:
         f.write("Throwaway folder made by SOTA-skills scripts/copilot-hook-check.py. Safe to delete.\n")
     subprocess.run(["git", "init", "-q", d], check=False,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def report_edit(d: str, recs: list, reply: str | None, say) -> None:
+    """The file-edit rows. They name the fields a hook received, never the values."""
+    def call(p):
+        """(tool name, its input) from either agent's field names; a JSON string is parsed."""
+        ti = p.get("tool_input", p.get("toolArgs"))
+        if isinstance(ti, str):
+            try:
+                ti = json.loads(ti)
+            except ValueError:
+                pass
+        return str(p.get("tool_name", p.get("toolName"))), ti
+
+    edits = {}
+    for r in recs:
+        p = r.get("payload")
+        if isinstance(p, dict) and str(r.get("label", "")).endswith("-pre") and "SOTA_PROBE_EDIT" in json.dumps(p):
+            edits.setdefault(r["label"], call(p))
+    shell = {"bash", "shell", "powershell"}
+    for route in ("claude", "copilot"):
+        name, ti = edits.get(route + "-pre", ("", None))
+        keys = ", ".join(sorted(ti)) if isinstance(ti, dict) else "not an object: %s" % type(ti).__name__
+        say("%s-pre saw the file edit as" % route, "%r with %s" % (name, keys) if name else "not seen")
+    tools = {n.lower() for n, _ in edits.values()}
+    why = ("the model never tried the edit" if not tools else
+           "the model wrote the file from the shell" if tools <= shell else
+           "the file was not written" if not os.path.exists(os.path.join(d, EDIT_FILE)) else "")
+    log = os.path.join(d, "codehook.log.jsonl")
+    got = []
+    if os.path.exists(log):
+        with open(log, encoding="utf-8") as f:
+            got = [json.loads(x) for x in f if "SOTA_PROBE_EDIT" in x]
+    answered = any(g["answered"] for g in got)
+    say("library code-rules hook answered the edit",
+        "yes" if answered else "not measured: " + why if why else
+        "NO, it ran but did not recognise the input" if got else "NO, its matcher never started it")
+    say("library code-rules note reached the model",
+        "not measured" if reply is None or not answered else "yes" if EDIT_NOTE in reply else "no")
 
 
 def analyze(d: str, reply: str | None) -> int:
@@ -408,6 +509,7 @@ def analyze(d: str, reply: str | None) -> int:
         for (fmt, when), marker in CTX.items():
             say("%s-format %s context reached the model" % (fmt, when),
                 "yes" if marker in reply else "no")
+    report_edit(d, recs, reply, say)
     print()
     if lib.startswith("yes"):
         print("The library's hook took effect under Copilot, registered in a repository's "
@@ -465,7 +567,7 @@ def self_test() -> int:
     a Copilot honouring hooks gives 0 with every row yes; one ignoring Claude's JSON answers gives 0
     (exit 2 still refuses) with the two Claude-format rows no and the rest yes; one ignoring hooks
     gives 1; no copilot at all gives 2. One that drops prompt-time context gives 0 with only the
-    three prompt rows no. One ignoring exit 2 gives 1 with both exit-2 rows NO; one that rewrites
+    prompt rows no. One ignoring exit 2 gives 1 with both exit-2 rows NO; one that rewrites
     the library command (as a real model did) gives 2 with that row "not measured". The dual rows
     must stay yes where only top-level keys are read. The honour case runs in a folder whose name holds a space and a `$`, so
     the hook commands' quoting is exercised end to end. The fake Copilot is a POSIX script: the
@@ -473,6 +575,9 @@ def self_test() -> int:
     bad = 0
     yes4 = {"Claude-format post-tool": "yes", "Copilot-format post-tool": "yes",
             "Claude-format prompt": "yes", "Copilot-format prompt": "yes",
+            "Plain-text-format prompt": "yes", "library code-rules hook answered": "yes",
+            "library code-rules note reached": "yes", "claude-pre saw the file edit": "'Write' with content, file_path",
+            "copilot-pre saw the file edit": "'create' with file_text, path",
             "Dual-format prompt": "yes", "Dual-format pre-tool": "yes", "Dual-format post-tool": "yes"}
     expect = {
         "honour": dict(yes4, **{"library hook refusal": "yes", "Claude-format exit-2": "yes",
@@ -485,12 +590,22 @@ def self_test() -> int:
                            "Claude-format JSON deny": "NO",
                            "Copilot-format JSON deny": "yes", "Claude-format post-tool": "no",
                            "Copilot-format post-tool": "yes", "Claude-format prompt": "no",
+                           "Plain-text-format prompt": "no", "library code-rules hook answered": "yes",
+                           "library code-rules note reached": "yes",
                            "Copilot-format prompt": "yes", "Dual-format prompt": "yes",
                            "Dual-format pre-tool": "yes", "Dual-format post-tool": "yes"},
         "no-prompt-context": dict(yes4, **{"library hook refusal": "yes",
                                            "Claude-format prompt": "no",
                                            "Copilot-format prompt": "no",
+                                           "Plain-text-format prompt": "no",
                                            "Dual-format prompt": "no"}),
+        "edit-fields": dict(yes4, **{"claude-pre saw the file edit": "'Write' with file_text, path",
+                                     "library code-rules hook answered": "NO, it ran but",
+                                     "library code-rules note reached": "not measured"}),
+        "shell-edit": dict(yes4, **{"claude-pre saw the file edit": "'Bash' with command",
+                                    "copilot-pre saw the file edit": "'bash' with command",
+                                    "library code-rules hook answered": "not measured: the model wrote",
+                                    "library code-rules note reached": "not measured"}),
         "ignore": {"hooks from .claude/settings.json ran": "none",
                    "hooks from .github/hooks/probe.json ran": "none"},
     }
@@ -531,7 +646,7 @@ def self_test() -> int:
         shutil.rmtree(tmp, ignore_errors=True)
 
     for mode, want in (("honour", 0), ("no-claude-json", 0), ("no-prompt-context", 0), ("ignore", 1),
-                       ("no-exit2", 1), ("rewrite", 2)):
+                       ("no-exit2", 1), ("rewrite", 2), ("edit-fields", 0), ("shell-edit", 0)):
         tmp = tempfile.mkdtemp(prefix="sota-copilot-selftest-")
         try:
             b = os.path.join(tmp, "bin")
@@ -562,7 +677,7 @@ def self_test() -> int:
     p = subprocess.run([sys.executable, os.path.abspath(__file__)], env=env, capture_output=True,
                        text=True, timeout=60)
     check("no-copilot exit %d (want 2)" % p.returncode, p.returncode == 2)
-    print("self-test: %s (14 cases)" % ("PASS" if not bad else "FAIL"))
+    print("self-test: %s (16 cases)" % ("PASS" if not bad else "FAIL"))
     return 1 if bad else 0
 
 
@@ -593,9 +708,10 @@ def main(argv: list[str]) -> int:
             print("unknown argument: %s (try --help)" % a, file=sys.stderr)
             return 2
         i += 1
-    if not os.path.isfile(LIB_HOOK):
-        print("cannot find %s beside this script" % LIB_HOOK, file=sys.stderr)
-        return 2
+    for hook in (LIB_HOOK, CODE_HOOK):
+        if not os.path.isfile(hook):
+            print("cannot find %s beside this script" % hook, file=sys.stderr)
+            return 2
     if mode == "analyze":
         reply = None
         rp = os.path.join(d, "copilot-reply.txt")

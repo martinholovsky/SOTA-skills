@@ -144,8 +144,11 @@ def respond(event: dict) -> str:
         return ""
     if not text:
         return ""
+    # Twice, for two agents: Claude Code reads the inner copy and ignores the outer, Copilot CLI reads
+    # only the outer (measured 2026-12-10 and 2027-01-01, docs/MULTI-AGENT.md).
     return json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse",
-                                              "additionalContext": text[:LIMIT]}})
+                                              "additionalContext": text[:LIMIT]},
+                       "additionalContext": text[:LIMIT]})
 
 
 def main() -> int:
@@ -181,7 +184,12 @@ def self_test() -> int:
             fails.append(label)
 
     def ctx(out):
-        return json.loads(out)["hookSpecificOutput"]["additionalContext"] if out.strip() else ""
+        if not out.strip():
+            return ""
+        o = json.loads(out)
+        if o.get("additionalContext") != o["hookSpecificOutput"]["additionalContext"]:
+            fails.append("the top-level copy Copilot reads is missing or differs")
+        return o["hookSpecificOutput"]["additionalContext"]
 
     with tempfile.TemporaryDirectory() as t:
         cfg = Path(t) / "cfg"

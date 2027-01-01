@@ -1073,6 +1073,13 @@ def claim(d: str, cls: str) -> bool:
     return True
 
 
+def as_context(text: str) -> dict:
+    """A note as added context, twice for two agents: Claude Code reads the inner copy and ignores the
+    outer, Copilot CLI reads only the outer (measured 2026-12-10 and 2027-01-01, docs/MULTI-AGENT.md)."""
+    return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": text},
+            "additionalContext": text}
+
+
 def decide(event: dict, sd: str | None = None, config=git_config_true) -> dict | None:
     if event.get("tool_name") != "Bash":
         return None
@@ -1096,7 +1103,7 @@ def decide(event: dict, sd: str | None = None, config=git_config_true) -> dict |
             return None
         notes.append("(sota action-rules: its state folder is unusable, so this note repeats and refuses nothing: "
                      "%s: %s)" % (type(e).__name__, e))
-        return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": "\n".join(notes)}}
+        return as_context("\n".join(notes))
     for c in REFUSE_ONCE:
         if c in classes and claim(sd, c):
             return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
@@ -1108,7 +1115,7 @@ def decide(event: dict, sd: str | None = None, config=git_config_true) -> dict |
             notes.append(cr)
     if not notes:
         return None
-    return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": "\n".join(notes)}}
+    return as_context("\n".join(notes))
 
 
 def main() -> int:
@@ -1406,6 +1413,9 @@ def self_test() -> int:
         if "permissionDecision" in (out or {}).get("hookSpecificOutput", {}) or "§3" not in ctx or "§13.6" not in ctx:
             fails += 1
             print("FAIL a registry + scan command did not get both notes as context, without a decision")
+        if not ctx or (out or {}).get("additionalContext") != ctx or "additionalContext" in (first or {}):
+            fails += 1
+            print("FAIL a note must also carry the top-level copy Copilot reads, and a refusal must not")
         if decide(ev2, sd) is not None:
             fails += 1
             print("FAIL a context note was repeated in the same session")

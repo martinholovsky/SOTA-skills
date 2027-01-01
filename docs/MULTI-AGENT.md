@@ -189,9 +189,12 @@ Codex: read in its source (openai/codex `cfbdbdcc`, 2026-12-28, `codex-rs/ext/sk
     (ignored): additionalContext` once per call. A top-level key alone reached the model at none of
     the three. **Copilot's half, measured 2027-01-01** (Copilot CLI 1.0.129, macOS 27.3.1, one session):
     the same double answer reached the model at all three points, Claude's format alone at neither
-    of the two tested (prompt time, after a tool), and every refusal took effect. So one answer serves both agents. The library's hooks do not
-    print it yet, so code-rules and the routing hook still add nothing under Copilot. Not measured:
-    what Copilot sends a hook for a file edit (only its shell tool was probed), and Windows.
+    of the two tested (prompt time, after a tool), and every refusal took effect. So one answer serves both agents. **Since
+    2027-01-01 the three hooks that add notes as JSON print it**: code-rules, action-rules and the opt-in skill-depth
+    hook (Claude Code 2.1.358 delivered each code-rules and action-rules note once). That alone does
+    not make them act under Copilot: a project has to register them, and code-rules also has to recognise
+    Copilot's file-edit input, which is not measured. The check now has rows for that, and one for
+    plain text at prompt time, which is what the routing reminder prints. Windows is not measured.
   - **Antigravity has lifecycle hooks too** (`hooks.json`; its bundled
     `agy-customizations/docs/hooks.md`, read 2026-10-12): `PreInvocation` can inject an
     `ephemeralMessage`, but before **every model call**, not once per prompt; `PreToolUse` can
