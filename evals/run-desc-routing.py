@@ -57,17 +57,55 @@ ABLATIONS = {"xref": XREF_RE, "keywords": KEYWORDS_RE}
 STRIPPERS = {"keywords": strip_keywords}
 
 
-def load_env_key():
-    k = os.environ.get("OPENROUTER_API_KEY")
+KEY_NAMES = {"openrouter": "OPENROUTER_API_KEY", "anthropic": "ANTHROPIC_API_KEY"}
+
+
+def load_env_key(provider="openrouter"):
+    name = KEY_NAMES[provider]
+    k = os.environ.get(name)
     if k:
         return k
     envp = os.path.join(ROOT, ".env")
     if os.path.exists(envp):
         for line in open(envp, encoding="utf-8"):
             line = line.strip()
-            if line.startswith("OPENROUTER_API_KEY="):
+            if line.startswith(name + "="):
                 return line.split("=", 1)[1].strip().strip("'\"")
-    sys.exit("OPENROUTER_API_KEY not found in env or ./.env")
+    sys.exit(f"{name} not found in env or ./.env")
+
+
+def anthropic_model(model):
+    """OpenRouter's name for a Claude model -> Anthropic's (`anthropic/claude-sonnet-4.6` ->
+    `claude-sonnet-4-6`), so a baseline keeps one model name whichever account paid for it."""
+    if not model.startswith("anthropic/"):
+        sys.exit(f"--provider anthropic runs anthropic/* models only, got {model}")
+    return model.split("/", 1)[1].replace(".", "-")
+
+
+def build_request(model, key, prompt, temp, provider="openrouter"):
+    """The key goes to its own provider's fixed host and nowhere else."""
+    body = {"model": model, "messages": [{"role": "user", "content": prompt}], "temperature": temp}
+    if provider == "anthropic":
+        body.update(model=anthropic_model(model), max_tokens=256)   # required there; the answer is one name
+        url = "https://api.anthropic.com/v1/messages"
+        auth = {"x-api-key": key, "anthropic-version": "2023-06-01"}
+    else:
+        url = "https://openrouter.ai/api/v1/chat/completions"
+        auth = {"Authorization": f"Bearer {key}"}
+    return urllib.request.Request(url, data=json.dumps(body).encode(),
+                                  headers={**auth, "Content-Type": "application/json"})
+
+
+def reply_text(d, provider="openrouter"):
+    """(answer text, why it stopped) from either provider's response."""
+    if provider == "anthropic":
+        if d.get("stop_reason") not in ("end_turn", "stop_sequence"):
+            # cut off or refused: not an answer to score, and the same call would end the same way
+            sys.exit(f"stopped: the model's answer ended with {d.get('stop_reason')!r}")
+        return ("".join(b.get("text", "") for b in d["content"] if b.get("type") == "text"),
+                d.get("stop_reason"))
+    ch = d["choices"][0]
+    return ch["message"]["content"], ch.get("finish_reason")
 
 
 def parse_desc(path):
@@ -114,27 +152,26 @@ def build_prompt(items, task):
             "(for example: sota-python). No explanation — just the name.")
 
 
-def call(model, key, prompt, temp, tries=4):
-    body = json.dumps({"model": model, "messages": [{"role": "user", "content": prompt}],
-                       "temperature": temp}).encode()
+def call(model, key, prompt, temp, tries=4, provider="openrouter"):
     for attempt in range(tries):
         try:
-            req = urllib.request.Request("https://openrouter.ai/api/v1/chat/completions", data=body,
-                                         headers={"Authorization": f"Bearer {key}",
-                                                  "Content-Type": "application/json"})
+            req = build_request(model, key, prompt, temp, provider)
             with _http.urlopen(req, timeout=180) as r:
                 d = json.load(r)
                 _rawlog.record(__file__, req, d)   # keep the raw response (evals/_rawlog.py)
-            ch = d["choices"][0]
-            content = ch["message"]["content"]
+            content, why = reply_text(d, provider)
             # HTTP 200 with null/empty content is NOT success — a reasoning model can
             # burn the whole max_tokens budget on reasoning and return nothing. Raise so
             # the retry above engages, then fail loudly. See run-completeness.py call().
             if not content:
                 raise RuntimeError(f"empty completion from {model}: "
-                                   f"finish_reason={ch.get('finish_reason')}")
+                                   f"finish_reason={why}")
             return content
-        except Exception:  # transient network/5xx — retry with linear backoff
+        except Exception as e:  # transient network/5xx — retry with linear backoff
+            code = getattr(e, "code", None)
+            if provider == "anthropic" and code and 400 <= code < 500 and code not in (408, 429):
+                why = e.read(2000).decode("utf-8", "replace")      # bad key, no credit: no retry helps
+                sys.exit(f"stopped: Anthropic refused the request ({code}): {why}")
             if attempt == tries - 1:
                 raise
             import time
@@ -156,6 +193,8 @@ def main():
                          "is published. Regression cases live in a separate file and must "
                          "never be averaged into it (sota-llm-engineering rules/01 §8).")
     ap.add_argument("--model", default="anthropic/claude-sonnet-4.6")
+    ap.add_argument("--provider", choices=sorted(KEY_NAMES), default="openrouter",
+                    help="whose API and key to use; 'anthropic' needs an anthropic/* model")
     ap.add_argument("--samples", type=int, default=1)
     ap.add_argument("--temp", type=float, default=0.0)
     ap.add_argument("--out", default=None)
@@ -165,7 +204,9 @@ def main():
                          "run measured; 'keywords' is ROADMAP 53's trailing "
                          "`Trigger keywords:` list.")
     a = ap.parse_args()
-    key = load_env_key()
+    key = load_env_key(a.provider)
+    if a.provider == "anthropic":
+        anthropic_model(a.model)      # refuse a wrong model here, before the first paid call
     cases = [json.loads(l) for l in open(a.cases, encoding="utf-8")
              if l.strip() and not l.startswith("#")]
     from _elapsed import note_work   # duration baseline needs a denominator
@@ -195,13 +236,14 @@ def main():
     print(f"  ablation '{a.ablate}': {changed} description(s) differ, {removed} characters removed")
     print(f"model={a.model}  cases={len(cases)}  samples={a.samples}  temp={a.temp}  "
           f"arms={list(arms)}  (clean API, objective name-match scoring)\n")
-    result = {"model": a.model, "samples": a.samples, "temp": a.temp, "cases": {}}
+    result = {"model": a.model, "provider": a.provider, "samples": a.samples, "temp": a.temp, "cases": {}}
     agg = {arm: {"correct": [], "distractor": []} for arm in arms}
     for c in cases:
         result["cases"][c["id"]] = {"task": c["task"], "expect": c["expect"],
                                     "distractor": c["distractor"], "arms": {}}
         for arm, items in arms.items():
-            picks = [pick_from(call(a.model, key, build_prompt(items, c["task"]), a.temp), names)
+            picks = [pick_from(call(a.model, key, build_prompt(items, c["task"]), a.temp,
+                                    provider=a.provider), names)
                      for _ in range(a.samples)]
             corr = statistics.mean(1.0 if p == c["expect"] else 0.0 for p in picks)
             dist = statistics.mean(1.0 if p == c["distractor"] else 0.0 for p in picks)

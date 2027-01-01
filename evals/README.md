@@ -490,6 +490,7 @@ python3 evals/run-repo-audit.py          # cross-file audit (own fixture repo + 
 python3 evals/run-competitors.py --competitors-dir DIR   # SOTA vs competing libraries
 python3 evals/run-decay.py               # multi-turn skill-application decay (anchor/reminder/control)
 python3 evals/run-desc-routing.py --samples 3 --temp 0.7   # description-catalogue routing A/B
+python3 evals/run-desc-routing.py --samples 3 --provider anthropic   # the same, on your own ANTHROPIC_API_KEY
 python3 evals/run-clean.py --cases evals/cases/silent-failure.jsonl --ablate  # rules/10 ablation
 python3 evals/run-silent-open.py --samples 5 --temp 1.0    # silent controls, open-ended + judged
 python3 evals/run-adjudication.py --samples 3 --temp 0.7   # audit precision (false-positive resistance)

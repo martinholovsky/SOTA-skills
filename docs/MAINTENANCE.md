@@ -32,7 +32,8 @@ public and holds no API key; a scheduled Actions run would need `OPENROUTER_API_
 repository secret, so CI compares a date and nothing else. Refresh it with:
 
 ```
-scripts/routing-baseline.sh            # needs OPENROUTER_API_KEY in env or ./.env
+scripts/routing-baseline.sh                        # needs OPENROUTER_API_KEY in env or ./.env
+scripts/routing-baseline.sh --provider anthropic   # the same model on your own Anthropic key (ANTHROPIC_API_KEY)
 ```
 
 It writes `evals/results/<date>/routing-baseline.json` and stamps

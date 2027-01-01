@@ -38,7 +38,7 @@ FAILURES = []
 CHECKS = 0
 # Floor for the number of assertions that must actually execute. Raise it when
 # you add checks; a drop means a test stopped running, not that nothing broke.
-MIN_CHECKS = 110
+MIN_CHECKS = 123
 
 
 def load(fname, modname):
@@ -314,6 +314,48 @@ def test_rawlog():
 # --------------------------------------------------------------------------
 # _http — the API key never follows a redirect
 # --------------------------------------------------------------------------
+def test_desc_routing_provider():
+    print("run-desc-routing.py: which key goes to which host")
+    m = load("run-desc-routing.py", "desc_routing_provider")
+    for provider, host, header, model in (
+            ("openrouter", "openrouter.ai", ("Authorization", "Bearer K"), "anthropic/claude-sonnet-4.6"),
+            ("anthropic", "api.anthropic.com", ("X-api-key", "K"), "claude-sonnet-4-6")):
+        r = m.build_request("anthropic/claude-sonnet-4.6", "K", "p", 0.0, provider)
+        body = json.loads(r.data)
+        check(f"{provider}: host", r.host, host)
+        check(f"{provider}: only header with the key", [h for h in r.header_items() if "K" in h[1]], [header])
+        check(f"{provider}: model", body["model"], model)
+        check(f"{provider}: temperature 0 is sent", body["temperature"], 0.0)
+    check("anthropic: reply", m.reply_text({"content": [{"type": "text", "text": "sota-go"}],
+                                            "stop_reason": "end_turn"}, "anthropic"), ("sota-go", "end_turn"))
+    check("openrouter: reply", m.reply_text({"choices": [{"message": {"content": "x"}, "finish_reason": "stop"}]}),
+          ("x", "stop"))
+    try:
+        m.reply_text({"content": [{"type": "text", "text": "sota-"}], "stop_reason": "max_tokens"}, "anthropic")
+        check("a cut-off answer stops the run", "scored", "stopped")
+    except SystemExit:
+        check("a cut-off answer stops the run", "stopped", "stopped")
+    import urllib.error
+    tried = []
+
+    def refuse(req, timeout):
+        tried.append(1)
+        raise urllib.error.HTTPError(req.full_url, 400, "no credit", {}, io.BytesIO(b"credit balance is too low"))
+    real, m._http.urlopen = m._http.urlopen, refuse
+    try:
+        m.call("anthropic/claude-sonnet-4.6", "K", "p", 0.0, provider="anthropic")
+    except SystemExit:
+        pass
+    finally:
+        m._http.urlopen = real
+    check("a refused request is sent once", len(tried), 1)
+    try:
+        m.anthropic_model("openai/gpt-x")
+        check("another vendor's model is refused", "accepted", "refused")
+    except SystemExit:
+        check("another vendor's model is refused", "refused", "refused")
+
+
 def test_http_no_redirect():
     print("_http.urlopen()")
     import glob
@@ -542,6 +584,7 @@ if __name__ == "__main__":
     for t in (test_run_clean, test_run_adjudication, test_run_repo_audit,
               test_run_reimplement, test_stats, test_rawlog,
               test_prompt_independence_bundle, test_http_no_redirect,
+              test_desc_routing_provider,
               test_local_ab, test_instruction_ab):
         try:
             t()
