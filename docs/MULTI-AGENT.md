@@ -45,6 +45,25 @@ and Google One users, which makes Antigravity the more likely Google agent on a 
 Gemini CLI reads `AGENTS.md` only when configured to (`context.fileName`); `GEMINI.md` is its
 default (gemini-cli `docs/cli/gemini-md.md`, fetched 2026-10-06).
 
+## How much of a skill reaches the model
+
+An agent may cut a skill before the model sees it. All 43 `SKILL.md` files here are over 8,000 bytes (8,286 to 56,642,
+counted 2027-01-01), so the limits below matter.
+
+- **Codex, a skill you name (`$sota`): the first 8,000 bytes only.** It shows you a warning, "exceeded the main prompt
+  context limit and was truncated". In 34 of the 43 files the "Rules index" heading starts inside that part; the router's
+  tables do not. The router now says near its top to open the file if the text stops early. **Safer: describe the task, or
+  ask Codex to "read the sota skill's SKILL.md to the end"**.
+- **Codex, a skill it picks itself:** it is told to open the file, read it completely and carry on to the end if a read
+  is cut.
+- **Codex, the list of skills:** 2% of the context window, or 8,000 characters when the window size is not known. Our
+  descriptions total about 38,500 characters, so they can be shortened or dropped from the list.
+- **Copilot CLI:** NVIDIA's SkillEvaluator says only the first 32 skills get a full description. **Not confirmed** in
+  GitHub's documentation.
+
+Codex: read in its source (openai/codex `cfbdbdcc`, 2026-12-28, `codex-rs/ext/skills/src/render.rs`, `host_prompt.rs` and
+`catalog_prompt.rs`), not run. Limits like these move: check them again before you rely on one.
+
 ## What the installer does with it
 
 - **Skills: `~/.agents/skills`, plus Antigravity's own directories.** `~/.agents/skills` is

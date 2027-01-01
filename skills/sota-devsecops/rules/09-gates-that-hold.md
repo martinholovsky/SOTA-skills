@@ -192,6 +192,12 @@ prints blocks; one over dependency manifests prints manifests, not repositories.
 change converts the format of gated content** (fences to bullets, YAML to TOML, one file to
 many), re-run the gate's known-bad written in the *new* format before merging.
 
+**Probe a changed exclusion with three known-bad files**: one in the excluded folder, one in a look-alike beside it
+(`temporary_probe` next to `temp`), one elsewhere. Only the first may go quiet. Run it **with the folder present and
+absent**, since an ignored folder is missing in CI, and read the scanner's own count of skipped files. Bandit 1.9.4, scanning
+`.`, 2027-01-01: `-x scripts/temp` excluded nothing while the folder existed and dropped the look-alike when it did not;
+`-x ./scripts/temp` was right. Scanning `scripts`, the two spellings swapped: write the exclusion the way the target is written.
+
 **A fixture that simulates a *release* inherits every release-time check.** A negative
 control builds a known-bad to prove one gate fires. When that fixture has to look like a
 release -- bumping a version, rewriting a changelog heading -- it also satisfies, or breaks,
@@ -427,6 +433,8 @@ release tag directly is the finding.
 - [ ] **Is each gate's denominator the unit its predicate reads?** (§2) Blocks, spans or
       manifests, not the files that contain them. After any change that converts the *format*
       of gated content, the gate's known-bad is re-run in the new format.
+- [ ] **Was each scanner exclusion probed with three known-bad files?** (§2) Inside it, in a folder with
+      a similar name, and elsewhere, with the excluded folder present and absent; only the first is silent.
 - [ ] **Does any check branch on the shape of the diff?** (§2c) Sweep versus small edit,
       release versus not. If so, was the other arm run before merge, and was the default
       branch's run on the merge commit read, not just the PR's?

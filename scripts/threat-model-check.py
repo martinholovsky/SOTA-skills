@@ -30,7 +30,8 @@ infrastructure and container files, and paths naming auth, sessions, tokens, cry
 routes, handlers, webhooks or uploads; pipeline definitions; and code that runs on a user's or
 developer's machine (git, agent and pre-commit hooks, installers and updaters). Test, fixture, example
 and vendored paths are not surfaces. A path match is a candidate for a person to read, never a
-verdict: the output lists the commits and what each touched.
+verdict: the output lists the commits and what each touched. A document whose name matches
+(`SESSION-PLAN.md`) is marked `(document)`: it runs nothing, but a design note can be a real lead.
 
 The report goes to stdout. Commit subjects, paths and the agent-file line are repository content,
 so control characters, DEL, C1 and bidi controls are escaped before printing (CWE-150), and git runs
@@ -85,6 +86,8 @@ SURFACES = (
                                             r"[-_]hooks?\.(py|sh|rb)$|(^|/)(un)?(install|update|upgrade|bootstrap)(er)?\.(sh|ps1|py)$", p)),
 )
 
+DOCUMENT = re.compile(r"\.(md|markdown|rst|adoc)$", re.I)   # not .txt: requirements.txt is a manifest
+
 
 def git(repo: Path, *args: str) -> tuple[int, str]:
     p = subprocess.run(["git", "-c", "core.fsmonitor=false", "-C", str(repo), *args],
@@ -128,7 +131,8 @@ def agent_line(repo: Path) -> tuple[str | None, str | None]:
 def surfaces(path: str) -> list[str]:
     if NOT_OURS.search(path):
         return []
-    return [name for name, test in SURFACES if test(path)]
+    mark = " (document)" if DOCUMENT.search(path) else ""
+    return [name + mark for name, test in SURFACES if test(path)]
 
 
 def check(repo: Path, limit: int = 30) -> dict:
@@ -217,8 +221,9 @@ def render(r: dict) -> str:
            "current": "nothing to do",
            "missing": "offer to build one (sota-threat-modeling), or record `Threat model: declined <date>: <reason>`",
            "unlinked": "add `Threat model: <path>` to the agent file",
-           "unpinned": "check the model against HEAD, then write `Covers: <sha>` in it",
-           "stale": "read each listed commit; update the affected rows (rules/05 §4), then move `Covers:` to HEAD"}[s]
+           "unpinned": "check the model against the default branch's HEAD, then write `Covers: <that sha>` in it",
+           "stale": "read each listed commit; update the affected rows (rules/05 §4), then move `Covers:` to "
+                    "the default branch's HEAD, after any merge: a branch commit's id dies with a squash or rebase merge"}[s]
     lines.append("  next: " + nxt)
     return "\n".join(lines)
 
@@ -275,6 +280,7 @@ def self_test() -> int:
         ok(check(d)["status"] == "declined", "a decline read from disk wins, committed or not")
         (d / "AGENTS.md").write_text("Threat model: kept in the security wiki, covers %s\n" % head, encoding="utf-8")
         r = check(d)
+        ok("default branch's HEAD" in render(r), "the stale advice names the default branch, not the current one")
         ok(r["status"] == "stale" and r.get("external"), "an external model pinned on its agent line is checked (%s)" % r.get("status"))
         (d / "AGENTS.md").write_text("Threat model: kept in the security wiki\n", encoding="utf-8")
         ok(check(d)["status"] == "unpinned", "an external model with no pin: unpinned")
@@ -292,6 +298,8 @@ def self_test() -> int:
     for p, want in (("src/api/users.py", ["auth-or-entry"]), ("internal/session_store.go", ["auth-or-entry"]),
                     ("deploy/k8s/app.yaml", ["infrastructure"]), ("proto/v1/svc.proto", ["interface"]),
                     ("requirements-dev.txt", ["dependency"]), ("docs/apiary.md", []), ("tokenizer.py", []),
+                    ("docs/SESSION-PLAN.md", ["auth-or-entry (document)"]), ("deploy/NOTES.rst", ["infrastructure (document)"]),
+                    ("requirements.txt", ["dependency"]),
                     ("src/rapid.py", []), ("Cargo.lock", []), ("package-lock.json", []),
                     (".github/workflows/ci.yml", ["pipeline"]), (".gitlab-ci.yml", ["pipeline"]),
                     ("Jenkinsfile", ["pipeline"]), ("hooks/hooks.json", ["runs-on-machine"]),

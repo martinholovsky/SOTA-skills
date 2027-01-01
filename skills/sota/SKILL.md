@@ -15,9 +15,10 @@ description: >-
 
 # SOTA Engineering Skills — Master Router
 
-A library of 42 domain skills, each with a `SKILL.md` entry point and a `rules/`
-folder of focused rule files (each under 500 lines). Each skill works in two
-modes:
+**If this text stops before its last section, "When this library is wrong or missing something", your tool cut it: open
+this file and read on to the end.** The same goes for any skill here (Codex passes on the first 8,000 bytes of one you name).
+
+A library of 42 domain skills, each a `SKILL.md` and a `rules/` folder (files under 500 lines). Each skill works in two modes:
 
 - **BUILD** — apply the rules while designing or writing code.
 - **AUDIT** — review existing code against the rules and emit findings in the
@@ -29,9 +30,8 @@ modes:
   say that it is doing so; an unscoped per-skill table does not outrank the model, and
   a cross-domain roll-up is always rated on it.
 
-Read only what the task needs: first the relevant skill's `SKILL.md` (it has its
-own index of `rules/` files with "read this when..." guidance), then only the
-rules files that match the code in front of you. Never load all skills at once.
+Read only what the task needs: first the relevant skill's `SKILL.md` (it has its own index of `rules/` files with "read this
+when..." guidance), then only the rules files that match the code in front of you. Never load all skills at once.
 
 ## Operating principles (always apply)
 

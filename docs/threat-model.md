@@ -1,6 +1,6 @@
 # Threat Model: SOTA-skills, v01
 
-Covers: ec451974aa5c153ca7bd5577285fe4c5e60bebff
+Covers: e7de0fa1242a7ff9522ca9f99df7b35fd95c1df9
 Owner: the maintainer · Last full review: 2026-12-15 · Depth: light model (`/sota-audit` step 3),
 reconstructed from code per `sota-threat-modeling` rules/06 · Methodology: STRIDE per boundary
 crossing. No LINDDUN pass: the library collects no personal data. Transcripts and field reports
@@ -149,3 +149,4 @@ such a surface; `/sota-close` runs it.
 | 2026-12-23 | v01 | Pin moved to the self-audit's first three changes (PRs #881 to #883). T8 rewritten (every config write is staged, compared and renamed), T16 gained the uninstaller, T4 the OpenRouter rule. The checker now lists hooks, installers and pipelines, the surfaces this section names, so they no longer have to be found by reading |
 | 2026-12-26 | v01 | Pin moved to the release settings (PR #886). T3 and T6 gained the repository settings applied that day. The other listed commit (PR #884) is a lint pass, a new CI lint step and the OpenRouter rule already in T4; its hook edits do not change behaviour. Read as well: the local-model eval runner (PR #885) sends its own key only over https or to a private address, refuses redirects and never reads the OpenRouter key, so no row changes |
 | 2026-12-26 | v01 | Pin moved to the Antigravity correction (PR #890). The checker listed two commits, both in `scripts/install.sh`: comments and the text of one warning, so no row changes. Read as well: `/sota-deep-review` (PR #889) is a command file, covered by the skill-text row. The line cited for the hook question is corrected (586, not 528) |
+| 2027-01-01 | v01 | Pin moved to the installer's closing list (`e7de0fa1`). The checker listed four commits. The update preview (`161dc8ec`) had already changed its row. The other three change no row: the closing list prints what was skipped or changed, the zsh hook refuses less and only on a readable version, and the code-rules hook gained tests. T12 added as mitigated, with the change that fixes it |
