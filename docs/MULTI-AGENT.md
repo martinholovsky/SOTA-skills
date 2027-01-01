@@ -187,7 +187,11 @@ Codex: read in its source (openai/codex `cfbdbdcc`, 2026-12-28, `codex-rs/ext/sk
     `additionalContext` reached the model at prompt time, before a tool and after it, the same as
     Claude's format alone. The extra key only logs `[DEBUG] Hook JSON output had unrecognized keys
     (ignored): additionalContext` once per call. A top-level key alone reached the model at none of
-    the three. Copilot's half is the check's three "Dual-format" rows, not yet run.
+    the three. **Copilot's half, measured 2027-01-01** (Copilot CLI 1.0.129, macOS 27.3.1, one session):
+    the same double answer reached the model at all three points, Claude's format alone at neither
+    of the two tested (prompt time, after a tool), and every refusal took effect. So one answer serves both agents. The library's hooks do not
+    print it yet, so code-rules and the routing hook still add nothing under Copilot. Not measured:
+    what Copilot sends a hook for a file edit (only its shell tool was probed), and Windows.
   - **Antigravity has lifecycle hooks too** (`hooks.json`; its bundled
     `agy-customizations/docs/hooks.md`, read 2026-10-12): `PreInvocation` can inject an
     `ephemeralMessage`, but before **every model call**, not once per prompt; `PreToolUse` can
