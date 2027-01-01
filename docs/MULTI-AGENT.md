@@ -197,8 +197,12 @@ Codex: read in its source (openai/codex `cfbdbdcc`, 2026-12-28, `codex-rs/ext/sk
     code-rules started and stayed silent; it reads those names since then (tested with the recorded
     names, not run again under Copilot). Plain text at prompt time did not reach the model, so the
     routing reminder would add nothing there; it stays plain text, because `--routing` already writes
-    the instructions into `copilot-instructions.md`. Not measured: how Copilot names a change to an
-    existing file (the check has a row for it now), and Windows.
+    the instructions into `copilot-instructions.md`. **Third run, same day and version:** the
+    note for a new file reached the model. A changed file arrived as tool `Edit` with `path`, `old_str`
+    and `new_str`; the check said yes there too, but the hook could not read `new_str`, so what it
+    sent was most likely its general language note (inferred from a replay; the run kept no text). It reads `new_str` since then, and the check
+    now counts only a note that names the rule for the written line (tested with the recorded names,
+    not run again under Copilot). Windows is not measured.
   - **Antigravity has lifecycle hooks too** (`hooks.json`; its bundled
     `agy-customizations/docs/hooks.md`, read 2026-10-12): `PreInvocation` can inject an
     `ephemeralMessage`, but before **every model call**, not once per prompt; `PreToolUse` can

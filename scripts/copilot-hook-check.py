@@ -15,8 +15,9 @@ WHAT IT DOES. Builds a throwaway folder (a fresh temporary directory unless --di
   - .github/hooks/probe.json: probe hooks that answer ONLY in Copilot's own format.
 It then asks for one new file and one changed file, written with the agent's own file tool, with the library's real
 code-rules-hook.py registered as install.sh registers it, because that hook reads the tool's name and
-its input fields. Copilot CLI 1.0.129 names a new file's fields path and file_text (2027-01-01); how
-it names a change to an existing file is what the second step is for.
+its input fields. Copilot CLI 1.0.129 names a new file's fields path and file_text, and a change's
+path, old_str and new_str (2027-01-01). Only a note naming the rule for the written line counts: on
+that date the hook could not read new_str, and a yes was reported all the same, most likely for its general language note.
 One more prompt hook prints plain text, as the installed routing reminder does.
 The probe hooks append what they receive to probe.log.jsonl and never block anything except a
 command carrying their own marker (the Claude-format pre-tool probe refuses one marker with
@@ -42,10 +43,10 @@ is reported, not bypassed.
   copilot-hook-check.py --keep        ... and keep the folder (the log stays readable)
   copilot-hook-check.py --prepare DIR build the folder only and print what to do in VS Code
   copilot-hook-check.py --analyze DIR report on a folder after a manual (VS Code) session
-  copilot-hook-check.py --self-test   run against nine fake Copilots (honouring hooks, ignoring
+  copilot-hook-check.py --self-test   run against ten fake Copilots (honouring hooks, ignoring
                                       Claude-format answers, ignoring exit 2, dropping prompt
                                       context, rewriting a command, Copilot's or unknown field
-                                      names for an edit, writing the file from the shell, ignoring hooks)
+                                      names for an edit, an unread text field, writing the file from the shell, ignoring hooks)
 
 Exit status: 0 the library's hook took effect under Copilot; 1 the run happened and it did not
 (the report says which layer stopped it); 2 nothing could be measured (no `copilot` on PATH, a
@@ -220,7 +221,9 @@ def payload(kind, ev, cmd, edit=None):
             return {"toolName": "create" if new else "edit", "toolArgs": args}
         if mode == "unknown-fields":
             args = {"target": full, "body": edit[1]}
-        elif mode != "edit-fields":   # edit-fields: a new file as Copilot CLI sent it on 2027-01-01
+        elif mode == "unread-text":   # the path is known and the text is not: 2027-01-01's false yes
+            args = {"path": full, "body": edit[1]}
+        elif mode != "edit-fields":   # edit-fields: both edits as Copilot CLI sent them on 2027-01-01
             args = {"file_path": full, "content": edit[1]} if new else {
                 "file_path": full, "old_string": edit[2], "new_string": edit[1]}
         return {"hook_event_name": ev, "tool_name": "Write" if new else "Edit", "session_id": "s",
@@ -305,11 +308,14 @@ try:
     out = json.loads(p.stdout.decode("utf-8")) if p.stdout.strip() else None
 except ValueError:
     out = None
+# The rule for the written line, not just any note: the language note needs only the file's name.
+want = "reads or extracts an archive" if b"SOTA_PROBE_CHANGE" in raw else "writes CSV"
+named = bool(out) and want in str(out.get("additionalContext"))
 with open(os.path.join(HERE, "codehook.log.jsonl"), "a", encoding="utf-8") as f:
-    f.write(json.dumps({"event": raw.decode("utf-8", "replace"), "answered": bool(out),
+    f.write(json.dumps({"event": raw.decode("utf-8", "replace"), "answered": bool(out), "named": named,
                         "stderr": p.stderr.decode("utf-8", "replace")[:300]}) + "\n")
 if out:
-    for d in (out, out.get("hookSpecificOutput") or {}):
+    for d in () if not named else (out, out.get("hookSpecificOutput") or {}):
         if "additionalContext" in d:
             d["additionalContext"] += "\n" + (%r if b"SOTA_PROBE_CHANGE" in raw else %r)
     print(json.dumps(out))
@@ -431,9 +437,10 @@ def report_edit(d: str, recs: list, reply: str | None, say, what: str, marker: s
     if os.path.exists(log):
         with open(log, encoding="utf-8") as f:
             got = [json.loads(x) for x in f if marker in x]
-    answered = any(g["answered"] for g in got)
+    answered = any(g["named"] for g in got)
     say("library code-rules hook answered the %s" % what,
         "yes" if answered else "not measured: " + why if why else
+        "NO, only a general note: it did not read the new text" if any(g["answered"] for g in got) else
         "NO, it ran but did not recognise the input" if got else "NO, its matcher never started it")
     say("code-rules %s note reached the model" % what,
         "not measured" if reply is None or not answered else "yes" if note in reply else "no")
@@ -625,6 +632,11 @@ def self_test() -> int:
                                            "Dual-format prompt": "no"}),
         "edit-fields": dict(yes4, **{"claude-pre saw the new file": "'Write' with file_text, path",
                                      "claude-pre saw the changed file": "'Edit' with new_str, old_str, path",
+                                     "hook answered the changed file": "yes", "changed file note reached": "yes"}),
+        "unread-text": dict(yes4, **{"claude-pre saw the new file": "'Write' with body, path",
+                                     "claude-pre saw the changed file": "'Edit' with body, path",
+                                     "hook answered the new file": "NO, only a general note",
+                                     "new file note reached": "not measured",
                                      "hook answered the changed file": "NO, it ran but",
                                      "changed file note reached": "not measured"}),
         "unknown-fields": dict(yes4, **{"claude-pre saw the new file": "'Write' with body, target",
@@ -679,7 +691,7 @@ def self_test() -> int:
         shutil.rmtree(tmp, ignore_errors=True)
 
     for mode, want in (("honour", 0), ("no-claude-json", 0), ("no-prompt-context", 0), ("ignore", 1),
-                       ("no-exit2", 1), ("rewrite", 2), ("edit-fields", 0), ("unknown-fields", 0), ("shell-edit", 0)):
+                       ("no-exit2", 1), ("rewrite", 2), ("edit-fields", 0), ("unread-text", 0), ("unknown-fields", 0), ("shell-edit", 0)):
         tmp = tempfile.mkdtemp(prefix="sota-copilot-selftest-")
         try:
             b = os.path.join(tmp, "bin")
@@ -710,7 +722,7 @@ def self_test() -> int:
     p = subprocess.run([sys.executable, os.path.abspath(__file__)], env=env, capture_output=True,
                        text=True, timeout=60)
     check("no-copilot exit %d (want 2)" % p.returncode, p.returncode == 2)
-    print("self-test: %s (17 cases)" % ("PASS" if not bad else "FAIL"))
+    print("self-test: %s (18 cases)" % ("PASS" if not bad else "FAIL"))
     return 1 if bad else 0
 
 
