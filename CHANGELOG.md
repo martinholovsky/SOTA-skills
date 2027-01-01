@@ -13,8 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a `post-index-change` hook and a submodule's filter. All four are now off, and your own filters, such as Git LFS, still
   run. Only people who registered `scripts/verified-done-hook.py` themselves were affected.
 - **Hooks that add notes now answer in a format Copilot CLI can read too** (code-rules, action-rules, and the opt-in
-  skill-depth hook). Nothing changes in Claude Code. In Copilot they still need registering in a project, and whether
-  code-rules recognises Copilot's file edits is not measured yet: `scripts/copilot-hook-check.py` now tests that.
+  skill-depth hook). Nothing changes in Claude Code. In Copilot they still need registering in a project. Code-rules also
+  reads the names Copilot gives a new file's fields; a change to an existing file is not measured yet, and
+  `scripts/copilot-hook-check.py` now tests it.
 - **Codex users: name a skill with `$` and Codex reads only its first 8,000 bytes.** The router now says near its top to
   open the file if the text stops early, and [MULTI-AGENT](docs/MULTI-AGENT.md) lists what each agent is known to cut.
 - **New rules from a field report.** A tool that runs git inside a git hook can act on the repository being committed
