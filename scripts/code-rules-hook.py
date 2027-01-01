@@ -728,8 +728,11 @@ def respond(event: dict) -> str:
     if not picks and not lang and not test:
         return ""
     text = "\n\n".join(x for x in (message(path, picks) if picks else "", lang, test, warn) if x)
+    # Twice, for two agents: Claude Code reads the inner copy and ignores the outer, Copilot CLI reads
+    # only the outer (measured 2026-12-10 and 2027-01-01, docs/MULTI-AGENT.md).
     return json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse",
-                                              "additionalContext": text[:LIMIT]}})
+                                              "additionalContext": text[:LIMIT]},
+                       "additionalContext": text[:LIMIT]})
 
 
 TABLE_HEADING = "## What your code does: the rules outside this skill"
@@ -896,7 +899,10 @@ def self_test() -> int:
             p = subprocess.run([sys.executable, str(Path(__file__).resolve())],
                                input=raw if raw is not None else json.dumps(event),
                                capture_output=True, text=True, env=dict(env, **(extra or {})), timeout=30)
-            c = json.loads(p.stdout)["hookSpecificOutput"]["additionalContext"] if p.stdout.strip() else ""
+            o = json.loads(p.stdout) if p.stdout.strip() else {"hookSpecificOutput": {"additionalContext": ""}}
+            c = o["hookSpecificOutput"]["additionalContext"]
+            if c and o.get("additionalContext") != c:
+                fails.append("the top-level copy Copilot reads is missing or differs")
             return p.returncode, c, p.stderr
 
         # A transcript in which the Python skill was loaded by a tool call: the rules-trigger checks
