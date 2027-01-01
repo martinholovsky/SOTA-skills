@@ -211,6 +211,27 @@ status 0 whatever the tool did, and a pipe reports the last stage
 evidence the gate is clean — it is evidence that a different question has a different
 answer.
 
+## 5a. Git run from inside a hook acts on the repository that called it
+
+Git exports variables to its hooks that name the calling repository, and every git command below the hook obeys them, in
+any folder, even with `git -C <other repo>`. So a scanner, generator or test that runs git on a second repository (an
+advisory database, a fixture, a submodule) passes when you run it by hand and reads or writes the wrong repository at
+commit time. Measured with git 2.55.0, 2027-01-01, `git -C ../other log -1` inside a `pre-commit` hook:
+
+| Commit made in | Git exports | Plain | `env -u GIT_INDEX_FILE` | All local variables unset |
+|---|---|---|---|---|
+| a linked worktree | `GIT_DIR`, `GIT_INDEX_FILE` | the **calling** repository | the **calling** repository | the other one |
+| the main checkout, `commit -a` | `GIT_INDEX_FILE` (absolute) | the other one | the other one | the other one |
+
+In the second row `log` is right only because it does not use the index: a command that writes one, such as `read-tree`,
+overwrote the index of the commit in progress, and the commit was refused with `invalid object` (field-reported
+2026-12-25, reproduced 2026-12-26).
+
+**The rule.** Before a hook, or anything it starts, runs git on another repository, drop every variable git calls local,
+not only the one you noticed: `unset $(git rev-parse --local-env-vars)` in `sh` or bash (zsh does not split the list:
+`unset ${=$(git rev-parse --local-env-vars)}`). In a program, remove the same names from the child's environment. Test it
+with a commit made **from a linked worktree**: the main checkout hides the fault.
+
 ## 6. A bespoke watcher inherits the publishing conventions of what it watches
 
 Some things you pin cannot be seen by an update bot at all ([`rules/03`](03-dependencies.md) §3.7.1), so you
@@ -272,6 +293,9 @@ Count the runs in which an entry produced no comparison at all, and alert on tha
 - [ ] **Is every "gates are clean" claim backed by the gate's own invocation?** (§5) Reproduce
       the pipeline's command, not an equivalent — a different scope is a different question, and
       so is a different tree (staged at commit time, working tree under `--all-files`).
+- [ ] **Does anything a git hook starts run git on another repository?** (§5a) Then it drops all of
+      `git rev-parse --local-env-vars` first, not only `GIT_INDEX_FILE`, and it was tested with a
+      commit made from a linked worktree, where git also exports `GIT_DIR`.
 - [ ] **Can each entry in a hand-rolled watcher report at all?** (§6) Per entry, not in
       aggregate: count the runs in which an entry produced no comparison, and alert on it.
       "I have not been able to read this for six weeks" is not "up to date".

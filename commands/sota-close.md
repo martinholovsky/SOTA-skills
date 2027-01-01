@@ -201,7 +201,8 @@ only. Report its status line, then act on it:
 - **`stale`**: it lists every commit since the pin that touched a re-model trigger surface
   (`sota-threat-modeling` rules/05 §4), and what each touched. A path match is a lead: read each
   commit, update only the affected rows and diagram region with a one-line model changelog entry,
-  then move `Covers:` to HEAD. Too much for this pass: an open item in step 2, with the count.
+  then move `Covers:` to the default branch's HEAD (on a feature branch, after the merge: step 6). `(document)`
+  marks a path that is prose, not code: still a lead, read last. Too much for this pass: an open item in step 2, with the count.
 
 On an upstream you do not own (step 6's first guard), report the status and write nothing.
 

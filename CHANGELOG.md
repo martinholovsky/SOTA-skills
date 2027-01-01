@@ -12,6 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   archive, which carries its `.git` folder (a clone does not), that started a configured file monitor, a content filter,
   a `post-index-change` hook and a submodule's filter. All four are now off, and your own filters, such as Git LFS, still
   run. Only people who registered `scripts/verified-done-hook.py` themselves were affected.
+- **Codex users: name a skill with `$` and Codex reads only its first 8,000 bytes.** The router now says near its top to
+  open the file if the text stops early, and [MULTI-AGENT](docs/MULTI-AGENT.md) lists what each agent is known to cut.
+- **New rules from a field report.** A tool that runs git inside a git hook can act on the repository being committed
+  instead of its own (`sota-devsecops` rules/11 §5a); a scanner exclusion is tested with three planted files and written
+  the way the scan target is (rules/09 §2); a commit is confirmed by comparing HEAD (`sota-shell-scripting` rules/06 §2e).
+- **`threat-model-check.py` no longer tells you to record a commit that a merge will discard**, and it marks a document
+  whose name looks like login code as `(document)`.
 - **An install or update that nobody could answer now ends with what it left open.** Run by an AI agent, the installer has
   no terminal to ask in. It skipped always-on routing without a word and the status line with one note among 70 lines,
   and exited 0. It now ends with "Needs your decision": every skipped offer with its exact command, what it changed
