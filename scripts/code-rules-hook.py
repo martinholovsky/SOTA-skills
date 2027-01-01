@@ -509,8 +509,14 @@ def rules_file(skill: str, num: str) -> Path | None:
     return hits[0] if hits else None
 
 
+def written_path(tool_input: dict) -> str:
+    """The file an edit names: `file_path` from Claude Code, `path` from Copilot CLI (1.0.129 sends a
+    new file as tool `Write` with `path` and `file_text`; measured 2027-01-01, docs/MULTI-AGENT.md)."""
+    return str(tool_input.get("file_path") or tool_input.get("path") or "")
+
+
 def written_text(tool_input: dict) -> str:
-    parts = [tool_input.get("content"), tool_input.get("new_string")]
+    parts = [tool_input.get("content"), tool_input.get("new_string"), tool_input.get("file_text")]
     parts += [e.get("new_string") for e in tool_input.get("edits") or [] if isinstance(e, dict)]
     return "\n".join(p for p in parts if isinstance(p, str))
 
@@ -694,7 +700,7 @@ def respond(event: dict) -> str:
     if event.get("tool_name") not in {"Edit", "Write", "MultiEdit"}:
         return ""
     ti = event.get("tool_input") or {}
-    path = str(ti.get("file_path") or "")
+    path = written_path(ti)
     rows = rows_for(path)
     if rows is None:
         return ""
@@ -927,6 +933,9 @@ def self_test() -> int:
               and "Do not hand it back" in c and "conservative default" in c)
         rc, c, _ = run(ev("s1", "/w/shop/export.py", "w.writerow(row)  # csv again\nimport csv\n", "Edit"))
         check("same file is not named twice in a session", c == "")
+        rc, c, _ = run({"tool_name": "Write", "session_id": "cop", "cwd": "/w/shop", "transcript_path": str(loaded),
+                        "tool_input": {"path": "/w/shop/export.py", "file_text": "import csv\n"}})
+        check("Copilot CLI's names for a new file are read", "/01-" in c and "/w/shop/export.py" in c)
         rc, c, _ = run(ev("s2", "/w/shop/export.py", "import csv\n", "Edit"))
         check("another session names it again", "01-" in c)
         rc, c, _ = run(ev("s3", "/w/shop/a.py", "import zipfile\nz.extractall(d)\nr = requests.get(u)\n"))
