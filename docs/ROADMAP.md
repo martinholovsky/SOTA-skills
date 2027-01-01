@@ -10,7 +10,7 @@ release. The 2026-07-01 cycle is fully executed and kept below as history.
 
 ### Actionable next-session priorities
 
-Status checked: 2027-01-01 at e7de0fa1 (this section only; `scripts/project-status-check.py` lists later commits that touch what it names)
+Status checked: 2027-01-01 at b568a5a6 (this section only; `scripts/project-status-check.py` lists later commits that touch what it names)
 
 Ordered by what a session can actually move. **Two items closed 2026-09-01 and both taught the
 same lesson**: a claim nobody re-tests stops being true quietly. **It happened three more times on 2026-09-06**, in one
@@ -35,7 +35,6 @@ one drifted three times in a single session (items 12, 32's follow-up, and 38).
 | **3** | **Item 103** — CWE-mapped secure coding, validated per language | Phase 2 continues: 126 of 250 Top 25 cells are proven by a probe. Take the next cells from "Manual checks" in [cwe-crosswalk.md](cwe-crosswalk.md): object-level authorization (CWE-639) outside Rust and Swift first, then missing authentication and authorization in Python, Go and Ruby, then a verdict on memory-safety cells in managed languages | a session per phase | nothing (the operator allowed edits under `skills/` for this item on 2026-12-22); phase 3 (user projects): nothing |
 | **4** | **Item 107** — READMEs layered by audience, with diagrams, kept current | Nothing until the operator has reviewed the four READMEs rewritten to the draft, one of them this repository's `README.md`; then a non-engineer reader test, then the guidance | a session, then a measurement | the operator's review and a reader |
 | — | **Publishing approval can still be bypassed by an administrator** (not a roadmap row) | Nothing: the switch is in the browser only (Settings, Environments, `plugin-directory`). Then check that `can_admins_bypass` reads `false` and update T6 in [threat-model.md](threat-model.md). The first release after 2026-12-26 is also the first test of the new settings ([RELEASING.md](../RELEASING.md) §4b) | a minute | the operator |
-| — | **Routing baseline refresh** (`scripts/routing-baseline.sh`) | **Due since 2027-01-01**, the date the operator chose on 2026-12-22. Work out the price, then ask | one paid run | the operator's yes to the price |
 | — | **The deferred rows in [ADOPTION-LOG.md](ADOPTION-LOG.md)** | Nothing: read their own trigger ledgers rather than re-searching | — | a second implementation |
 
 **Plan of 2026-10-25, approved by the operator, in execution order.** It came out of a second
