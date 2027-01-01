@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Security, opt-in hook only: the "verified done" hook no longer starts programs named by a repository's own git settings.**
+  At each Bash call and at the end of a turn it runs `git add` into a temporary index. In a repository unpacked from an
+  archive, which carries its `.git` folder (a clone does not), that started a configured file monitor, a content filter,
+  a `post-index-change` hook and a submodule's filter. All four are now off, and your own filters, such as Git LFS, still
+  run. Only people who registered `scripts/verified-done-hook.py` themselves were affected.
 - **An install or update that nobody could answer now ends with what it left open.** Run by an AI agent, the installer has
   no terminal to ask in. It skipped always-on routing without a word and the status line with one note among 70 lines,
   and exited 0. It now ends with "Needs your decision": every skipped offer with its exact command, what it changed

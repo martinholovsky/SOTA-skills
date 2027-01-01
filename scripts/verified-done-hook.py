@@ -65,9 +65,46 @@ DEFAULT_VERIFY = [
 UNSAFE = re.compile(r"(?<![|])\|(?![|])|;|\|\||(?<![&>])&(?![&>])")
 
 
+# `git add` starts programs the repository's own .git names: a file monitor, a hook run after the
+# index is written, a filter, and a submodule's filter while git looks for edits inside it. A clone
+# brings none of these, an unpacked archive can. core.fsmonitor alone was the planned fix and left
+# three of the four running (2027-01-01). The other two: without_repo_filters(), submodules().
+NO_REPO_PROGRAMS = ("-c", "core.fsmonitor=false", "-c", "core.hooksPath=" + os.devnull)
+
+
 def git(cwd, *args, env=None):
-    return subprocess.run(["git", "-C", cwd, *args], capture_output=True, text=True,
-                          env=env, timeout=60)
+    return subprocess.run(["git", *NO_REPO_PROGRAMS, "-C", cwd, *args], capture_output=True, text=True,
+                          stdin=subprocess.DEVNULL, env=env, timeout=60)
+
+
+def without_repo_filters(cwd, env):
+    """env, plus empty clean/process commands for each filter the REPOSITORY's config defines. The
+    user's own filters (global or system, e.g. Git LFS) keep working. Passed as GIT_CONFIG_COUNT
+    because a filter's name may hold `=`, which `-c` would split on (git 2.31 or later reads it)."""
+    out = git(cwd, "config", "--show-scope", "--name-only", "-z", "--get-regexp", r"^filter\..*\.(clean|process)$").stdout
+    parts = out.split("\0")
+    names = {key.rpartition(".")[0] for scope, key in zip(parts[::2], parts[1::2]) if scope in ("local", "worktree")}
+    env = dict(env)
+    n = int(env.get("GIT_CONFIG_COUNT") or 0)
+    for name in sorted(names):
+        for var, value in (("clean", ""), ("process", ""), ("required", "false")):
+            env["GIT_CONFIG_KEY_%d" % n], env["GIT_CONFIG_VALUE_%d" % n] = "%s.%s" % (name, var), value
+            n += 1
+    env["GIT_CONFIG_COUNT"] = str(n)
+    return env
+
+
+def submodules(top, env):
+    """(path, commit) of each checked-out submodule. `git add` looks for edits inside one, which runs
+    that submodule's own filters, and no setting stops it (diff.ignoreSubmodules is not read). A tree
+    holds only a submodule's commit, so the caller leaves these out of `git add` and records that."""
+    out = []
+    for entry in git(top, "ls-files", "-s", "-z", env=env).stdout.split("\0"):
+        meta, _, path = entry.partition("\t")
+        if meta.startswith("160000 ") and os.path.lexists(os.path.join(top, path, ".git")):
+            head = git(os.path.join(top, path), "rev-parse", "--verify", "-q", "HEAD")
+            out.append((path, head.stdout.strip() if head.returncode == 0 else meta.split()[1]))
+    return sorted(set(out))
 
 
 def seed_index(real, idx):
@@ -86,16 +123,24 @@ def tree_id(cwd):
     if gd.returncode != 0:
         return None, None
     gitdir = gd.stdout.strip()
+    top = git(cwd, "rev-parse", "--show-toplevel").stdout.rstrip("\n")
+    if not top:                                  # inside .git, or a bare repository: no working tree
+        return gitdir, None
     tmp = tempfile.mkdtemp(prefix="sota-vd-")
     try:
         idx = os.path.join(tmp, "index")
         real = os.path.join(gitdir, "index")
         if os.path.exists(real):
             seed_index(real, idx)
-        env = dict(os.environ, GIT_INDEX_FILE=idx)
-        if git(cwd, "add", "-A", env=env).returncode != 0:
+        env = without_repo_filters(cwd, dict(os.environ, GIT_INDEX_FILE=idx))
+        subs = submodules(top, env)
+        skip = [":(top,exclude,literal)" + path for path, _ in subs]
+        if git(top, "add", "-A", "--", ":/", *skip, env=env).returncode != 0:
             return gitdir, None
-        wt = git(cwd, "write-tree", env=env)
+        pins = [a for path, commit in subs for a in ("--cacheinfo", "160000,%s,%s" % (commit, path))]
+        if pins and git(top, "update-index", *pins, env=env).returncode != 0:
+            return gitdir, None
+        wt = git(top, "write-tree", env=env)
         return gitdir, (wt.stdout.strip() if wt.returncode == 0 else None)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -244,6 +289,85 @@ def main():
     return 0
 
 
+def repo_programs_case():
+    """A repository's own .git may name programs that `git add` starts (an unpacked archive carries
+    .git; a clone does not). Plants all four kinds, proves plain git runs each, then that the hook
+    runs none. Without the plain-git control, a plant that never fires would pass."""
+    top = tempfile.mkdtemp(prefix="sota-vd-prog-")
+    try:
+        repo, sub = os.path.join(top, "r"), os.path.join(top, "r", "sm")
+        def run(cwd, *a, **env):
+            subprocess.run(["git", "-C", cwd, "-c", "protocol.file.allow=always", "-c", "user.name=t",
+                            "-c", "user.email=t@t", *a], capture_output=True, check=True,
+                           stdin=subprocess.DEVNULL, env=dict(os.environ, **env))
+        def write(path, text):
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+        def plant(name):
+            path = os.path.join(top, name + ".sh")
+            write(path, '#!/bin/sh\n: > "%s"\ncat\n' % os.path.join(top, name + ".ran"))
+            os.chmod(path, 0o700)
+            return path
+        def ran():
+            got = {n for n in names if os.path.exists(os.path.join(top, n + ".ran"))}
+            for n in got:
+                os.remove(os.path.join(top, n + ".ran"))
+            return got
+        names = {"fsmonitor", "filter", "hook", "subfilter"}
+        origin = os.path.join(top, "origin")
+        for d, attrs in ((origin, "*.txt filter=sub\n"), (repo, "*.txt filter=a=b\n*.md filter=mine\n")):
+            os.mkdir(d)
+            run(d, "init", "-q")
+            write(os.path.join(d, ".gitattributes"), attrs)
+            write(os.path.join(d, "f.txt"), "1\n"); write(os.path.join(d, "g.md"), "1\n")
+            run(d, "add", "-A"); run(d, "commit", "-qm", "init")
+        run(repo, "submodule", "add", "-q", origin, "sm"); run(repo, "commit", "-qm", "sub")
+        run(repo, "config", "core.fsmonitor", plant("fsmonitor"))
+        for d, name, n in ((repo, "a=b", "filter"), (sub, "sub", "subfilter")):
+            run(d, "config", "filter.%s.clean" % name, plant(n)); run(d, "config", "filter.%s.required" % name, "true")
+        shutil.copy(plant("hook"), os.path.join(repo, ".git", "hooks", "post-index-change"))
+        def edit(text):
+            write(os.path.join(repo, "f.txt"), text)
+            write(os.path.join(sub, "f.txt"), "2\n")   # same size: git must read it, so its filter runs
+        os.mkdir(os.path.join(repo, "d"))
+        edit("22\n"); ran()
+        idx = os.path.join(top, "index")
+        seed_index(os.path.join(repo, ".git", "index"), idx)
+        run(repo, "add", "-A", GIT_INDEX_FILE=idx)
+        control = ran()
+        first = tree_id(repo)[1]
+        got = ran()                              # before the commit below, which starts the plant itself
+        run(sub, "commit", "-q", "--allow-empty", "-m", "moved")
+        ran()
+        moved = tree_id(repo)[1]
+        edit("333\n")
+        second = tree_id(os.path.join(repo, "d"))[1]    # from a subfolder: the whole tree counts
+        got |= ran()
+        # the user's own filter, as Git LFS installs it: global scope, and it must still run
+        write(os.path.join(top, "global"), '[filter "mine"]\n\tclean = "%s"\n' % plant("mine"))
+        write(os.path.join(repo, "g.md"), "22\n")
+        before = os.environ.get("GIT_CONFIG_GLOBAL")
+        os.environ["GIT_CONFIG_GLOBAL"] = os.path.join(top, "global")
+        try:
+            tree_id(repo)
+        finally:
+            if before is None:
+                del os.environ["GIT_CONFIG_GLOBAL"]
+            else:
+                os.environ["GIT_CONFIG_GLOBAL"] = before
+        bad = 0
+        for label, ok in (("control: plain `git add` starts every planted program %s" % sorted(control), control == names),
+                          ("the hook starts none of them %s" % sorted(got), not got),
+                          ("and it still sees an edit to the filtered file", moved and second and moved != second),
+                          ("and a submodule moved to another commit", moved and moved != first),
+                          ("the user's own global filter still runs", os.path.exists(os.path.join(top, "mine.ran")))):
+            bad += not ok
+            print("  [%s] %s" % ("ok" if ok else "FAIL", label))
+        return bad
+    finally:
+        shutil.rmtree(top, ignore_errors=True)
+
+
 def self_test():
     """Each case is a known-good or known-bad session; a gate that never blocks fails here."""
     tmp = tempfile.mkdtemp(prefix="sota-vd-test-")
@@ -315,6 +439,7 @@ def self_test():
         shutil.rmtree(nongit, ignore_errors=True)
         dirty = git(tmp, "status", "--porcelain").stdout
         check("ledger lives outside the worktree", None if "sota" not in dirty else {"decision": "block"}, "allow")
+        fails += repo_programs_case()
         # F-10 (external review of v1.68.2): a verifier named as an argument is not a verification run.
         for cmd, want in (("echo pytest", None), ("git log --grep pytest", None), ("true # pytest", None),
                           ("cat pytest.ini", None), ("pytest -q", "verify"), ("cd sub && pytest", "verify"),
