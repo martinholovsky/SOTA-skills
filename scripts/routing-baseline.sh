@@ -30,6 +30,7 @@
 # proves it cannot tell rather than that nothing changed. Run either with --cases.
 #
 # Usage: scripts/routing-baseline.sh [--samples N] [--model M] [--cases FILE]
+#                                    [--provider openrouter|anthropic]
 #
 # Portable to macOS bash 3.2.
 set -euo pipefail
@@ -37,13 +38,15 @@ set -euo pipefail
 SAMPLES=3
 MODEL="anthropic/claude-sonnet-4.6"
 CASES="evals/cases/desc-routing.jsonl"
+PROVIDER="openrouter"
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --samples) shift; SAMPLES="${1:?--samples needs a number}" ;;
     --model)   shift; MODEL="${1:?--model needs a name}" ;;
     --cases)   shift; CASES="${1:?--cases needs a path}" ;;
-    -h|--help) sed -n '2,28p' "$0"; exit 0 ;;
+    --provider) shift; PROVIDER="${1:?--provider needs openrouter or anthropic}" ;;
+    -h|--help) sed -n '2,35p' "$0"; exit 0 ;;
     *) printf 'error: unknown argument: %s\n' "$1" >&2; exit 2 ;;
   esac
   shift
@@ -56,8 +59,13 @@ cd "$(dirname "$0")/.."
 # The key is read by the runner itself from env or ./.env (which is git-ignored).
 # Checked for PRESENCE here only, and never printed, so a missing key fails with a
 # usable message instead of a stack trace 40 seconds in.
-if [ -z "${OPENROUTER_API_KEY:-}" ] && ! grep -q '^OPENROUTER_API_KEY=' .env 2>/dev/null; then
-  printf 'error: no OPENROUTER_API_KEY in env or ./.env — this run needs one.\n' >&2
+case "$PROVIDER" in
+  openrouter) KEY_NAME=OPENROUTER_API_KEY ;;
+  anthropic)  KEY_NAME=ANTHROPIC_API_KEY ;;
+  *) printf 'error: unknown provider: %s (openrouter or anthropic)\n' "$PROVIDER" >&2; exit 2 ;;
+esac
+if [ -z "${!KEY_NAME:-}" ] && ! grep -q "^$KEY_NAME=" .env 2>/dev/null; then
+  printf 'error: no %s in env or ./.env — this run needs one.\n' "$KEY_NAME" >&2
   printf 'It is deliberately NOT in CI: see the header of this script.\n' >&2
   exit 1
 fi
@@ -66,11 +74,12 @@ DATE=$(date +%F)
 OUT="evals/results/${DATE}/routing-baseline.json"
 mkdir -p "evals/results/${DATE}"
 
-printf 'routing baseline: %s cases, %s samples, model %s\n' \
-  "$(grep -c '^{' "$CASES" || true)" "$SAMPLES" "$MODEL"
+printf 'routing baseline: %s cases, %s samples, model %s, paid through %s\n' \
+  "$(grep -c '^{' "$CASES" || true)" "$SAMPLES" "$MODEL" "$PROVIDER"
 
 python3 evals/run-desc-routing.py \
-  --cases "$CASES" --samples "$SAMPLES" --model "$MODEL" --out "$OUT"
+  --cases "$CASES" --samples "$SAMPLES" --model "$MODEL" \
+  --provider "$PROVIDER" --out "$OUT"
 
 # The score is READ BACK from the artifact the run just wrote, not carried in a shell
 # variable from before it: reading back is what proves the file on disk says what the
